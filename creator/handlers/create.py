@@ -57,8 +57,10 @@ async def _edit_screen(cb: CallbackQuery, text: str, reply_markup: InlineKeyboar
     return False
 
 
-def templates_kb():
-    return ikb(*[[btn(t.button, f"tpl:{t.key}")] for t in templates.all_infos()])
+def templates_kb(ctx: Ctx | None = None):
+    """Template buttons. With ctx, templates without a price set by the owner are hidden (not on sale)."""
+    infos = [t for t in templates.all_infos() if ctx is None or ctx.template_on_sale(t.key)]
+    return ikb(*[[btn(t.button, f"tpl:{t.key}")] for t in infos])
 
 
 @router.message(F.text == BTN_CREATE)
@@ -68,7 +70,7 @@ async def choose(message: Message, ctx: Ctx) -> None:
     except RENDER_ERRORS:
         await message.answer(CONDITIONS_UNAVAILABLE)
         return
-    await message.answer(text, reply_markup=templates_kb())
+    await message.answer(text, reply_markup=templates_kb(ctx))
 
 
 @router.callback_query(F.data == "create")
@@ -81,7 +83,7 @@ async def choose_cb(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
     except RENDER_ERRORS:
         await cb.answer(CONDITIONS_UNAVAILABLE, show_alert=True)
         return
-    if not await _edit_screen(cb, text, templates_kb()):
+    if not await _edit_screen(cb, text, templates_kb(ctx)):
         return
     if not await _selection_unchanged(cb, state, snapshot):
         return
@@ -95,8 +97,16 @@ async def template_selected(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> N
     if snapshot is None:
         return
     key = cb.data.split(":", 1)[1]
-    if key not in {"clicker", "refbot", "starbot", "microtasks"}:
+    if key not in templates.TEMPLATE_MODULES:
         await cb.answer("Шаблон не найден. Откройте «Создать бота» заново.", show_alert=True)
+        return
+    try:
+        on_sale = ctx.template_on_sale(key)
+    except RENDER_ERRORS:
+        await cb.answer(CONDITIONS_UNAVAILABLE, show_alert=True)
+        return
+    if not on_sale:
+        await cb.answer("Этот шаблон пока недоступен для заказа.", show_alert=True)
         return
     try:
         text = detail_text(ctx, key)
@@ -142,6 +152,13 @@ async def token_received(message: Message, state: FSMContext, ctx: Ctx) -> None:
     data = await state.get_data()
     await state.clear()
     key = data.get("template", "clicker")
+    try:
+        on_sale = key in templates.TEMPLATE_MODULES and ctx.template_on_sale(key)
+    except RENDER_ERRORS:
+        on_sale = False
+    if not on_sale:
+        await checking.edit_text("Этот шаблон пока недоступен для заказа. Откройте «Создать бота» заново.")
+        return
     t = templates.info(key)
     draft_id = ctx.db.create_draft(message.from_user.id, key, token, username, title)
     price = ctx.template_price(key)

@@ -182,12 +182,14 @@ async def stats(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.answer()
 
 
-def show_price(key: str, value: int) -> str:
+def show_price(key: str, value: int | None) -> str:
+    if value is None:
+        return "не задана"
     return rub(value) if key in MONEY_KEYS else str(value)
 
 
 PRICE_GROUPS = [
-    ("Шаблоны", ["PRICE_CLICKER", "PRICE_REFBOT", "PRICE_STARBOT", "PRICE_MICROTASKS"]),
+    ("Шаблоны", ["PRICE_CLICKER", "PRICE_REFBOT", "PRICE_STARBOT", "PRICE_MICROTASKS", "PRICE_DIGISHOP"]),
     ("Хостинг и VIP", ["HOSTING_DAY_PRICE", "START_HOSTING_DAYS", "VIP_PRICE"]),
     ("Проценты", ["REF_PERCENT", "RESALE_FEE_PERCENT"]),
     ("LavePay", ["LAVE_USD_RUB"]),
@@ -208,7 +210,7 @@ async def prices(cb: CallbackQuery, ctx: Ctx) -> None:
             continue
         rows.append([btn(f"— {title} —", "a:prices")])
         for k in visible:
-            rows.append([btn(f"{PRICE_KEYS[k]}: {show_price(k, ctx.price(k))}", f"a:price:{k}")])
+            rows.append([btn(f"{PRICE_KEYS[k]}: {show_price(k, ctx.price_or_none(k))}", f"a:price:{k}")])
     rows.append([btn("⬅️ Назад", "a:g:fin")])
     await cb.message.edit_text(
         "💰 <b>Цены и тарифы</b>\nНажмите на значение, чтобы изменить.",
@@ -226,7 +228,7 @@ async def price_pick(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         return
     await state.set_state(Admin.price)
     await state.update_data(key=key)
-    current = show_price(key, ctx.price(key))
+    current = show_price(key, ctx.price_or_none(key))
     hint = "сумма в ₽ (225 или 4,50)" if key in MONEY_KEYS else "целое число ≥ 0"
     await cb.message.edit_text(
         f"💰 <b>{PRICE_KEYS[key]}</b>\n\n"
@@ -634,16 +636,26 @@ async def user_open(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.answer()
 
 
-BOT_FILTERS = ("all", "clicker", "refbot", "starbot", "microtasks", "running", "stopped", "error", "deleted")
+TEMPLATE_FILTERS = ("clicker", "refbot", "starbot", "microtasks", "digishop")
+STATUS_FILTERS = ("running", "stopped", "error", "deleted")
+BOT_FILTERS = ("all", *TEMPLATE_FILTERS, *STATUS_FILTERS)
 BOT_FILTER_LABEL = {
     "all": "все", "clicker": "кликер", "refbot": "реф", "starbot": "звезда", "microtasks": "задания",
+    "digishop": "магазин",
     "running": "running", "stopped": "stopped", "error": "error", "deleted": "удалённые",
 }
+
+
+def bot_filter_rows(make) -> list[list]:
+    """Compact filter block: templates in rows of three, statuses in one row."""
+    kinds = [make(f) for f in ("all", *TEMPLATE_FILTERS)]
+    return [kinds[:3], kinds[3:], [make(f) for f in STATUS_FILTERS]]
+
 
 def _bot_where(flt: str) -> tuple[str, list]:
     if flt == "deleted":
         return "WHERE deleted=1", []
-    if flt in ("clicker", "refbot", "starbot", "microtasks"):
+    if flt in TEMPLATE_FILTERS:
         return "WHERE deleted=0 AND template=?", [flt]
     if flt in ("running", "stopped", "error"):
         return "WHERE deleted=0 AND status=?", [flt]
@@ -683,9 +695,8 @@ async def bots(cb: CallbackQuery, ctx: Ctx) -> None:
         return f"a:bots:{p}" if flt == "all" else f"a:bots:{p}:{flt}"
     nav = ([btn("⬅️", _page_cb(page - 1))] if page > 0 else []) + \
           ([btn("➡️", _page_cb(page + 1))] if page < pages - 1 else [])
-    filters = [btn(BOT_FILTER_LABEL[f], f"a:bots:0:{f}") for f in BOT_FILTERS]
     kb += [nav] if nav else []
-    kb += [filters[:4], filters[4:]]
+    kb += bot_filter_rows(lambda f: btn(BOT_FILTER_LABEL[f], f"a:bots:0:{f}"))
     kb += [[btn("🔎 Найти бота", "a:botfind")], [btn("⬅️ Назад", "a:main")]]
     label = BOT_FILTER_LABEL.get(flt, flt)
     await cb.message.edit_text(

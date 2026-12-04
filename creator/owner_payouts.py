@@ -116,6 +116,8 @@ def apply_child_flags(cfg, db, bot_id: int) -> None:
     if not current:
         return
     current.update(child_flags(cfg, db, bot_id))
+    from creator.digishop_invoices import child_flags as shop_flags
+    current.update(shop_flags(db, bot_id))
     write_config(path, current)
 
 

@@ -86,8 +86,27 @@ class Ctx:
             return int(raw)
         return int(self.cfg.prices[key])
 
+    def price_or_none(self, key: str) -> int | None:
+        """Like price(), but None when the key has neither a saved value nor a default (price not set yet)."""
+        raw = self.db.kv_get(f"price:{key}")
+        if raw is not None and raw.lstrip("-").isdigit():
+            return int(raw)
+        value = self.cfg.prices.get(key)
+        return None if value is None else int(value)
+
     def template_price(self, template_key: str) -> int:
         return self.price(templates.info(template_key).price_key)
+
+    def template_price_or_none(self, template_key: str) -> int | None:
+        return self.price_or_none(templates.info(template_key).price_key)
+
+    def template_on_sale(self, template_key: str) -> bool:
+        """A template is sold only after the constructor owner has set its price."""
+        try:
+            price = self.template_price_or_none(template_key)
+        except KeyError:
+            return False
+        return price is not None
 
     def hosting_pack_price(self, days: int) -> int:
         """Цена пакета хостинга на days дней, вверх до целого рубля (7/30/90 дн. при 4,50 ₽ = 32/135/405 ₽)."""
@@ -106,6 +125,8 @@ class Ctx:
                 d = self.db.draft(int(rest[0]))
                 if not d or d["user_id"] != uid or d["used"]:
                     return None, "Заказ устарел, создайте бота заново"
+                if not self.template_on_sale(d["template"]):
+                    return None, "Шаблон пока недоступен для заказа"
                 return self.template_price(d["template"]), ""
             if kind == "host":
                 b = self.db.bot(int(rest[0]))
@@ -149,6 +170,8 @@ class Ctx:
             with self.db.tx():
                 d = self.db.draft(draft_id)
                 if not d or d["used"] or d["user_id"] != uid:
+                    return None
+                if not self.template_on_sale(d["template"]):
                     return None
                 price = self.template_price(d["template"])
                 self.db.change_balance(uid, -price, "create", f"Создание бота @{d['bot_username']}")

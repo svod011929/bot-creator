@@ -120,6 +120,9 @@ class ChildApp:
         self.template = templates.load(self.cfg["template"])
         self.info: templates.TemplateInfo = self.template.INFO
         self.db = ChildDB(self.dir / "bot.db")
+        if hasattr(self.template, "prepare_db"):
+            # Template-only additive tables (e.g. digishop); other templates stay unchanged.
+            self.template.prepare_db(self.db)
 
         def analytics_owner(uid):
             current = read_config(self.dir)

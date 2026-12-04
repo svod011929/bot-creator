@@ -80,7 +80,7 @@ def card_text(ctx: Ctx, b) -> str:
         tools.append("команды")
     elif b["template"] == "starbot":
         tools.append("треки")
-    if b["template"] in {"clicker", "refbot", "microtasks"}:
+    if b["template"] in {"clicker", "refbot", "microtasks", "digishop"}:
         tools.append("LavePay")
     details.append(f"Инструменты: {', '.join(tools)}")
     if ctx.tgrass is not None:
