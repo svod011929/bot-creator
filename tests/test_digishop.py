@@ -515,3 +515,56 @@ async def test_default_price_10_rub_on_sale_and_editable(env):  # noqa: F811
     await feed(msg_update(OWNER, "🔨 Создать бота"))
     m = session.of(SendMessage)[-1]
     assert "tpl:digishop" in [b.callback_data for b in inline(m)]
+
+
+# ---------- regression: «👤 Профиль» молчал из-за </blockquote expandable> ----------
+
+def _telegram_html_ok(text: str) -> bool:
+    """Telegram требует закрывающий тег без атрибутов и правильную вложенность."""
+    stack = []
+    for m in re.finditer(r"<(/?)([a-z-]+)([^>]*)>", text):
+        closing, name, attrs = m.groups()
+        if closing:
+            if attrs.strip() or not stack or stack.pop() != name:
+                return False
+        else:
+            stack.append(name)
+    return not stack
+
+
+def test_ui_details_close_tag_has_no_attributes():
+    from child.ui import details as child_details
+    from creator.ui import details as creator_details
+    for fn in (child_details, creator_details):
+        assert fn("x", expandable=True) == "<blockquote expandable>x</blockquote>"
+        assert _telegram_html_ok(fn("x", expandable=True))
+
+
+async def test_profile_and_common_buttons_answer_valid_html(tmp_path, bot, session):
+    app, feed = make(tmp_path, "digishop", bot)
+    pid = store.add_product(app.db, "Key", "Desc", 499, "CODE")
+    await feed(msg_update(1, "/start"))
+    for who, text in [(A, "/start"), (A, "👤 Профиль"), (A, "💸 Вывод"), (A, digishop.BTN_CATALOG),
+                      (A, digishop.BTN_MY_ORDERS), (1, "👤 Профиль"), (1, "⚙️ Админка")]:
+        session.clear()
+        await feed(msg_update(who, text))
+        sent = session.texts()
+        assert sent, f"нет ответа на {text}"
+        assert all(_telegram_html_ok(t) for t in sent), (text, sent)
+    session.clear()
+    await feed(msg_update(A, "👤 Профиль"))
+    assert "Профиль" in session.texts()[-1] and "Покупок: 0" in session.texts()[-1]
+    for data in ("ds:a:0", f"ds:ap:{pid}:0", f"ds:p:{pid}:0"):
+        session.clear()
+        await feed(cb_update(1, data))
+        assert all(_telegram_html_ok(t) for t in session.texts()), (data, session.texts())
+
+
+async def test_menu_buttons_escape_add_product_form(tmp_path, bot, session):
+    app, feed = make(tmp_path, "digishop", bot)
+    await feed(msg_update(1, "/start"))
+    await feed(cb_update(1, "ds:add"))
+    session.clear()
+    await feed(msg_update(1, "👤 Профиль"))
+    assert app.db.scalar("SELECT COUNT(*) FROM shop_products") == 0
+    assert any("Профиль" in t for t in session.texts())
