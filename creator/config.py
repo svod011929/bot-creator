@@ -16,7 +16,6 @@ PRICE_KEYS = {
     "PRICE_REFBOT": "Шаблон «Реф. бот», ₽",
     "PRICE_STARBOT": "Шаблон «Звёздный бот», ₽",
     "PRICE_MICROTASKS": "Шаблон «Задания + проверка», ₽",
-    # Без значения в PRICE_DEFAULTS: цену задаёт владелец конструктора, до этого шаблон не продаётся.
     "PRICE_DIGISHOP": "Шаблон «Цифровой магазин», ₽",
     "HOSTING_DAY_PRICE": "Хостинг, ₽ в сутки",
     "START_HOSTING_DAYS": "Бесплатных дней при создании",
@@ -47,6 +46,7 @@ PRICE_DEFAULTS = {
     "PRICE_REFBOT": 22500,       # 225 ₽
     "PRICE_STARBOT": 30000,      # 300 ₽
     "PRICE_MICROTASKS": 25000,   # 250 ₽
+    "PRICE_DIGISHOP": 1000,      # 10 ₽, цену назначил владелец 04.12.2026
     "HOSTING_DAY_PRICE": 450,    # 4,50 ₽ в сутки (7/30/90 дн. = 32/135/405 ₽)
     "START_HOSTING_DAYS": 7,
     "VIP_PRICE": 15000,          # 150 ₽

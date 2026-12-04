@@ -115,15 +115,16 @@ def test_menu_is_compact():
 
 # ---------- price: not set, not on sale ----------
 
-def test_price_key_exists_without_invented_default():
+def test_price_key_has_owner_default_10_rub():
     assert "PRICE_DIGISHOP" in PRICE_KEYS and "PRICE_DIGISHOP" in MONEY_KEYS
-    assert "PRICE_DIGISHOP" not in PRICE_DEFAULTS
+    assert PRICE_DEFAULTS["PRICE_DIGISHOP"] == 1000
     from creator.db import DB
     assert "PRICE_DIGISHOP" not in inspect.getsource(DB.migrate_stars_to_rub)
 
 
 async def test_unpriced_template_cannot_be_ordered(env):  # noqa: F811
     ctx, feed, session = env
+    ctx.cfg.prices.pop("PRICE_DIGISHOP", None)  # simulate a template whose price was never set
     assert ctx.price_or_none("PRICE_DIGISHOP") is None
     assert ctx.price_or_none("PRICE_CLICKER") == PRICE_DEFAULTS["PRICE_CLICKER"]
     assert ctx.template_on_sale("digishop") is False
@@ -160,6 +161,7 @@ async def test_owner_set_price_opens_template(env):  # noqa: F811
 
 async def test_admin_prices_show_unset_price(env):  # noqa: F811
     ctx, feed, session = env
+    ctx.cfg.prices.pop("PRICE_DIGISHOP", None)
     await feed(msg_update(ADMIN, "/start"))
     await feed(cb_update(ADMIN, "a:prices"))
     labels = [b.text for b in inline(session.of(EditMessageText)[-1])]
@@ -499,3 +501,17 @@ async def test_double_tap_check_sends_content_once(tmp_path, bot, session):
     await feed(cb_update(B, f"ds:o:{order['id']}"))
     assert not any("ONLY-ONCE-CODE" in t for t in session.texts())
     assert session.of(AnswerCallbackQuery)[-1].text == digishop.ORDER_GONE
+
+
+async def test_default_price_10_rub_on_sale_and_editable(env):  # noqa: F811
+    ctx, feed, session = env
+    assert ctx.price_or_none("PRICE_DIGISHOP") == 1000
+    assert ctx.template_on_sale("digishop") is True
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(cb_update(ADMIN, "a:prices"))
+    labels = [b.text for b in inline(session.of(EditMessageText)[-1])]
+    assert any(lbl.startswith("Шаблон «Цифровой магазин», ₽: 10") for lbl in labels), labels
+    await feed(msg_update(OWNER, "/start"))
+    await feed(msg_update(OWNER, "🔨 Создать бота"))
+    m = session.of(SendMessage)[-1]
+    assert "tpl:digishop" in [b.callback_data for b in inline(m)]

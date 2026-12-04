@@ -98,8 +98,10 @@ async def test_comparison_copy_and_buttons(selection):
     ):
         assert copy in text
     buttons = [b for row in message.reply_markup.inline_keyboard for b in row]
-    assert [b.text for b in buttons] == ["⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка"]
-    assert [b.callback_data for b in buttons] == ["tpl:clicker", "tpl:refbot", "tpl:starbot", "tpl:microtasks"]
+    assert [b.text for b in buttons] == [
+        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин"]
+    assert [b.callback_data for b in buttons] == [
+        "tpl:clicker", "tpl:refbot", "tpl:starbot", "tpl:microtasks", "tpl:digishop"]
     assert text.index("Кликер бот") < text.index("Реф. бот") < text.index("Звёздный бот") < text.index("Задания + проверка")
     assert "@BotFather" not in text and "VIP" not in text
     assert len(text.encode("utf-16-le")) // 2 <= 4096
