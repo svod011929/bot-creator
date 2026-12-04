@@ -21,7 +21,8 @@ from creator.states import OwnerPayout
 router = Router(name="owner_payouts")
 log = logging.getLogger("owner_payouts.ui")
 
-TEMPLATES = frozenset({"clicker", "refbot", "microtasks"})
+TEMPLATES = frozenset({"clicker", "refbot", "microtasks", "digishop"})
+SHOP_TEMPLATES = frozenset({"digishop"})  # the owner's shop accepts invoices, no payouts
 
 
 def _owned(ctx: Ctx, uid: int, bot_id: int):
@@ -31,7 +32,44 @@ def _owned(ctx: Ctx, uid: int, bot_id: int):
     return b
 
 
+def digishop_text(ctx: Ctx, b) -> tuple[str, object]:
+    """Payment acceptance screen for the digital shop. Never shows the key, only public shop data."""
+    from creator.digishop_invoices import shop_ready
+    shop = ctx.db.owner_lavepay_public(b["id"])
+    lines = [
+        f"💳 <b>LavePay оплата</b> для бота ID {b['id']} (@{html.escape(b['username'] or '-')})",
+        "",
+        f"Покупатели оплачивают товары счётом {lavepay_signup_link('LavePay')}, деньги приходят в ваш магазин. "
+        "Ключ хранится в конструкторе в зашифрованном виде и не передаётся боту.",
+    ]
+    if shop:
+        lines += [
+            "",
+            f"Магазин: {html.escape(str(shop.get('merchant_name') or '-'))}"
+            + (f" (№{shop['merchant_id']})" if shop.get("merchant_id") else ""),
+            f"Статус: {html.escape(str(shop.get('status') or '-'))}",
+        ]
+    else:
+        lines += [
+            "",
+            "Магазин ещё не подключён, поэтому покупки в боте пока недоступны.",
+            f"Ключ выпускается в мини-приложении {lavepay_signup_link('Laveshka')}: "
+            "Сервисы → Для бизнеса → Lave Pay. "
+            f"Если аккаунта ещё нет, {lavepay_signup_link('зарегистрируйтесь')}.",
+        ]
+    lines.append("Приём оплаты: " + ("включён" if shop_ready(ctx.db, b["id"]) else "выключен"))
+    if shop:
+        rows = [[btn("🔄 Обновить", f"olp:{b['id']}:refresh")],
+                [btn("🔑 Заменить ключ", f"olp:{b['id']}:key"), btn("🗑 Отключить", f"olp:{b['id']}:off")]]
+    else:
+        rows = [[btn("🔑 Подключить магазин", f"olp:{b['id']}:key")]]
+    rows.append([btn("⬅️ К боту", f"b:{b['id']}:open")])
+    return "\n".join(lines), ikb(*rows)
+
+
 def shop_text(ctx: Ctx, b) -> tuple[str, object]:
+    if b["template"] in SHOP_TEMPLATES:
+        return digishop_text(ctx, b)
     shop = ctx.db.owner_lavepay_public(b["id"])
     flags = child_flags(ctx.cfg, ctx.db, b["id"])
     lines = [
@@ -252,6 +290,24 @@ async def owner_lavepay(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         await show_shop(cb, ctx, b)
         await cb.answer("Обновлено")
         return
+    if action == "key" and b["template"] in SHOP_TEMPLATES:
+        await state.set_state(OwnerPayout.api_key)
+        await state.update_data(olp_bot_id=bot_id)
+        await cb.message.answer(
+            "Пришлите API-ключ магазина Lave Pay одним сообщением. "
+            "Сообщение будет удалено, ключ в чат не вернётся.\n"
+            f"Ключ выпускается в мини-приложении {lavepay_signup_link('Laveshka')}: "
+            "Сервисы → Для бизнеса → Lave Pay.\n"
+            f"Если аккаунта ещё нет, {lavepay_signup_link('зарегистрируйтесь')} и откройте тот же раздел.\n"
+            "Для приёма оплаты выплаты по API включать не нужно. /cancel для отмены.",
+            reply_markup=cancel_kb(f"olp:{bot_id}"),
+            disable_web_page_preview=True,
+        )
+        await cb.answer()
+        return
+    if action in {"rate", "w", "rej", "send"} and b["template"] in SHOP_TEMPLATES:
+        await cb.answer("Для магазина это действие недоступно", show_alert=True)
+        return
     if action == "key":
         await state.set_state(OwnerPayout.api_key)
         await state.update_data(olp_bot_id=bot_id)
@@ -391,6 +447,11 @@ async def take_key(message: Message, state: FSMContext, ctx: Ctx) -> None:
         return
     await state.clear()
     name = html.escape(str(public.get("merchant_name") or "магазин"))
+    if b["template"] in SHOP_TEMPLATES:
+        status = html.escape(str(public.get("status") or "-"))
+        await message.answer(f"✅ Подключён магазин «{name}», статус {status}. Покупки в боте теперь оплачиваются в него.")
+        await show_shop(message, ctx, b)
+        return
     status = html.escape(str(public.get("status") or "—"))
     payouts = "включены" if public.get("payouts_enabled") else "выключены"
     await message.answer(

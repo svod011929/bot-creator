@@ -103,6 +103,9 @@ async def run() -> None:
         payouts = ChildPayoutService(ctx, None, notify=notify)
         ctx.payouts = payouts
         tasks.append(asyncio.create_task(payouts.poll_loop()))
+    from creator.digishop_invoices import DigishopInvoiceService
+    shop_invoices = DigishopInvoiceService(ctx)
+    tasks.append(asyncio.create_task(shop_invoices.poll_loop()))
     from creator.unsubscribe_webhooks import attach, send_as_child
 
     async def notify_strict(uid: int, text: str) -> None:
@@ -150,6 +153,7 @@ async def run() -> None:
             await unsub_runner.cleanup()
         await stop_proxy(mgram_proxy_runner, cfg)
         await stop_boostly_proxy(boostly_proxy_runner, cfg)
+        shop_invoices.close()
         payouts = getattr(ctx, "payouts", None) or getattr(getattr(ctx, "lave", None), "payouts", None)
         if payouts is not None:
             payouts.close()

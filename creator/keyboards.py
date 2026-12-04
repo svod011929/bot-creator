@@ -115,6 +115,8 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
         ]
         if b["template"] in {"clicker", "refbot", "microtasks"}:
             rows.append([btn("💳 LavePay выплаты", f"olp:{i}")])
+        elif b["template"] == "digishop":
+            rows.append([btn("💳 LavePay оплата", f"olp:{i}")])
         if tgrass:
             rows.append([btn("💸 Доп заработок", f"b:{i}:tg")])
         if webhooks:

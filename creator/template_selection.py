@@ -41,6 +41,12 @@ DESCRIPTIONS = {
         "Меню: «Задания», «Мои задания», «Топ», «Пригласить».\n"
         "Поддерживаются ручная и автоматическая проверка, несколько типов доказательств и очередь заявок."
     ),
+    "digishop": (
+        "Магазин цифровых товаров с оплатой через LavePay в магазин владельца.\n"
+        "Меню: «Каталог», «Мои покупки».\n"
+        "Товар это текст (ключ, ссылка, код доступа), он приходит покупателю после подтверждённой оплаты. "
+        "Файлы не продаются."
+    ),
 }
 COMPARISON_FOOTER = (
     "У всех шаблонов есть профиль и заявки на ручную выплату. "
@@ -86,6 +92,8 @@ def _bounded(text: str) -> str:
 def comparison_text(ctx: Ctx) -> str:
     blocks = [COMPARISON_HEADING]
     for key, description in DESCRIPTIONS.items():
+        if not ctx.template_on_sale(key):
+            continue  # price not set by the owner yet: the template is not offered
         price = _nonnegative(ctx.template_price(key))
         cost = "бесплатно" if price == 0 else html.escape(rub(price))
         blocks.append(f"<b>{html.escape(templates.info(key).title)}</b>\n{description}\nСоздание: {cost}")
@@ -97,7 +105,7 @@ def detail_text(ctx: Ctx, key: str) -> str:
     t = templates.info(key)
     price = _nonnegative(ctx.template_price(key))
     demo = ""
-    if key in DEMO_BOTS:
+    if DEMO_BOTS.get(key):
         demo = (
             f"👀 Демо: @{DEMO_BOTS[key]}\n"
             "Посмотрите готовый пример перед созданием своего бота.\n\n"
@@ -111,7 +119,7 @@ def detail_text(ctx: Ctx, key: str) -> str:
 
 def detail_kb(key: str):
     rows = []
-    if key in DEMO_BOTS:
+    if DEMO_BOTS.get(key):
         rows.append([url_btn("👀 Открыть демо", "https://t.me/" + DEMO_BOTS[key])])
     rows.append([btn("⬅️ Назад", "create")])
     return ikb(*rows)

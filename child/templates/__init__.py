@@ -73,6 +73,7 @@ TEMPLATE_MODULES = {
     "refbot": "child.templates.refbot",
     "starbot": "child.templates.starbot",
     "microtasks": "child.templates.microtasks",
+    "digishop": "child.templates.digishop",
 }
 
 

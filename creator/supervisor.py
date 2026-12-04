@@ -107,6 +107,9 @@ class Supervisor:
             payload["boostly_proxy"] = str(boostly_sock(self.cfg))
             payload["boostly_proxy_token"] = self.db.boostly_proxy_token(bot_id)
         payload.update(child_flags(self.cfg, self.db, bot_id))
+        from creator.digishop_invoices import child_flags as shop_flags
+        # Boolean only: the owner's LavePay key stays encrypted in the constructor.
+        payload.update(shop_flags(self.db, bot_id))
         write_config(d, payload)
         return d
 

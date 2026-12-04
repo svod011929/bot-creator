@@ -18,7 +18,7 @@ from creator.ui import NO_PREVIEW
 
 router = Router(name="bot_setup")
 REQUEST = re.compile(
-    r"setup:([1-9][0-9]{0,18}):(clicker|refbot|starbot|microtasks):"
+    r"setup:([1-9][0-9]{0,18}):(" + "|".join(map(re.escape, templates.TEMPLATE_MODULES)) + "):"
     r"(ready|settings|card|channel|group:(appearance|rules)|edit:[a-z_]+)"
 )
 LEGACY = re.compile(r"b:([1-9][0-9]{0,18}):(set|sk:([a-z_]+))")

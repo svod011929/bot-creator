@@ -16,6 +16,7 @@ PRICE_KEYS = {
     "PRICE_REFBOT": "Шаблон «Реф. бот», ₽",
     "PRICE_STARBOT": "Шаблон «Звёздный бот», ₽",
     "PRICE_MICROTASKS": "Шаблон «Задания + проверка», ₽",
+    "PRICE_DIGISHOP": "Шаблон «Цифровой магазин», ₽",
     "HOSTING_DAY_PRICE": "Хостинг, ₽ в сутки",
     "START_HOSTING_DAYS": "Бесплатных дней при создании",
     "VIP_PRICE": "VIP для бота, ₽",
@@ -36,7 +37,8 @@ PRICE_KEYS = {
     "WITHDRAW_FEE_PERCENT": "Вывод: комиссия, %",
 }
 
-MONEY_KEYS = frozenset({"PRICE_CLICKER", "PRICE_REFBOT", "PRICE_STARBOT", "PRICE_MICROTASKS", "HOSTING_DAY_PRICE", "VIP_PRICE",
+MONEY_KEYS = frozenset({"PRICE_CLICKER", "PRICE_REFBOT", "PRICE_STARBOT", "PRICE_MICROTASKS", "PRICE_DIGISHOP",
+                        "HOSTING_DAY_PRICE", "VIP_PRICE",
                         "TGRASS_REWARD", "PIARFLOW_REWARD", "BOOSTLY_REWARD", "WITHDRAW_MIN"})
 
 PRICE_DEFAULTS = {
@@ -44,6 +46,7 @@ PRICE_DEFAULTS = {
     "PRICE_REFBOT": 22500,       # 225 ₽
     "PRICE_STARBOT": 30000,      # 300 ₽
     "PRICE_MICROTASKS": 25000,   # 250 ₽
+    "PRICE_DIGISHOP": 1000,      # 10 ₽, цену назначил владелец 04.12.2026
     "HOSTING_DAY_PRICE": 450,    # 4,50 ₽ в сутки (7/30/90 дн. = 32/135/405 ₽)
     "START_HOSTING_DAYS": 7,
     "VIP_PRICE": 15000,          # 150 ₽

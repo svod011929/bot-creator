@@ -78,7 +78,7 @@ async def test_create_bot_rub_from_balance(env):
     choose = session.of(SendMessage)[-1]
     assert "Выберите шаблон" in choose.text
     assert [r[0].text for r in choose.reply_markup.inline_keyboard] == [
-        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка"]
+        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин"]
 
     # неверный токен
     await feed(cb_update(OWNER, "tpl:clicker"))
