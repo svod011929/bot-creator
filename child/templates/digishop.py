@@ -49,7 +49,7 @@ INFO = TemplateInfo(
 
 BTN_CATALOG = "🛒 Каталог"
 BTN_MY_ORDERS = "📦 Мои покупки"
-STATE_ESCAPE_TEXTS = (BTN_CATALOG, BTN_MY_ORDERS)
+STATE_ESCAPE_TEXTS = (BTN_CATALOG, BTN_MY_ORDERS, "👤 Профиль", "💸 Вывод", "⚙️ Админка")
 ADMIN_BUTTONS = [("🛍 Товары", "ds:a:0")]
 PER_PAGE = 5
 MAX_OPEN_ORDERS = 3

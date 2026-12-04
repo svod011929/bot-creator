@@ -23,8 +23,8 @@ def title(text: str) -> str:
 
 def details(*lines: str, expandable: bool = False) -> str:
     body = "\n".join(lines)
-    tag = "blockquote expandable" if expandable else "blockquote"
-    return f"<{tag}>{body}</{tag}>"
+    open_tag = "<blockquote expandable>" if expandable else "<blockquote>"
+    return f"{open_tag}{body}</blockquote>"
 
 
 def screen(header: str, *main: str, details_lines: list[str] | None = None, expandable: bool = False) -> str:
