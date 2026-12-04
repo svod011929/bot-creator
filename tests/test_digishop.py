@@ -103,7 +103,7 @@ def test_copy_does_not_promise_files_and_has_no_long_dashes():
     assert "файл" not in info.description.lower()
     from creator.template_selection import DEMO_BOTS, DESCRIPTIONS
     assert "Файлы не продаются" in DESCRIPTIONS["digishop"]
-    assert "digishop" not in DEMO_BOTS  # no invented demo bot
+    assert DEMO_BOTS["digishop"] == "DDDShopBot"  # owner-chosen demo bot
     sources = [inspect.getsource(digishop), inspect.getsource(store), DESCRIPTIONS["digishop"]]
     for text in sources:
         assert not any(d in text for d in DASHES)
@@ -156,7 +156,8 @@ async def test_owner_set_price_opens_template(env):  # noqa: F811
     assert "tpl:digishop" in [b.callback_data for b in inline(m)]
     await feed(cb_update(OWNER, "tpl:digishop"))
     text = session.of(EditMessageText)[-1].text
-    assert "123,45 ₽" in text and "Демо" not in text
+    assert "123,45 ₽" in text and "👀 Демо: @DDDShopBot" in text
+    assert "https://t.me/DDDShopBot" in [b.url for b in inline(session.of(EditMessageText)[-1])]
 
 
 async def test_admin_prices_show_unset_price(env):  # noqa: F811
