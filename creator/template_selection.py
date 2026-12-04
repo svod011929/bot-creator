@@ -15,6 +15,7 @@ DEMO_BOTS = {
     "refbot": "DDDReferallBot",
     "starbot": "DDDFreeStarsBot",
     "microtasks": "DDDMicroTasksBot",
+    "digishop": "DDDShopBot",
 }
 COMPARISON_HEADING = (
     "Выберите шаблон бота. Сравните возможности и стоимость, затем нажмите нужный вариант — "
