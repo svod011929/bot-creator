@@ -19,10 +19,10 @@ from aiogram.types import CallbackQuery, Message
 
 from child import digishop_store as store
 from child.files import read_config
+from child.lavepay_signup import lavepay_signup_link
 from child.templates import Setting, TemplateInfo
 from child.ui import btn, grid, ikb, screen, show, url_btn
 from child.withdrawals import is_owner
-from creator.lavepay_signup import lavepay_signup_link
 
 log = logging.getLogger("digishop")
 

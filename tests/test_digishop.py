@@ -374,6 +374,24 @@ def _bare_url_outside_href(text: str) -> bool:
     return LAVEPAY_SIGNUP_URL in re.sub(r'<a href="[^"]*">', "", text)
 
 
+
+def test_child_template_does_not_import_creator():
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "child"
+    for path in root.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module]
+            else:
+                continue
+            assert all(not n.startswith("creator") for n in names), path
+
+
 def test_child_connect_hint_hides_referral_link():
     hint = digishop.connect_hint()
     assert HIDDEN in hint and not _bare_url_outside_href(hint)
