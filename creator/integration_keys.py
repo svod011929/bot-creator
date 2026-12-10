@@ -52,6 +52,8 @@ SPECS: tuple[KeySpec, ...] = (
             kind="sponsor", sponsor_provider="piarflow"),
     KeySpec("tgrass_factory", "TGrass фабрика", "TGRASS_FACTORY_TOKEN", "tgrass_factory_token"),
     KeySpec("piarflow", "PiarFlow аккаунт", "PIARFLOW_TOKEN", "piarflow_token"),
+    KeySpec("pulsar_api", "Pulsar Ads API key", "PULSAR_API_KEY", "pulsar_api_key"),
+    KeySpec("pulsar_platform", "Pulsar platform_id", "PULSAR_PLATFORM_ID", "pulsar_platform_id"),
     KeySpec("payout", "Ключ шифрования выплат владельцев", "OWNER_PAYOUT_KEY", "owner_payout_key",
             editable=False, kind="payout",
             readonly_reason="Смена этого ключа сделает сохранённые магазины владельцев нечитаемыми. "
