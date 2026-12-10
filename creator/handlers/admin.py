@@ -949,6 +949,9 @@ async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
 
 
 CLEANUP_LIMIT = 50
+CLEANUP_AUTO_LIMIT = 20  # потолок автоочистки за один запуск
+CLEANUP_AUTO_KEY = "cleanup_auto"
+CLEANUP_LAST_RUN_KEY = "cleanup_last_run"
 
 
 CLEANUP_INT_SETTINGS = {
@@ -966,6 +969,10 @@ def _cleanup_setting(ctx: Ctx, key: str) -> int:
         return default
     value = int(raw)
     return value if lo <= value <= hi else default
+
+
+def cleanup_auto_enabled(ctx: Ctx) -> bool:
+    return (ctx.db.kv_get(CLEANUP_AUTO_KEY) or "0") == "1"
 
 
 def _cleanup_candidates(ctx: Ctx, max_users: int | None = None) -> list[tuple]:
@@ -1393,23 +1400,66 @@ async def set_gate_toggle(cb: CallbackQuery, ctx: Ctx) -> None:
     await set_gate(cb, ctx)
 
 
-@router.callback_query(F.data == "a:set:cleanup")
-async def set_cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
+def _cleanup_settings_view(ctx: Ctx):
     max_users = _cleanup_setting(ctx, "cleanup_max_users")
     inactive = _cleanup_setting(ctx, "cleanup_inactive_days")
+    auto = cleanup_auto_enabled(ctx)
     text = (
         "🧹 <b>Настройки очистки</b>\n\n"
+        f"Автоочистка: <b>{'включена' if auto else 'выключена'}</b>\n"
         f"Макс. пользователей: <b>{max_users}</b>\n"
         f"Дней неактивности (зарезервировано, пока не используется): <b>{inactive}</b>\n\n"
         f"Кандидаты: stopped/error + ≤{max_users} пользователей + хостинг ≤ 0."
     )
     kb = ikb(
+        [btn("🔄 Автоочистка вкл/выкл", "a:set:cleanup_toggle")],
         [btn("✏️ Макс. пользователей", "a:set:in:cleanup_max_users")],
         [btn("✏️ Дней неактивности", "a:set:in:cleanup_inactive_days")],
         [btn("⬅️ Назад", "a:g:settings")],
     )
+    return text, kb
+
+
+@router.callback_query(F.data == "a:set:cleanup")
+async def set_cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
+    text, kb = _cleanup_settings_view(ctx)
     await cb.message.edit_text(text, reply_markup=kb)
     await cb.answer()
+
+
+@router.callback_query(F.data == "a:set:cleanup_toggle")
+async def set_cleanup_toggle(cb: CallbackQuery, ctx: Ctx) -> None:
+    """Выключение сразу, включение только через экран подтверждения."""
+    if cleanup_auto_enabled(ctx):
+        ctx.db.kv_set(CLEANUP_AUTO_KEY, "0")
+        ctx.db.log_admin(cb.from_user.id, "settings", target=CLEANUP_AUTO_KEY, detail="new=0")
+        text, kb = _cleanup_settings_view(ctx)
+        await cb.message.edit_text(text, reply_markup=kb)
+        await cb.answer("Автоочистка выключена")
+        return
+    max_users = _cleanup_setting(ctx, "cleanup_max_users")
+    await cb.message.edit_text(
+        "⚠️ <b>Включить автоочистку?</b>\n\n"
+        "Раз в сутки (первый запуск через 24 часа) удаляются боты со статусом stopped или error, "
+        f"у которых ≤{max_users} пользователей и хостинг ≤ 0. До {CLEANUP_AUTO_LIMIT} ботов за запуск, "
+        "это необратимо. Файлы уходят в корзину на сервере. После каждого запуска админам придёт отчёт.",
+        reply_markup=ikb(
+            [btn("✅ Да, включить", "a:set:cleanup_confirm", ButtonStyle.DANGER)],
+            [btn("⬅️ Отмена", "a:set:cleanup")],
+        ),
+    )
+    await cb.answer()
+
+
+@router.callback_query(F.data == "a:set:cleanup_confirm")
+async def set_cleanup_confirm(cb: CallbackQuery, ctx: Ctx) -> None:
+    if not cleanup_auto_enabled(ctx):  # повторное нажатие не сдвигает расписание
+        ctx.db.kv_set(CLEANUP_LAST_RUN_KEY, str(int(time.time())))
+        ctx.db.kv_set(CLEANUP_AUTO_KEY, "1")
+        ctx.db.log_admin(cb.from_user.id, "settings", target=CLEANUP_AUTO_KEY, detail="new=1")
+    text, kb = _cleanup_settings_view(ctx)
+    await cb.message.edit_text(text, reply_markup=kb)
+    await cb.answer("Автоочистка включена, первый запуск через 24 часа")
 
 
 @router.callback_query(F.data == "a:set:reward")
