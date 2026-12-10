@@ -1,6 +1,7 @@
 """Read-only owner list/search/card navigation. Mutating card actions remain in mybots."""
 from __future__ import annotations
 
+import html
 import re
 from dataclasses import replace
 
@@ -16,7 +17,9 @@ from creator.services import Ctx
 from creator.states import BotList
 
 router = Router(name="bot_list")
-REQUEST = re.compile(r"bl:([0-9a-f]{8}):(search|back|reset|p:-?[0-9]{1,19}|f:(?:all|running|stopped|restarting|error))")
+EXPORT_CHUNK = 3500  # символов текста в одном сообщении экспорта (без учёта <pre>)
+EXPORT_MAX_PAGES = 100  # страницы 0..100, т.е. до 101 страницы за один экспорт
+REQUEST = re.compile(r"bl:([0-9a-f]{8}):(search|back|reset|export|p:-?[0-9]{1,19}|f:(?:all|running|stopped|restarting|error))")
 OPEN = re.compile(r"b:([1-9][0-9]{0,18}):open")
 STALE = "Список или действие устарели. Откройте «Мои боты» заново."
 ACTIVE = "Завершите текущую настройку или нажмите /cancel."
@@ -116,6 +119,56 @@ async def callbacks(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
             if current is not None and current.nonce == view.nonce:
                 await state.set_state(BotList.search)
                 await state.set_data({"list_nonce": view.nonce})
+    elif action == "export":
+        # Экспорт с учётом текущего поиска и фильтра
+        from creator.bot_list import page as list_page
+        from creator.tgrass import child_users_for_card
+        # Собираем все подходящие боты (без пагинации)
+        all_rows = []
+        page_num = 0
+        truncated = False
+        while True:
+            tmp_view = replace(view, page=page_num)
+            rows, total, _ = list_page(ctx.db, cb.from_user.id, tmp_view)
+            if not rows:
+                break
+            all_rows.extend(rows)
+            if len(all_rows) >= total:
+                break
+            page_num += 1
+            if page_num > EXPORT_MAX_PAGES:  # защита
+                truncated = True
+                break
+        export_lines = ["ID;username;template;status;users"]
+        for row in all_rows:
+            n = child_users_for_card(ctx.cfg.bots_dir / str(row["id"]))
+            users_s = "н/д" if n is None else str(n)
+            export_lines.append(
+                f"{row['id']};{row['username'] or ''};{row['template']};{row['status']};{users_s}"
+            )
+        # Делим на сообщения по ~3500 символов, не рвём строки
+        chunk_size = EXPORT_CHUNK
+        chunks = []
+        current = []
+        current_len = 0
+        for line in export_lines:
+            line_len = len(line) + 1
+            if current_len + line_len > chunk_size and current:
+                chunks.append("\n".join(current))
+                current = [line]
+                current_len = line_len
+            else:
+                current.append(line)
+                current_len += line_len
+        if current:
+            chunks.append("\n".join(current))
+        if truncated:
+            chunks[-1] += f"\n… Список обрезан: показано {len(all_rows)} из {total} ботов."
+        for i, chunk in enumerate(chunks):
+            prefix = f"📤 Экспорт ({i + 1}/{len(chunks)})\n" if len(chunks) > 1 else "📤 Экспорт\n"
+            await cb.message.answer(f"<pre>{html.escape(prefix + chunk)}</pre>", parse_mode="HTML")
+        await cb.answer("Экспорт отправлен")
+        return
     else:
         if action == "reset":
             view = replace(view, query="", status="all", page=0)
