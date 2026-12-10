@@ -730,10 +730,13 @@ async def test_set_cleanup_screen_and_settings_group_button(env):  # noqa: F811
     assert ("🧹 Настройки очистки", "a:set:cleanup") in inline(session.of(EditMessageText)[-1])
     await feed(cb_update(ADMIN, "a:set:cleanup"))
     m = session.of(EditMessageText)[-1]
+    assert "Автоочистка: <b>выключена</b>" in m.text
     assert "Макс. пользователей: <b>1</b>" in m.text
     assert "Дней неактивности (зарезервировано, пока не используется): <b>30</b>" in m.text
     data = [d for _, d in inline(m)]
-    assert data == ["a:set:in:cleanup_max_users", "a:set:in:cleanup_inactive_days", "a:g:settings"]
+    assert data == ["a:set:cleanup_toggle", "a:set:in:cleanup_max_users", "a:set:in:cleanup_inactive_days",
+                    "a:g:settings"]
+    assert ("🔄 Автоочистка вкл/выкл", "a:set:cleanup_toggle") in inline(m)
     n = len(session.of(EditMessageText))
     await feed(cb_update(OWNER, "a:set:cleanup"))
     assert len(session.of(EditMessageText)) == n
@@ -836,3 +839,263 @@ async def test_user_card_buttons_are_colored(env):  # noqa: F811
     by_data = {b.callback_data: b for row in markup.inline_keyboard for b in row}
     assert by_data[f"a:uban:{OWNER}"].text.startswith("✅")
     assert by_data[f"a:uban:{OWNER}"].style == ButtonStyle.SUCCESS
+
+
+# ---------- автоочистка ----------
+
+def _answers(session):
+    return len(session.of(AnswerCallbackQuery))
+
+
+async def test_auto_cleanup_default_off_and_enable_needs_confirmation(env):  # noqa: F811
+    ctx, feed, session = env
+    assert ctx.db.kv_get("cleanup_auto") is None and ctx.db.kv_get("cleanup_last_run") is None
+    n = _answers(session)
+    await feed(cb_update(ADMIN, "a:set:cleanup_toggle"))
+    assert _answers(session) == n + 1
+    m = session.of(EditMessageText)[-1]
+    assert "Включить автоочистку?" in m.text and "необратимо" in m.text and "20" in m.text
+    assert [(t, d) for t, d in inline(m)] == [("✅ Да, включить", "a:set:cleanup_confirm"),
+                                               ("⬅️ Отмена", "a:set:cleanup")]
+    assert ctx.db.kv_get("cleanup_auto") is None  # без подтверждения не включается
+    n = _answers(session)
+    await feed(cb_update(ADMIN, "a:set:cleanup"))  # отмена
+    assert _answers(session) == n + 1
+    assert "Автоочистка: <b>выключена</b>" in session.of(EditMessageText)[-1].text
+    assert ctx.db.kv_get("cleanup_auto") is None
+
+
+async def test_auto_cleanup_confirm_enables_sets_last_run_and_answers_once(env):  # noqa: F811
+    ctx, feed, session = env
+    before = int(time.time())
+    n = _answers(session)
+    await feed(cb_update(ADMIN, "a:set:cleanup_confirm"))
+    assert _answers(session) == n + 1
+    assert ctx.db.kv_get("cleanup_auto") == "1"
+    assert before <= int(ctx.db.kv_get("cleanup_last_run")) <= int(time.time())
+    assert "Автоочистка: <b>включена</b>" in session.of(EditMessageText)[-1].text
+    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='settings' AND target='cleanup_auto'") == 1
+    # повторное подтверждение не сдвигает расписание
+    ctx.db.kv_set("cleanup_last_run", "123")
+    await feed(cb_update(ADMIN, "a:set:cleanup_confirm"))
+    assert ctx.db.kv_get("cleanup_last_run") == "123"
+
+
+async def test_auto_cleanup_disable_is_immediate_and_answers_once(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(cb_update(ADMIN, "a:set:cleanup_confirm"))
+    n = _answers(session)
+    await feed(cb_update(ADMIN, "a:set:cleanup_toggle"))
+    assert _answers(session) == n + 1
+    assert ctx.db.kv_get("cleanup_auto") == "0"
+    m = session.of(EditMessageText)[-1]
+    assert "Автоочистка: <b>выключена</b>" in m.text and "Включить автоочистку?" not in m.text
+
+
+async def test_auto_cleanup_toggle_is_admin_only(env):  # noqa: F811
+    ctx, feed, session = env
+    n = len(session.of(EditMessageText))
+    for data in ("a:set:cleanup_toggle", "a:set:cleanup_confirm"):
+        await feed(cb_update(OWNER, data))
+    assert len(session.of(EditMessageText)) == n
+    assert ctx.db.kv_get("cleanup_auto") is None and ctx.db.kv_get("cleanup_last_run") is None
+
+
+def _enable_auto(ctx, last_run):
+    ctx.db.kv_set("cleanup_auto", "1")
+    ctx.db.kv_set("cleanup_last_run", str(last_run))
+
+
+class _Notes:
+    def __init__(self):
+        self.sent = []
+
+    async def __call__(self, uid, text):
+        self.sent.append((uid, text))
+
+
+DAY = 86400
+T0 = 1_800_000_000
+
+
+async def test_auto_cleanup_disabled_does_nothing(env):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 3, status="stopped")
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0)
+    assert _alive(ctx) == set(ids) and not notes.sent and ctx.db.kv_get("cleanup_last_run") is None
+
+
+async def test_auto_cleanup_schedule_not_before_24h_then_runs_and_persists(env):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 3, status="stopped")
+    keep = seed_bots(ctx, 1, status="running")[-1]
+    _enable_auto(ctx, T0)
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0 + DAY - 1)
+    assert _alive(ctx) == set(ids) | {keep} and not notes.sent
+    assert ctx.db.kv_get("cleanup_last_run") == str(T0)
+    await maybe_cleanup(ctx, notes, now=T0 + DAY)
+    assert _alive(ctx) == {keep}
+    assert ctx.db.kv_get("cleanup_last_run") == str(T0 + DAY)
+    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='auto_cleanup'") == 1
+    # сразу после запуска повторного запуска нет
+    more = seed_bots(ctx, 1, status="stopped")[-1]
+    await maybe_cleanup(ctx, notes, now=T0 + DAY + 600)
+    assert more in _alive(ctx)
+
+
+async def test_auto_cleanup_without_last_run_waits_a_day(env):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 2, status="stopped")
+    ctx.db.kv_set("cleanup_auto", "1")
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0)
+    assert _alive(ctx) == set(ids) and ctx.db.kv_get("cleanup_last_run") == str(T0) and not notes.sent
+
+
+async def test_auto_cleanup_deletes_only_candidates_and_reports_to_admins(env):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 5, status="stopped")
+    _mk_users(ctx, ids[2], 5)            # много пользователей
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET hosting_balance=100 WHERE id=?", (ids[3],))  # есть хостинг
+    running = seed_bots(ctx, 1, status="running")[-1]
+    _enable_auto(ctx, T0)
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0 + DAY)
+    assert _alive(ctx) == {ids[2], ids[3], running}
+    assert {uid for uid, _ in notes.sent} == set(ctx.cfg.admin_ids)
+    text = notes.sent[0][1]
+    assert "удалено 3" in text and all(f"ID {ids[i]} " in text for i in (0, 1, 4))
+    assert "не удалось" not in text.lower()
+
+
+async def test_auto_cleanup_report_includes_failures(env, monkeypatch):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 3, status="error")
+    _enable_auto(ctx, T0)
+    real = ctx.delete_bot
+
+    async def flaky(bot_id):
+        if bot_id == ids[1]:
+            raise RuntimeError("boom")
+        await real(bot_id)
+
+    monkeypatch.setattr(ctx, "delete_bot", flaky)
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0 + DAY)
+    assert _alive(ctx) == {ids[1]}
+    text = notes.sent[0][1]
+    assert "удалено 2, не удалось 1" in text and f"Не удалось: {ids[1]}" in text
+    assert ctx.db.kv_get("cleanup_last_run") == str(T0 + DAY)
+    assert "ok=2 failed=1" in ctx.db.scalar("SELECT detail FROM admin_actions WHERE action='auto_cleanup'")
+
+
+async def test_auto_cleanup_all_failed_still_reports_and_persists(env, monkeypatch):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 2, status="stopped")
+
+    async def broken(bot_id):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(ctx, "delete_bot", broken)
+    _enable_auto(ctx, T0)
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0 + DAY)
+    assert _alive(ctx) == set(ids)
+    assert "удалено 0, не удалось 2" in notes.sent[0][1]
+    assert ctx.db.kv_get("cleanup_last_run") == str(T0 + DAY)
+
+
+async def test_auto_cleanup_caps_at_20_per_run(env):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 25, status="stopped")
+    _enable_auto(ctx, T0)
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0 + DAY)
+    assert len(_alive(ctx)) == 5
+    assert _alive(ctx) == set(ids[:5])  # новые id удаляются первыми, как в ручной очистке
+    text = notes.sent[0][1]
+    assert "удалено 20" in text and "Всего кандидатов 25" in text and "и ещё 5" in text
+    await maybe_cleanup(ctx, notes, now=T0 + 2 * DAY + 1)
+    assert _alive(ctx) == set()
+
+
+async def test_auto_cleanup_no_candidates_no_report_but_persists(env):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    seed_bots(ctx, 2, status="running")
+    _enable_auto(ctx, T0)
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0 + DAY)
+    assert not notes.sent and ctx.db.kv_get("cleanup_last_run") == str(T0 + DAY)
+    assert not ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='auto_cleanup'")
+
+
+async def test_auto_cleanup_reads_max_users_through_validated_setting(env):  # noqa: F811
+    from creator.billing import maybe_cleanup
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 3, status="stopped")
+    _mk_users(ctx, ids[0], 0)
+    _mk_users(ctx, ids[1], 1)
+    _mk_users(ctx, ids[2], 3)
+    ctx.db.kv_set("cleanup_max_users", "abc")   # битое значение: берётся по умолчанию 1
+    _enable_auto(ctx, T0)
+    notes = _Notes()
+    await maybe_cleanup(ctx, notes, now=T0 + DAY)
+    assert _alive(ctx) == {ids[2]}
+
+
+async def test_auto_cleanup_never_raises(env, monkeypatch):  # noqa: F811
+    import creator.billing as billing
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 2, status="stopped")
+    _enable_auto(ctx, T0)
+
+    def boom(*a, **k):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(billing, "_cleanup_candidates", boom)
+    await billing.maybe_cleanup(ctx, _Notes(), now=T0 + DAY)   # не падает
+    assert _alive(ctx) == set(ids)
+
+    monkeypatch.undo()
+    _enable_auto(ctx, T0)
+
+    async def bad_notify(uid, text):
+        raise RuntimeError("tg down")
+
+    await billing.maybe_cleanup(ctx, bad_notify, now=T0 + DAY)   # сбой отчёта не ломает и не откатывает запуск
+    assert _alive(ctx) == set() and ctx.db.kv_get("cleanup_last_run") == str(T0 + DAY)
+
+
+async def test_billing_loop_calls_cleanup_even_if_charge_fails(env, monkeypatch):  # noqa: F811
+    import creator.billing as billing
+    ctx, feed, session = env
+    calls = []
+
+    async def bad_charge(ctx_, notify):
+        raise RuntimeError("charge failed")
+
+    async def fake_cleanup(ctx_, notify, now=None):
+        calls.append(1)
+
+    async def stop_sleep(_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(billing, "charge_once", bad_charge)
+    monkeypatch.setattr(billing, "maybe_cleanup", fake_cleanup)
+    monkeypatch.setattr(billing.asyncio, "sleep", stop_sleep)
+    try:
+        await billing.billing_loop(ctx, _Notes())
+    except KeyboardInterrupt:
+        pass
+    assert calls == [1]
