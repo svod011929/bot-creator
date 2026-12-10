@@ -63,6 +63,7 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                    [btn("🧹 Очистка ботов", "a:cleanup")]],
         "settings": [[btn("🔒 Обязательная подписка", "a:set:gate")],
                      [btn("💡 Награда за идеи", "a:set:reward")],
+                     [btn("🧹 Настройки очистки", "a:set:cleanup")],
                      [btn("📞 Контакты поддержки", "a:set:contacts")],
                      [btn("🔑 Ключи интеграций", "ik:home")]],
     }
@@ -175,13 +176,20 @@ async def reply(message: Message, command: CommandObject) -> None:
 async def stats(cb: CallbackQuery, ctx: Ctx) -> None:
     s = ctx.db.stats()
     alive = sum(1 for i in ctx.sup.children if ctx.sup.is_running(i))
+    errors = ctx.db.scalar("SELECT COUNT(*) FROM bots WHERE deleted=0 AND status='error'") or 0
+    stopped = ctx.db.scalar("SELECT COUNT(*) FROM bots WHERE deleted=0 AND status='stopped'") or 0
+    low_host = ctx.db.scalar("SELECT COUNT(*) FROM bots WHERE deleted=0 AND hosting_balance<=0") or 0
     await cb.message.edit_text(
-        "📊 <b>Статистика</b>\n\n"
+        "📊 <b>Статистика и здоровье</b>\n\n"
         f"👤 Пользователей: {s['users_total']} (сегодня +{s['users_today']})\n"
         f"🤖 Ботов: {s['bots_total']}, запущено: {s['bots_running']} (процессов: {alive})\n"
+        f"⚠️ Ошибок: {errors} · остановлено: {stopped} · хостинг ≤0: {low_host}\n"
         f"💳 Оплат всего: {rub(s['payments_total'])}, сегодня: {rub(s['payments_today'])}\n"
         f"💼 Сумма балансов пользователей: {rub(s['balances'])}",
-        reply_markup=ikb([btn("⬅️ Назад", "a:main")]),
+        reply_markup=ikb(
+            [btn("⚠️ Проблемные", "a:problems"), btn("🧹 Очистка", "a:cleanup")],
+            [btn("⬅️ Назад", "a:main")],
+        ),
     )
     await cb.answer()
 
@@ -752,7 +760,10 @@ def _problems_view(ctx: Ctx, page: int = 0, notice: str = ""):
             btn("🔄 Перезапустить все error", "a:mass:restart_error", ButtonStyle.PRIMARY),
             btn("⏹ Остановить все error", "a:mass:stop_error", ButtonStyle.DANGER),
         ])
-        kb_rows.append([btn("🗑 Удалить все error", "a:mass:del_error_ask", ButtonStyle.DANGER)])
+        kb_rows.append([
+            btn("🗑 Удалить все error", "a:mass:del_error_ask", ButtonStyle.DANGER),
+            btn("📤 Экспорт списка", "a:problems:export"),
+        ])
     kb_rows.append([btn("⬅️ Назад", "a:g:people")])
     main = [f"Всего в ошибке: {total}"]
     if notice:
@@ -764,6 +775,53 @@ def _problems_view(ctx: Ctx, page: int = 0, notice: str = ""):
         expandable=True,
     )
     return text, ikb(*kb_rows)
+
+
+EXPORT_LIMIT = 200
+EXPORT_CHUNK = 3500
+
+
+def _export_line(text: str) -> str:
+    return html.escape(text.replace("\r", " ").replace("\n", " "), quote=False)
+
+
+def _problems_export_messages(ctx: Ctx) -> list[str]:
+    """Все error-боты (до EXPORT_LIMIT) как <pre>-сообщения; длинный список делится по строкам, без обрезки."""
+    where = "WHERE deleted=0 AND status='error'"
+    total = ctx.db.scalar(f"SELECT COUNT(*) FROM bots {where}") or 0
+    rows = ctx.db.all(f"SELECT * FROM bots {where} ORDER BY id DESC LIMIT ?", EXPORT_LIMIT)
+    lines = ["ID;username;users;error"]
+    for b in rows:
+        err = (b["last_error"] or "")[:100]
+        lines.append(_export_line(f"{b['id']};{b['username'] or ''};{_users_label(ctx, b['id'])};{err}"))
+    chunks: list[list[str]] = [[]]
+    size = 0
+    for line in lines:
+        if len(line) > EXPORT_CHUNK:
+            line = line[:EXPORT_CHUNK - 1] + "…"
+        add = len(line) + (1 if chunks[-1] else 0)
+        if chunks[-1] and size + add > EXPORT_CHUNK:
+            chunks.append([line])
+            size = len(line)
+        else:
+            chunks[-1].append(line)
+            size += add
+    msgs = ["<pre>" + "\n".join(c) + "</pre>" for c in chunks]
+    if total > len(rows):
+        msgs[-1] += f"\nПоказаны первые {len(rows)} из {total} ботов в ошибке."
+    return msgs
+
+
+@router.callback_query(F.data == "a:problems:export")
+async def problems_export(cb: CallbackQuery, ctx: Ctx) -> None:
+    """Экспорт списка проблемных ботов отдельными сообщениями. Callback отвечается один раз."""
+    total = ctx.db.scalar("SELECT COUNT(*) FROM bots WHERE deleted=0 AND status='error'") or 0
+    if not total:
+        await cb.answer("Проблемных ботов нет")
+        return
+    await cb.answer("Экспорт отправлен")
+    for msg in _problems_export_messages(ctx):
+        await cb.message.answer(msg)
 
 
 @router.callback_query(F.data == "a:problems")
@@ -884,8 +942,27 @@ async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
 CLEANUP_LIMIT = 50
 
 
-def _cleanup_candidates(ctx: Ctx) -> list[tuple]:
-    """stopped/error боты, у которых ≤1 пользователя и нет остатка хостинга. Пользователи неизвестны — не кандидат."""
+CLEANUP_INT_SETTINGS = {
+    # key: (default, min, max)
+    "cleanup_max_users": (1, 0, 1000),
+    "cleanup_inactive_days": (30, 1, 3650),
+}
+
+
+def _cleanup_setting(ctx: Ctx, key: str) -> int:
+    """Целочисленная настройка очистки; битое или вне диапазона значение — значение по умолчанию."""
+    default, lo, hi = CLEANUP_INT_SETTINGS[key]
+    raw = str(_kv(ctx, key, str(default))).strip()
+    if not re.fullmatch(r"[0-9]{1,9}", raw):
+        return default
+    value = int(raw)
+    return value if lo <= value <= hi else default
+
+
+def _cleanup_candidates(ctx: Ctx, max_users: int | None = None) -> list[tuple]:
+    """stopped/error боты, у которых ≤ max_users пользователей и нет остатка хостинга. Неизвестно — не кандидат."""
+    if max_users is None:
+        max_users = _cleanup_setting(ctx, "cleanup_max_users")
     rows = ctx.db.all(
         "SELECT id, username, status, hosting_balance FROM bots "
         "WHERE deleted=0 AND status IN ('stopped', 'error') ORDER BY id DESC LIMIT 200"
@@ -893,7 +970,7 @@ def _cleanup_candidates(ctx: Ctx) -> list[tuple]:
     out = []
     for b in rows:
         users = child_users_for_card(ctx.sup.bot_dir(b["id"]))
-        if users is not None and users <= 1 and b["hosting_balance"] <= 0:
+        if users is not None and users <= max_users and b["hosting_balance"] <= 0:
             out.append((b, users))
     return out
 
@@ -904,7 +981,8 @@ async def cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
     """Очистка: a:cleanup — предпросмотр, a:cleanup:ask — подтверждение, a:cleanup:yes:N — удаление."""
     parts = (cb.data or "").split(":")
     action = parts[2] if len(parts) > 2 else ""
-    candidates = _cleanup_candidates(ctx)
+    max_users = _cleanup_setting(ctx, "cleanup_max_users")
+    candidates = _cleanup_candidates(ctx, max_users)
     total = len(candidates)
     batch = min(total, CLEANUP_LIMIT)
     if action == "yes":
@@ -937,7 +1015,7 @@ async def cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
         lines.append("Кандидатов нет.")
     text = screen(
         "🧹 Очистка ботов",
-        f"Кандидатов: {total} (stopped/error, ≤1 пользователя, хостинг ≤0)",
+        f"Кандидатов: {total} (stopped/error, ≤{max_users} пользователей, хостинг ≤0)",
         details_lines=lines,
         expandable=True,
     )
@@ -1257,12 +1335,14 @@ SETTING_LABELS = {
     "support_channel": "ссылку на канал в «Информации»",
     "support_chat": "ссылку на чат в «Информации»",
     "support_admin": "ссылку на администратора",
+    "cleanup_max_users": "максимум пользователей для очистки, целое число от 0 до 1000 (например 1)",
+    "cleanup_inactive_days": "дней неактивности для очистки, целое число от 1 до 3650 (например 30)",
 }
 URL_SETTING_KEYS = {
     "gate_channel_url", "gate_chat_url", "support_channel", "support_chat", "support_admin",
 }
 ID_SETTING_KEYS = {"gate_channel_id", "gate_chat_id"}
-ALLOWED_SETTING_KEYS = URL_SETTING_KEYS | ID_SETTING_KEYS | {"idea_reward_kop"}
+ALLOWED_SETTING_KEYS = URL_SETTING_KEYS | ID_SETTING_KEYS | {"idea_reward_kop"} | set(CLEANUP_INT_SETTINGS)
 
 
 @router.callback_query(F.data == "a:set:gate")
@@ -1302,6 +1382,25 @@ async def set_gate_toggle(cb: CallbackQuery, ctx: Ctx) -> None:
     ctx.db.kv_set("gate_enabled", new)
     ctx.db.log_admin(cb.from_user.id, "settings", target="gate_enabled", detail=f"new={new}")
     await set_gate(cb, ctx)
+
+
+@router.callback_query(F.data == "a:set:cleanup")
+async def set_cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
+    max_users = _cleanup_setting(ctx, "cleanup_max_users")
+    inactive = _cleanup_setting(ctx, "cleanup_inactive_days")
+    text = (
+        "🧹 <b>Настройки очистки</b>\n\n"
+        f"Макс. пользователей: <b>{max_users}</b>\n"
+        f"Дней неактивности (зарезервировано, пока не используется): <b>{inactive}</b>\n\n"
+        f"Кандидаты: stopped/error + ≤{max_users} пользователей + хостинг ≤ 0."
+    )
+    kb = ikb(
+        [btn("✏️ Макс. пользователей", "a:set:in:cleanup_max_users")],
+        [btn("✏️ Дней неактивности", "a:set:in:cleanup_inactive_days")],
+        [btn("⬅️ Назад", "a:g:settings")],
+    )
+    await cb.message.edit_text(text, reply_markup=kb)
+    await cb.answer()
 
 
 @router.callback_query(F.data == "a:set:reward")
@@ -1349,7 +1448,14 @@ async def set_save(message: Message, state: FSMContext, ctx: Ctx) -> None:
         return
     raw = (message.text or "").strip()
     detail = "updated"
-    if key == "idea_reward_kop":
+    if key in CLEANUP_INT_SETTINGS:
+        _default, lo, hi = CLEANUP_INT_SETTINGS[key]
+        if not re.fullmatch(r"[0-9]{1,9}", raw) or not lo <= int(raw) <= hi:
+            await message.answer(f"Нужно целое число от {lo} до {hi}.")
+            return
+        stored = str(int(raw))
+        detail = f"new={stored}"
+    elif key == "idea_reward_kop":
         value = parse_rub(raw)
         if value is None or value < 0 or value > IDEA_REWARD_MAX_KOP:
             await message.answer(

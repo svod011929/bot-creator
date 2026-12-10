@@ -652,3 +652,141 @@ async def test_tools_group_has_cleanup_button(env):  # noqa: F811
     ctx, feed, session = env
     await feed(cb_update(ADMIN, "a:g:tools"))
     assert ("🧹 Очистка ботов", "a:cleanup") in inline(session.of(EditMessageText)[-1])
+
+
+# ---------- третья партия: здоровье в статистике, экспорт проблемных, настройки очистки ----------
+
+async def test_stats_shows_health_counters_and_links(env):  # noqa: F811
+    ctx, feed, session = env
+    seed_bots(ctx, 2, status="error")
+    stopped = seed_bots(ctx, 3, status="stopped")
+    seed_bots(ctx, 1, status="running")
+    deleted = seed_bots(ctx, 1, status="error")[-1]
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET deleted=1 WHERE id=?", (deleted,))
+        c.execute("UPDATE bots SET hosting_balance=700 WHERE id=?", (stopped[0],))
+    await feed(cb_update(ADMIN, "a:stats"))
+    m = session.of(EditMessageText)[-1]
+    assert "Статистика и здоровье" in m.text
+    assert "⚠️ Ошибок: 2 · остановлено: 3 · хостинг ≤0: 5" in m.text
+    data = [d for _, d in inline(m)]
+    assert data == ["a:problems", "a:cleanup", "a:main"]
+
+
+async def test_problems_export_covers_all_pages_escapes_and_splits(env, monkeypatch):  # noqa: F811
+    from creator.handlers import admin as admin_mod
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 25, status="error")
+    ok = seed_bots(ctx, 1, status="running")[-1]
+    nasty = '<i>&"q\nsecond line'
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET last_error=? WHERE status='error'", (nasty,))
+        c.execute("UPDATE bots SET username=? WHERE id=?", ("a<b>_bot", ids[0]))
+    await feed(cb_update(ADMIN, "a:problems"))
+    assert ("📤 Экспорт списка", "a:problems:export") in inline(session.of(EditMessageText)[-1])
+    session.clear()
+    await feed(cb_update(ADMIN, "a:problems:export"))
+    sent = session.of(SendMessage)
+    assert len(sent) == 1
+    assert len(session.of(AnswerCallbackQuery)) == 1
+    assert session.of(AnswerCallbackQuery)[0].text == "Экспорт отправлен"
+    body = sent[0].text
+    assert body.startswith("<pre>ID;username;users;error\n")
+    for i in ids:
+        assert f"\n{i};" in body
+    assert f"\n{ok};" not in body
+    assert "&lt;i&gt;&amp;" in body and '<i>' not in body and "a&lt;b&gt;_bot" in body
+    assert "second line" in body and "\nsecond line" not in body
+    assert session.of(EditMessageText) == []
+    # разбивка на несколько сообщений без потери строк
+    monkeypatch.setattr(admin_mod, "EXPORT_CHUNK", 300)
+    session.clear()
+    await feed(cb_update(ADMIN, "a:problems:export"))
+    sent = session.of(SendMessage)
+    assert len(sent) > 1 and len(session.of(AnswerCallbackQuery)) == 1
+    rows = []
+    for m in sent:
+        assert len(m.text) <= 300 + len("<pre></pre>")
+        inner = m.text[len("<pre>"):m.text.index("</pre>")]
+        rows += inner.split("\n")
+    assert rows[0] == "ID;username;users;error" and len(rows) == 26
+
+
+async def test_problems_export_caps_at_200_and_ignores_non_admin(env):  # noqa: F811
+    ctx, feed, session = env
+    seed_bots(ctx, 205, status="error")
+    await feed(cb_update(OWNER, "a:problems:export"))
+    assert session.of(SendMessage) == []
+    await feed(cb_update(ADMIN, "a:problems:export"))
+    sent = session.of(SendMessage)
+    assert "Показаны первые 200 из 205" in sent[-1].text
+    rows = sum(m.text.count("\n") for m in sent)  # грубая проверка: строк не меньше 200
+    assert rows >= 200
+
+
+async def test_set_cleanup_screen_and_settings_group_button(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(cb_update(ADMIN, "a:g:settings"))
+    assert ("🧹 Настройки очистки", "a:set:cleanup") in inline(session.of(EditMessageText)[-1])
+    await feed(cb_update(ADMIN, "a:set:cleanup"))
+    m = session.of(EditMessageText)[-1]
+    assert "Макс. пользователей: <b>1</b>" in m.text
+    assert "Дней неактивности (зарезервировано, пока не используется): <b>30</b>" in m.text
+    data = [d for _, d in inline(m)]
+    assert data == ["a:set:in:cleanup_max_users", "a:set:in:cleanup_inactive_days", "a:g:settings"]
+    n = len(session.of(EditMessageText))
+    await feed(cb_update(OWNER, "a:set:cleanup"))
+    assert len(session.of(EditMessageText)) == n
+
+
+async def test_cleanup_settings_input_validation(env):  # noqa: F811
+    ctx, feed, session = env
+    cases = [
+        ("cleanup_max_users", [("5", "5"), ("0", "0"), ("1000", "1000"), ("1001", None), ("-1", None),
+                               ("abc", None), ("1.5", None), ("", None)]),
+        ("cleanup_inactive_days", [("30", "30"), ("1", "1"), ("3650", "3650"), ("0", None), ("3651", None),
+                                   ("-5", None), ("x", None)]),
+    ]
+    for key, vals in cases:
+        for raw, expect in vals:
+            before = ctx.db.kv_get(key)
+            await feed(cb_update(ADMIN, f"a:set:in:{key}"))
+            await feed(msg_update(ADMIN, raw))
+            if expect is None:
+                assert ctx.db.kv_get(key) == before, (key, raw)
+                assert "целое число от" in session.of(SendMessage)[-1].text
+            else:
+                assert ctx.db.kv_get(key) == expect, (key, raw)
+    # не-админ не может менять
+    await feed(cb_update(OWNER, "a:set:in:cleanup_max_users"))
+    await feed(msg_update(OWNER, "77"))
+    assert ctx.db.kv_get("cleanup_max_users") == "1000"
+
+
+async def test_cleanup_honors_max_users_setting_and_bad_stored_value(env):  # noqa: F811
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 4, status="stopped")
+    _mk_users(ctx, ids[0], 0)
+    _mk_users(ctx, ids[1], 3)
+    _mk_users(ctx, ids[2], 6)
+    _mk_users(ctx, ids[3], 1)
+    await feed(cb_update(ADMIN, "a:cleanup"))
+    assert "Кандидатов: 2" in session.of(EditMessageText)[-1].text
+    ctx.db.kv_set("cleanup_max_users", "5")
+    await feed(cb_update(ADMIN, "a:cleanup"))
+    m = session.of(EditMessageText)[-1]
+    assert "Кандидатов: 3" in m.text and "≤5 пользователей" in m.text
+    await feed(cb_update(ADMIN, "a:cleanup:ask"))
+    assert ("✅ Да, удалить 3", "a:cleanup:yes:3") in inline(session.of(EditMessageText)[-1])
+    ctx.db.kv_set("cleanup_max_users", "0")
+    await feed(cb_update(ADMIN, "a:cleanup:yes:3"))  # настройка изменилась — пересчёт, без удаления
+    assert _alive(ctx) == set(ids)
+    m = session.of(EditMessageText)[-1]
+    assert "Удалить 1 ботов" in m.text and ("✅ Да, удалить 1", "a:cleanup:yes:1") in inline(m)
+    for bad in ("abc", "-3", "5000", "1e3"):
+        ctx.db.kv_set("cleanup_max_users", bad)
+        ctx.db.kv_set("cleanup_inactive_days", bad)
+        await feed(cb_update(ADMIN, "a:set:cleanup"))
+        m = session.of(EditMessageText)[-1]
+        assert "Макс. пользователей: <b>1</b>" in m.text and "<b>30</b>" in m.text
+
