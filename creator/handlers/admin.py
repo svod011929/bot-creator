@@ -7,6 +7,7 @@ import re
 import time
 
 from aiogram import F, Router
+from aiogram.enums import ButtonStyle
 from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandObject, Filter
 from aiogram.fsm.context import FSMContext
@@ -47,7 +48,7 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
     """Submenus of the creator admin panel; every former top-level button lives in one group."""
     groups = {
         "people": [[btn("👤 Пользователи", "a:users"), btn("🤖 Боты", "a:bots")],
-                   [btn("🔎 Найти бота", "a:botfind")]],
+                   [btn("⚠️ Проблемные", "a:problems"), btn("🔎 Найти бота", "a:botfind")]],
         "bc": [[btn("📢 Рассылка по конструктору", "a:bc")], [btn("📢 Рассылка по ботам", "a:bcb")],
                    [btn("📰 Новость (бот + канал)", "a:news")]],
         "fin": [[btn("💰 Цены и тарифы", "a:prices")],
@@ -647,9 +648,17 @@ BOT_FILTER_LABEL = {
 
 
 def bot_filter_rows(make) -> list[list]:
-    """Compact filter block: templates in rows of three, statuses in one row."""
+    """Compact filter block: templates in rows of three, statuses in one row.
+    Статус error выделен красным, running синим; callback остаётся тем, что строит make()."""
     kinds = [make(f) for f in ("all", *TEMPLATE_FILTERS)]
-    return [kinds[:3], kinds[3:], [make(f) for f in STATUS_FILTERS]]
+    styles = {"error": ButtonStyle.DANGER, "running": ButtonStyle.PRIMARY}
+    status_btns = []
+    for f in STATUS_FILTERS:
+        b = make(f)
+        if f in styles:
+            b = b.model_copy(update={"style": styles[f]})
+        status_btns.append(b)
+    return [kinds[:3], kinds[3:], status_btns]
 
 
 def _bot_where(flt: str) -> tuple[str, list]:
@@ -702,6 +711,55 @@ async def bots(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.message.edit_text(
         f"🤖 <b>Боты</b> · {label} · страница {page + 1}/{pages}, всего {total}",
         reply_markup=ikb(*kb))
+    await cb.answer()
+
+
+@router.callback_query(F.data == "a:problems")
+@router.callback_query(F.data.startswith("a:problems:"))
+async def problems(cb: CallbackQuery, ctx: Ctx) -> None:
+    """Раздел проблемных ботов: только error + быстрые действия."""
+    raw = (cb.data or "").split(":")
+    page = 0
+    if len(raw) >= 3 and re.fullmatch(r"[0-9]{1,6}", raw[2]):
+        page = int(raw[2])
+    where = "WHERE deleted=0 AND status='error'"
+    total = ctx.db.scalar(f"SELECT COUNT(*) FROM bots {where}") or 0
+    pages = max(1, -(-total // PAGE))
+    page = min(page, pages - 1)
+    rows = ctx.db.all(
+        f"SELECT * FROM bots {where} ORDER BY id DESC LIMIT ? OFFSET ?",
+        PAGE, page * PAGE,
+    )
+    lines = [
+        "⚠️ <b>Проблемные боты</b> (статус error)",
+        f"Страница {page + 1}/{pages}, всего {total}",
+    ]
+    kb_rows = []
+    for b in rows:
+        users_s = _users_label(ctx, b["id"])
+        err = (b["last_error"] or "—")[:50]
+        label = f"ID {b['id']} @{b['username'] or '—'} · {users_s} 👤"
+        kb_rows.append([btn(label, f"a:bot:{b['id']}")])
+        lines.append(f"ID {b['id']} · {html.escape(err)}")
+    if not rows:
+        lines.append("Проблемных ботов нет.")
+    nav = []
+    if page > 0:
+        nav.append(btn("⬅️", f"a:problems:{page - 1}"))
+    if page < pages - 1:
+        nav.append(btn("➡️", f"a:problems:{page + 1}"))
+    if nav:
+        kb_rows.append(nav)
+    # Быстрые действия (массовые операции — в следующих этапах)
+    kb_rows.append([btn("⬅️ Назад", "a:g:people")])
+    from creator.ui import screen
+    text = screen(
+        "⚠️ Проблемные боты",
+        f"Всего в ошибке: {total}",
+        details_lines=lines[2:] if len(lines) > 2 else ["Нет проблемных ботов."],
+        expandable=True,
+    )
+    await cb.message.edit_text(text, reply_markup=ikb(*kb_rows))
     await cb.answer()
 
 

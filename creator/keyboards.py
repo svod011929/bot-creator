@@ -1,6 +1,7 @@
 """Клавиатуры конструктора."""
 from __future__ import annotations
 
+from aiogram.enums import ButtonStyle
 from aiogram.types import (
     InlineKeyboardButton as B,
 )
@@ -36,8 +37,12 @@ def ikb(*rows: list[B]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[list(r) for r in rows if r])
 
 
-def btn(text: str, data: str) -> B:
-    return B(text=text, callback_data=data)
+def btn(text: str, data: str, style: ButtonStyle | None = None) -> B:
+    """Кнопка с опциональным стилем (цвет) для лучшей визуальной иерархии."""
+    kw = {"text": text, "callback_data": data}
+    if style is not None:
+        kw["style"] = style
+    return B(**kw)
 
 
 def url_btn(text: str, url: str) -> B:
@@ -53,22 +58,23 @@ def cancel_kb(back: str = "cancel") -> InlineKeyboardMarkup:
 
 
 def bot_card_kb(b, for_sale: bool, tgrass: bool = False, webhooks: bool = False) -> InlineKeyboardMarkup:
-    """Компактная карточка: группы 2-го уровня вместо плоской стены кнопок."""
+    """Компактная карточка: группы 2-го уровня вместо плоской стены кнопок.
+    Основные группы — primary, опасные — danger."""
     i = b["id"]
 
-    # Основные входы (уровень 1) — максимум ~6 рядов
+    # Основные входы (уровень 1) — максимум ~6 рядов, цветные для иерархии
     rows = [
-        [btn("⚙️ Управление", f"b:{i}:g:manage"),
-         btn("💳 Хостинг и VIP", f"b:{i}:g:hosting")],
-        [btn("🎨 Оформление и контент", f"b:{i}:g:content"),
-         btn("💰 Заработок", f"b:{i}:g:earn")],
+        [btn("⚙️ Управление", f"b:{i}:g:manage", ButtonStyle.PRIMARY),
+         btn("💳 Хостинг и VIP", f"b:{i}:g:hosting", ButtonStyle.PRIMARY)],
+        [btn("🎨 Оформление и контент", f"b:{i}:g:content", ButtonStyle.PRIMARY),
+         btn("💰 Заработок", f"b:{i}:g:earn", ButtonStyle.PRIMARY)],
         [btn("📊 Статистика", f"bst:{i}"),
          btn("📋 Первый запуск", f"setup:{i}:{b['template']}:ready")],
         [btn("⚙️ Настройки", f"b:{i}:set"),
          btn("🚫 С продажи", f"b:{i}:unsell") if for_sale else btn("🛒 Продать", f"b:{i}:sell")],
     ]
     # Опасные действия отдельно, одна строка
-    rows.append([btn("🔁 Передать", f"b:{i}:transfer"), btn("🗑 Удалить", f"b:{i}:del")])
+    rows.append([btn("🔁 Передать", f"b:{i}:transfer"), btn("🗑 Удалить", f"b:{i}:del", ButtonStyle.DANGER)])
     rows.append([btn("⬅️ Назад", "mybots")])
     return ikb(*rows)
 
@@ -83,25 +89,26 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
 
     if group == "manage":
         rows = [
-            [btn("⏹ Остановить", f"b:{i}:stop") if running else btn("▶️ Запустить", f"b:{i}:start")],
+            [btn("⏹ Остановить", f"b:{i}:stop", ButtonStyle.DANGER) if running
+             else btn("▶️ Запустить", f"b:{i}:start", ButtonStyle.SUCCESS)],
         ]
         if running:
-            rows.append([btn("🔄 Перезапустить", f"b:{i}:restart")])
+            rows.append([btn("🔄 Перезапустить", f"b:{i}:restart", ButtonStyle.PRIMARY)])
         rows.append([btn("💡 Подсказки", f"b:{i}:tips")])
         rows.append([btn("⬅️ К карточке", f"b:{i}:open")])
         return ikb(*rows)
 
     if group == "hosting":
         rows = [
-            [btn("💳 Хостинг", f"b:{i}:host"), btn("👑 VIP", f"b:{i}:vip")],
+            [btn("💳 Хостинг", f"b:{i}:host", ButtonStyle.PRIMARY), btn("👑 VIP", f"b:{i}:vip", ButtonStyle.PRIMARY)],
             [btn("⬅️ К карточке", f"b:{i}:open")],
         ]
         return ikb(*rows)
 
     if group == "content":
         rows = [
-            [btn("🎨 Оформление", presentation_callback(i, "home")),
-             btn("📈 Активность", activity_request(i))],
+            [btn("🎨 Оформление", presentation_callback(i, "home"), ButtonStyle.PRIMARY),
+             btn("📈 Активность", activity_request(i), ButtonStyle.PRIMARY)],
         ]
         if b["template"] in {"refbot", "starbot", "clicker"}:
             rows.append([btn("📚 Контент", callback(b, "home"))])
@@ -110,8 +117,8 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
 
     if group == "earn":
         rows = [
-            [btn("📢 Заработок на рассылках", f"b:{i}:mgram")],
-            [btn("🚀 Boostly", f"b:{i}:bl")],
+            [btn("📢 Заработок на рассылках", f"b:{i}:mgram", ButtonStyle.PRIMARY)],
+            [btn("🚀 Boostly", f"b:{i}:bl", ButtonStyle.PRIMARY)],
         ]
         if b["template"] in {"clicker", "refbot", "microtasks"}:
             rows.append([btn("💳 LavePay выплаты", f"olp:{i}")])

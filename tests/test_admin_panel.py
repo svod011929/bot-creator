@@ -76,7 +76,7 @@ async def test_non_admin_and_removed_admin_get_nothing(env):  # noqa: F811
     for upd in (msg_update(OWNER, ADMIN_BTN), msg_update(OWNER, "/admin"), cb_update(OWNER, "a:main"),
                 cb_update(OWNER, "a:bots:0"), cb_update(OWNER, "a:bot:1"), cb_update(OWNER, f"a:user:{OWNER}"),
                 cb_update(OWNER, "a:botfind"), cb_update(OWNER, "a:ulist:0:all"), cb_update(OWNER, "a:alog:0"),
-                cb_update(OWNER, "a:lave:0"), cb_update(OWNER, "a:bots:0:deleted"),
+                cb_update(OWNER, "a:lave:0"), cb_update(OWNER, "a:bots:0:deleted"), cb_update(OWNER, "a:problems"),
                 cb_update(OWNER, "a:bcb"), cb_update(OWNER, "a:bcbgo"),
                 cb_update(OWNER, "a:restartall"), cb_update(OWNER, "a:restartall:yes")):
         await feed(upd)
@@ -421,3 +421,43 @@ async def test_restart_all_requires_confirm_and_logs(env):  # noqa: F811
     assert "Перезапущено ботов: 3" in session.texts()[-1]
     row = ctx.db.one("SELECT action, detail FROM admin_actions WHERE action='restart_all'")
     assert row["action"] == "restart_all" and row["detail"] == "n=3"
+
+
+async def test_bot_status_filters_keep_callbacks_and_colors(env):  # noqa: F811
+    from aiogram.enums import ButtonStyle
+
+    from creator.handlers.admin import STATUS_FILTERS
+    ctx, feed, session = env
+    seed_bots(ctx, 1)
+    await feed(cb_update(ADMIN, "a:bots"))
+    markup = session.of(EditMessageText)[-1].reply_markup
+    by_data = {b.callback_data: b for row in markup.inline_keyboard for b in row}
+    for f in STATUS_FILTERS:
+        assert f"a:bots:0:{f}" in by_data
+    assert by_data["a:bots:0:error"].style == ButtonStyle.DANGER
+    assert by_data["a:bots:0:running"].style == ButtonStyle.PRIMARY
+
+
+async def test_problems_screen_lists_only_error_bots_and_stays_short(env):  # noqa: F811
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 12, status="error")
+    ok = seed_bots(ctx, 1, status="running")[-1]
+    nasty = '<b>&"x' * 20
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET last_error=? WHERE status='error'", (nasty,))
+    await feed(cb_update(ADMIN, "a:g:people"))
+    assert ("⚠️ Проблемные", "a:problems") in inline(session.of(EditMessageText)[-1])
+    await feed(cb_update(ADMIN, "a:problems"))
+    m = session.of(EditMessageText)[-1]
+    assert len(m.text) < 4096 and "<b>&\"x" not in m.text and "&lt;b&gt;" in m.text
+    assert "всего в ошибке: 12" in m.text.lower()
+    data = [d for _, d in inline(m)]
+    assert f"a:bot:{ids[-1]}" in data and f"a:bot:{ok}" not in data
+    assert "a:problems:1" in data and "a:g:people" in data
+    await feed(cb_update(ADMIN, "a:problems:1"))
+    assert "a:problems:0" in [d for _, d in inline(session.of(EditMessageText)[-1])]
+    await feed(cb_update(ADMIN, "a:problems:99"))
+    assert len(session.of(EditMessageText)[-1].text) < 4096
+    n = len(session.of(EditMessageText))
+    await feed(cb_update(OWNER, "a:problems"))
+    assert len(session.of(EditMessageText)) == n

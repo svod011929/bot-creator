@@ -94,7 +94,8 @@ def card_text(ctx: Ctx, b) -> str:
 
     text = "\n".join(main)
     if details:
-        text += "\n\n<blockquote>" + "\n".join(details) + "</blockquote>"
+        from creator.ui import details as ui_details
+        text += "\n\n" + ui_details(*details, expandable=True)
     return text
 
 
