@@ -461,3 +461,194 @@ async def test_problems_screen_lists_only_error_bots_and_stays_short(env):  # no
     n = len(session.of(EditMessageText))
     await feed(cb_update(OWNER, "a:problems"))
     assert len(session.of(EditMessageText)) == n
+
+
+# ---------- массовые действия и очистка ----------
+
+def _mk_users(ctx, bot_id, n):
+    import sqlite3
+    d = ctx.sup.bot_dir(bot_id)
+    d.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(d / "bot.db")
+    conn.execute("CREATE TABLE users(id INTEGER)")
+    conn.executemany("INSERT INTO users VALUES(?)", [(i,) for i in range(n)])
+    conn.commit()
+    conn.close()
+
+
+def _alive(ctx):
+    return {r["id"] for r in ctx.db.all("SELECT id FROM bots WHERE deleted=0")}
+
+
+def _texts(session):
+    return [m.text for m in session.of(EditMessageText)]
+
+
+async def test_problems_screen_has_mass_buttons_only_when_errors_exist(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(cb_update(ADMIN, "a:problems"))
+    assert not [d for _, d in inline(session.of(EditMessageText)[-1]) if d.startswith("a:mass:")]
+    seed_bots(ctx, 2, status="error")
+    await feed(cb_update(ADMIN, "a:problems"))
+    data = [d for _, d in inline(session.of(EditMessageText)[-1])]
+    assert {"a:mass:restart_error", "a:mass:stop_error", "a:mass:del_error_ask"} <= set(data)
+
+
+async def test_mass_actions_reject_non_admin(env):  # noqa: F811
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 2, status="error")
+    for data in ("a:mass:restart_error", "a:mass:stop_error", "a:mass:del_error_ask",
+                 f"a:mass:del_error_yes:{len(ids)}", "a:cleanup", "a:cleanup:ask", "a:cleanup:yes:1"):
+        n = len(session.of(EditMessageText))
+        await feed(cb_update(OWNER, data))
+        assert len(session.of(EditMessageText)) == n
+    assert _alive(ctx) == set(ids)
+    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions") == 0
+
+
+async def test_mass_stop_and_restart_report_failures_and_answer_once(env, monkeypatch):  # noqa: F811
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 3, status="error")
+    calls = []
+
+    async def fake_stop(bot_id, status="stopped"):
+        calls.append(("stop", bot_id))
+        if bot_id == ids[1]:
+            raise RuntimeError("boom")
+        ctx.db.update_bot(bot_id, status="stopped", desired=0)
+
+    monkeypatch.setattr(ctx.sup, "stop", fake_stop)
+    await feed(cb_update(ADMIN, "a:mass:stop_error"))
+    assert len(session.of(AnswerCallbackQuery)) == 1
+    text = session.of(EditMessageText)[-1].text
+    assert "Остановлено: 2" in text and f"не удалось: {ids[1]}" in text
+    assert [c[1] for c in calls] == ids
+    row = ctx.db.all("SELECT detail FROM admin_actions WHERE action='mass_stop_error'")[0]
+    assert "ok=2" in row["detail"] and str(ids[1]) in row["detail"]
+    assert ctx.db.bot(ids[1])["status"] == "error"
+
+    restarted = []
+
+    async def fake_restart(bot_id, **kw):
+        restarted.append(bot_id)
+
+    monkeypatch.setattr(ctx.sup, "restart", fake_restart)
+    session.requests.clear()
+    await feed(cb_update(ADMIN, "a:mass:restart_error"))
+    assert len(session.of(AnswerCallbackQuery)) == 1
+    assert restarted == [ids[1]]
+    assert "Перезапущено: 1" in session.of(EditMessageText)[-1].text
+    assert any(r["action"] == "mass_restart_error" for r in ctx.db.all("SELECT action FROM admin_actions"))
+
+
+async def test_mass_delete_requires_confirmation_and_reports_failures(env, monkeypatch):  # noqa: F811
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 3, status="error")
+    running = seed_bots(ctx, 1, status="running")[-1]
+    await feed(cb_update(ADMIN, "a:mass:del_error_ask"))
+    m = session.of(EditMessageText)[-1]
+    assert "3" in m.text and ("✅ Да, удалить 3", "a:mass:del_error_yes:3") in inline(m)
+    assert _alive(ctx) == set(ids) | {running}
+    # подтверждение без числа или с устаревшим числом ничего не удаляет
+    for data in ("a:mass:del_error_yes", "a:mass:del_error_yes:2"):
+        await feed(cb_update(ADMIN, data))
+        assert _alive(ctx) == set(ids) | {running}
+        assert "Список изменился" in session.of(EditMessageText)[-1].text
+    real_delete = ctx.delete_bot
+
+    async def flaky(bot_id):
+        if bot_id == ids[0]:
+            raise RuntimeError("boom")
+        await real_delete(bot_id)
+
+    monkeypatch.setattr(ctx, "delete_bot", flaky)
+    await feed(cb_update(ADMIN, "a:mass:del_error_yes:3"))
+    text = session.of(EditMessageText)[-1].text
+    assert "Удалено ботов в error: 2" in text and f"не удалось: {ids[0]}" in text
+    assert _alive(ctx) == {ids[0], running}
+    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='mass_delete_error'") == 1
+
+
+async def test_mass_delete_warns_about_hosting_balance_and_empty_list(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(cb_update(ADMIN, "a:mass:del_error_ask"))
+    assert "error нет" in session.of(EditMessageText)[-1].text
+    ids = seed_bots(ctx, 2, status="error")
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET hosting_balance=5000 WHERE id=?", (ids[0],))
+    await feed(cb_update(ADMIN, "a:mass:del_error_ask"))
+    assert "остаток хостинга" in session.of(EditMessageText)[-1].text
+
+
+async def test_cleanup_preview_then_confirm_deletes_only_candidates(env):  # noqa: F811
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 5, status="stopped")
+    _mk_users(ctx, ids[0], 0)
+    _mk_users(ctx, ids[1], 1)
+    _mk_users(ctx, ids[2], 5)        # много пользователей
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET hosting_balance=100 WHERE id=?", (ids[3],))   # есть остаток хостинга
+    # ids[4]: bot.db нет — пользователей 0, кандидат
+    running = seed_bots(ctx, 1, status="running")[-1]
+    await feed(cb_update(ADMIN, "a:cleanup"))
+    m = session.of(EditMessageText)[-1]
+    assert "Кандидатов: 3" in m.text and ("🗑 Удалить 3", "a:cleanup:ask") in inline(m)
+    assert not any(d.endswith(":run") for _, d in inline(m))
+    assert _alive(ctx) == set(ids) | {running}
+    # «run» без подтверждения ничего не удаляет
+    await feed(cb_update(ADMIN, "a:cleanup:run"))
+    assert _alive(ctx) == set(ids) | {running}
+    # окно подтверждения
+    await feed(cb_update(ADMIN, "a:cleanup:ask"))
+    m = session.of(EditMessageText)[-1]
+    assert "Удалить 3 ботов" in m.text and "необратимо" in m.text
+    assert ("✅ Да, удалить 3", "a:cleanup:yes:3") in inline(m) and ("⬅️ Отмена", "a:cleanup") in inline(m)
+    assert _alive(ctx) == set(ids) | {running}
+    # устаревшее число: удаления нет
+    await feed(cb_update(ADMIN, "a:cleanup:yes:7"))
+    await feed(cb_update(ADMIN, "a:cleanup:yes"))
+    assert _alive(ctx) == set(ids) | {running}
+    await feed(cb_update(ADMIN, "a:cleanup:yes:3"))
+    assert "Удалено: 3" in session.of(EditMessageText)[-1].text
+    assert _alive(ctx) == {ids[2], ids[3], running}
+    assert not ctx.sup.bot_dir(ids[0]).exists()
+    assert list((ctx.cfg.data_dir / "deleted").glob(f"{ids[0]}-*"))
+    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='cleanup_run'") == 1
+
+
+async def test_cleanup_caps_at_50_and_reports_failures(env, monkeypatch):  # noqa: F811
+    ctx, feed, session = env
+    ids = seed_bots(ctx, 55, status="error")
+    await feed(cb_update(ADMIN, "a:cleanup:ask"))
+    m = session.of(EditMessageText)[-1]
+    assert "Удалить 50 ботов" in m.text and ("✅ Да, удалить 50", "a:cleanup:yes:50") in inline(m)
+    real_delete = ctx.delete_bot
+    top = sorted(ids, reverse=True)[:50]
+
+    async def flaky(bot_id):
+        if bot_id == top[0]:
+            raise RuntimeError("boom")
+        await real_delete(bot_id)
+
+    monkeypatch.setattr(ctx, "delete_bot", flaky)
+    await feed(cb_update(ADMIN, "a:cleanup:yes:50"))
+    text = session.of(EditMessageText)[-1].text
+    assert "Удалено: 49" in text and f"не удалось: {top[0]}" in text
+    assert len(_alive(ctx)) == 55 - 49
+
+
+async def test_cleanup_without_candidates_has_no_delete_button(env):  # noqa: F811
+    ctx, feed, session = env
+    seed_bots(ctx, 1, status="running")
+    await feed(cb_update(ADMIN, "a:cleanup"))
+    m = session.of(EditMessageText)[-1]
+    assert "Кандидатов: 0" in m.text
+    assert [d for _, d in inline(m)] == ["a:g:tools"]
+    await feed(cb_update(ADMIN, "a:cleanup:yes:0"))
+    assert "Удалено" not in session.of(EditMessageText)[-1].text
+
+
+async def test_tools_group_has_cleanup_button(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(cb_update(ADMIN, "a:g:tools"))
+    assert ("🧹 Очистка ботов", "a:cleanup") in inline(session.of(EditMessageText)[-1])

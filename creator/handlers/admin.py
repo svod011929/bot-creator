@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import html
+import logging
 import re
 import time
 
@@ -25,6 +26,7 @@ from creator.tgrass import child_users_for_card
 from creator.ui import screen, show
 
 router = Router(name="admin")
+log = logging.getLogger("admin")
 
 
 class IsAdmin(Filter):
@@ -57,7 +59,8 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                    [btn("💡 Идеи пользователей", "a:ideas")],
                    [btn("🏆 Конкурсы", "contest:view")],
                    [btn("🚀 Заявки Boostly", "a:bl:list")],
-                   [btn("🔄 Перезапустить все боты", "a:restartall")]],
+                   [btn("🔄 Перезапустить все боты", "a:restartall")],
+                   [btn("🧹 Очистка ботов", "a:cleanup")]],
         "settings": [[btn("🔒 Обязательная подписка", "a:set:gate")],
                      [btn("💡 Награда за идеи", "a:set:reward")],
                      [btn("📞 Контакты поддержки", "a:set:contacts")],
@@ -714,14 +717,8 @@ async def bots(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.answer()
 
 
-@router.callback_query(F.data == "a:problems")
-@router.callback_query(F.data.startswith("a:problems:"))
-async def problems(cb: CallbackQuery, ctx: Ctx) -> None:
-    """Раздел проблемных ботов: только error + быстрые действия."""
-    raw = (cb.data or "").split(":")
-    page = 0
-    if len(raw) >= 3 and re.fullmatch(r"[0-9]{1,6}", raw[2]):
-        page = int(raw[2])
+def _problems_view(ctx: Ctx, page: int = 0, notice: str = ""):
+    """Текст и клавиатура раздела «Проблемные» (без ответа на callback)."""
     where = "WHERE deleted=0 AND status='error'"
     total = ctx.db.scalar(f"SELECT COUNT(*) FROM bots {where}") or 0
     pages = max(1, -(-total // PAGE))
@@ -750,16 +747,205 @@ async def problems(cb: CallbackQuery, ctx: Ctx) -> None:
         nav.append(btn("➡️", f"a:problems:{page + 1}"))
     if nav:
         kb_rows.append(nav)
-    # Быстрые действия (массовые операции — в следующих этапах)
+    if total:
+        kb_rows.append([
+            btn("🔄 Перезапустить все error", "a:mass:restart_error", ButtonStyle.PRIMARY),
+            btn("⏹ Остановить все error", "a:mass:stop_error", ButtonStyle.DANGER),
+        ])
+        kb_rows.append([btn("🗑 Удалить все error", "a:mass:del_error_ask", ButtonStyle.DANGER)])
     kb_rows.append([btn("⬅️ Назад", "a:g:people")])
-    from creator.ui import screen
+    main = [f"Всего в ошибке: {total}"]
+    if notice:
+        main.insert(0, notice)
     text = screen(
         "⚠️ Проблемные боты",
-        f"Всего в ошибке: {total}",
+        *main,
         details_lines=lines[2:] if len(lines) > 2 else ["Нет проблемных ботов."],
         expandable=True,
     )
-    await cb.message.edit_text(text, reply_markup=ikb(*kb_rows))
+    return text, ikb(*kb_rows)
+
+
+@router.callback_query(F.data == "a:problems")
+@router.callback_query(F.data.startswith("a:problems:"))
+async def problems(cb: CallbackQuery, ctx: Ctx) -> None:
+    """Раздел проблемных ботов: только error + массовые действия."""
+    raw = (cb.data or "").split(":")
+    page = 0
+    if len(raw) >= 3 and re.fullmatch(r"[0-9]{1,6}", raw[2]):
+        page = int(raw[2])
+    text, kb = _problems_view(ctx, page)
+    await show(cb, text, kb)
+    await cb.answer()
+
+
+FAIL_SHOW = 10
+
+
+def _failed_label(failed: list[int]) -> str:
+    """«не удалось: 1, 2, 3 и ещё 5» — список id укорочен, чтобы не раздувать сообщение."""
+    if not failed:
+        return ""
+    shown = ", ".join(str(i) for i in failed[:FAIL_SHOW])
+    more = len(failed) - FAIL_SHOW
+    return f"не удалось: {shown}" + (f" и ещё {more}" if more > 0 else "")
+
+
+async def _apply_to_bots(action: str, ids: list[int], fn) -> tuple[int, list[int]]:
+    """Применяет fn к каждому боту; сбои логируются и возвращаются списком id, цикл не прерывается."""
+    ok = 0
+    failed: list[int] = []
+    for bot_id in ids:
+        try:
+            await fn(bot_id)
+            ok += 1
+        except Exception:  # noqa: BLE001
+            log.exception("%s failed for bot %s", action, bot_id)
+            failed.append(bot_id)
+    return ok, failed
+
+
+def _audit(ctx: Ctx, admin_id: int, action: str, ok: int, failed: list[int]) -> None:
+    detail = f"ok={ok} failed={len(failed)}"
+    if failed:
+        detail += " ids=" + ",".join(str(i) for i in failed[:50])
+    ctx.db.log_admin(admin_id, action, detail=detail)
+
+
+def _error_bot_ids(ctx: Ctx) -> list[int]:
+    return [r["id"] for r in ctx.db.all("SELECT id FROM bots WHERE deleted=0 AND status='error' ORDER BY id")]
+
+
+def _hosting_left(ctx: Ctx, ids: list[int]) -> tuple[int, int]:
+    """Сколько из ботов имеют положительный остаток хостинга и сколько там всего (в копейках)."""
+    n = total = 0
+    for bot_id in ids:
+        b = ctx.db.bot(bot_id)
+        if b is not None and b["hosting_balance"] > 0:
+            n += 1
+            total += b["hosting_balance"]
+    return n, total
+
+
+@router.callback_query(F.data.startswith("a:mass:"))
+async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
+    """Массовые операции над error-ботами. Callback отвечается один раз, в начале."""
+    parts = (cb.data or "").split(":")
+    action = parts[2] if len(parts) > 2 else ""
+    admin_id = cb.from_user.id
+    if action in ("restart_error", "stop_error"):
+        await cb.answer("Выполняю…")
+        ids = _error_bot_ids(ctx)
+        if action == "restart_error":
+            ok, failed = await _apply_to_bots("mass_restart_error", ids, ctx.sup.restart)
+            verb = "Перезапущено"
+        else:
+            ok, failed = await _apply_to_bots("mass_stop_error", ids, ctx.sup.stop)
+            verb = "Остановлено"
+        _audit(ctx, admin_id, f"mass_{action}", ok, failed)
+        notice = f"{verb}: {ok}" + (f", {_failed_label(failed)}" if failed else "")
+        text, kb = _problems_view(ctx, 0, notice)
+        await show(cb, text, kb)
+    elif action in ("del_error_ask", "del_error_yes"):
+        ids = _error_bot_ids(ctx)
+        total = len(ids)
+        confirmed = None
+        if action == "del_error_yes" and len(parts) > 3 and parts[3].isdigit():
+            confirmed = int(parts[3])
+        if action == "del_error_ask" or confirmed != total:
+            await cb.answer()
+            if not total:
+                text, kb = _problems_view(ctx, 0, "Ботов в статусе error нет.")
+                await show(cb, text, kb)
+                return
+            lines = [f"⚠️ Удалить все боты в статусе error: {total}?",
+                     "Это необратимо: боты исчезнут из списков, файлы уйдут в корзину на сервере."]
+            paid_n, paid_sum = _hosting_left(ctx, ids)
+            if paid_n:
+                lines.append(f"У {paid_n} из них есть остаток хостинга ({rub(paid_sum)}), он не возвращается.")
+            if action == "del_error_yes":
+                lines.insert(0, "Список изменился, проверьте число.")
+            await show(cb, "\n".join(lines), ikb(
+                [btn(f"✅ Да, удалить {total}", f"a:mass:del_error_yes:{total}", ButtonStyle.DANGER)],
+                [btn("⬅️ Отмена", "a:problems")],
+            ))
+            return
+        await cb.answer("Удаляю…")
+        ok, failed = await _apply_to_bots("mass_delete_error", ids, ctx.delete_bot)
+        _audit(ctx, admin_id, "mass_delete_error", ok, failed)
+        msg = f"🗑 Удалено ботов в error: {ok}"
+        if failed:
+            msg += f", {_failed_label(failed)}"
+        await show(cb, msg, ikb([btn("⬅️ К проблемным", "a:problems")]))
+    else:
+        await cb.answer("Неизвестное действие", show_alert=True)
+
+
+CLEANUP_LIMIT = 50
+
+
+def _cleanup_candidates(ctx: Ctx) -> list[tuple]:
+    """stopped/error боты, у которых ≤1 пользователя и нет остатка хостинга. Пользователи неизвестны — не кандидат."""
+    rows = ctx.db.all(
+        "SELECT id, username, status, hosting_balance FROM bots "
+        "WHERE deleted=0 AND status IN ('stopped', 'error') ORDER BY id DESC LIMIT 200"
+    )
+    out = []
+    for b in rows:
+        users = child_users_for_card(ctx.sup.bot_dir(b["id"]))
+        if users is not None and users <= 1 and b["hosting_balance"] <= 0:
+            out.append((b, users))
+    return out
+
+
+@router.callback_query(F.data == "a:cleanup")
+@router.callback_query(F.data.startswith("a:cleanup:"))
+async def cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
+    """Очистка: a:cleanup — предпросмотр, a:cleanup:ask — подтверждение, a:cleanup:yes:N — удаление."""
+    parts = (cb.data or "").split(":")
+    action = parts[2] if len(parts) > 2 else ""
+    candidates = _cleanup_candidates(ctx)
+    total = len(candidates)
+    batch = min(total, CLEANUP_LIMIT)
+    if action == "yes":
+        confirmed = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None
+        if confirmed == batch and batch:
+            await cb.answer("Удаляю…")
+            ok, failed = await _apply_to_bots("cleanup", [b["id"] for b, _ in candidates[:batch]], ctx.delete_bot)
+            _audit(ctx, cb.from_user.id, "cleanup_run", ok, failed)
+            msg = f"🧹 Очистка выполнена. Удалено: {ok}"
+            if failed:
+                msg += f", {_failed_label(failed)}"
+            await show(cb, msg, ikb([btn("⬅️ Назад", "a:g:tools")]))
+            return
+        action = "ask"  # число изменилось или не указано — удалять нельзя, показываем подтверждение заново
+    if action == "ask" and batch:
+        await cb.answer()
+        lines = [f"⚠️ Удалить {batch} ботов? Это необратимо.",
+                 "Файлы уйдут в корзину на сервере, из списков боты исчезнут."]
+        if total > batch:
+            lines.append(f"Всего кандидатов {total}, за один раз удаляется до {CLEANUP_LIMIT}.")
+        await show(cb, "\n".join(lines), ikb(
+            [btn(f"✅ Да, удалить {batch}", f"a:cleanup:yes:{batch}", ButtonStyle.DANGER)],
+            [btn("⬅️ Отмена", "a:cleanup")],
+        ))
+        return
+    lines = [f"ID {b['id']} @{html.escape(b['username'] or '—')} · {users} 👤 · {b['status']}" for b, users in candidates[:10]]
+    if total > 10:
+        lines.append(f"... и ещё {total - 10}")
+    if not candidates:
+        lines.append("Кандидатов нет.")
+    text = screen(
+        "🧹 Очистка ботов",
+        f"Кандидатов: {total} (stopped/error, ≤1 пользователя, хостинг ≤0)",
+        details_lines=lines,
+        expandable=True,
+    )
+    kb = []
+    if candidates:
+        kb.append([btn(f"🗑 Удалить {batch}", "a:cleanup:ask", ButtonStyle.DANGER)])
+    kb.append([btn("⬅️ Назад", "a:g:tools")])
+    await show(cb, text, ikb(*kb))
     await cb.answer()
 
 
