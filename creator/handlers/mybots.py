@@ -71,6 +71,8 @@ def card_text(ctx: Ctx, b) -> str:
         f"Хостинг: {rub(b['hosting_balance'])} ({_hosting_left_label(b['hosting_balance'], day)})",
         f"VIP: {'да' if b['vip'] else 'нет'}",
     ]
+    if b["hosting_balance"] <= 0:
+        details.append("⚠️ Хостинг закончился")
     tools = ["оформление"]
     if b["template"] in {"clicker", "refbot", "starbot"}:
         tools.append("контент")

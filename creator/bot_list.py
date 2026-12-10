@@ -143,5 +143,6 @@ def render(ctx, uid: int, view: View):
     # Фильтры компактнее
     filters = [btn(label, data(view, "f:" + key)) for key, label in STATUSES.items()]
     buttons.extend(filters[i:i + 2] for i in range(0, len(filters), 2))
-    buttons.extend(([btn("🔎 Поиск", data(view, "search"))], [btn("Сбросить поиск и фильтр", data(view, "reset"))]))
+    buttons.extend(([btn("🔎 Поиск", data(view, "search"))],
+                     [btn("📤 Экспорт", data(view, "export")), btn("Сбросить поиск и фильтр", data(view, "reset"))]))
     return "\n".join(lines), ikb(*buttons), view
