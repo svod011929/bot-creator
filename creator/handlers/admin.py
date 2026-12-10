@@ -445,14 +445,13 @@ async def _show_user_list(cb: CallbackQuery, ctx: Ctx, page: int, flt: str, sear
         f"SELECT id, username, full_name, balance, banned FROM users {where} ORDER BY id DESC LIMIT ? OFFSET ?",
         *args, PAGE, page * PAGE,
     )
-    lines = [f"👤 <b>Пользователи</b> · {FILTER_LABEL.get(flt, flt)} · стр. {page + 1}/{pages} · всего {total}"]
-    if search:
-        lines.append(f"Поиск: <code>{html.escape(search)}</code>")
+    details = []
     kb_rows = []
     for r in rows:
         mark = "🚫" if r["banned"] else "✅"
         name = (r["username"] and f"@{r['username']}") or (r["full_name"] or str(r["id"]))
         kb_rows.append([btn(f"{mark} {name[:24]} · {rub(r['balance'])}", f"a:user:{r['id']}")])
+        details.append(f"{mark} ID {r['id']} · {html.escape(name)} · {rub(r['balance'])}")
     nav = []
     if page > 0:
         nav.append(btn("⬅️", f"a:ulist:{page - 1}:{flt}"))
@@ -464,7 +463,16 @@ async def _show_user_list(cb: CallbackQuery, ctx: Ctx, page: int, flt: str, sear
     kb_rows.append(filters[:2])
     kb_rows.append(filters[2:])
     kb_rows.append([btn("🔎 Поиск", "a:usearch"), btn("⬅️ Назад", "a:main")])
-    await cb.message.edit_text("\n".join(lines), reply_markup=ikb(*kb_rows))
+    main = [f"{FILTER_LABEL.get(flt, flt)} · стр. {page + 1}/{pages} · всего {total}"]
+    if search:
+        main.append(f"Поиск: <code>{html.escape(search)}</code>")
+    text = screen(
+        "👤 Пользователи",
+        *main,
+        details_lines=details if details else ["Пусто"],
+        expandable=True,
+    )
+    await cb.message.edit_text(text, reply_markup=ikb(*kb_rows))
     await cb.answer()
 
 @router.callback_query(F.data.startswith("a:ulist:"))
@@ -506,8 +514,9 @@ def user_card(ctx: Ctx, uid: int, bot_page: int = 0):
     if bot_page < pages - 1:
         nav.append(btn("➡️ боты", f"a:uc:{uid}:{bot_page + 1}"))
     rows = [
-        [btn("💰 Изменить баланс", f"a:ubal:{uid}")],
-        [btn("✅ Разбанить" if u["banned"] else "🚫 Забанить", f"a:uban:{uid}")],
+        [btn("💰 Изменить баланс", f"a:ubal:{uid}", ButtonStyle.PRIMARY)],
+        [btn("✅ Разбанить" if u["banned"] else "🚫 Забанить", f"a:uban:{uid}",
+             ButtonStyle.SUCCESS if u["banned"] else ButtonStyle.DANGER)],
         [btn("📜 История операций", f"a:uhist:{uid}:0")],
     ]
     if links:

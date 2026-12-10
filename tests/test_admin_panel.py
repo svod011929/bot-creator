@@ -790,3 +790,49 @@ async def test_cleanup_honors_max_users_setting_and_bad_stored_value(env):  # no
         m = session.of(EditMessageText)[-1]
         assert "Макс. пользователей: <b>1</b>" in m.text and "<b>30</b>" in m.text
 
+
+
+async def test_users_list_uses_screen_with_header_pagination_and_details(env, bot):  # noqa: F811
+    from creator.handlers.admin import _show_user_list
+    ctx, feed, session = env
+    for i in range(12):
+        ctx.db.upsert_user(700000 + i, f"user{i}", f"User {i}")
+    await feed(cb_update(ADMIN, "a:users"))
+    text = session.of(EditMessageText)[-1].text
+    assert text.startswith("<b>👤 Пользователи</b>")
+    assert "все · стр. 1/" in text
+    assert "· всего " in text
+    assert "<blockquote expandable>" in text
+    assert "ID 700011 · @user11" in text
+    await feed(cb_update(ADMIN, "a:ulist:1:all"))
+    assert "стр. 2/" in session.of(EditMessageText)[-1].text
+    # empty list
+    session.clear()
+    cb = cb_update(ADMIN, "a:ulist:0:banned").callback_query.as_(bot)
+    object.__setattr__(cb, "message", cb.message.as_(bot))
+    await _show_user_list(cb, ctx, 0, "banned")
+    text = session.of(EditMessageText)[-1].text
+    assert "забаненные" in text and "Пусто" in text
+    # search line is kept when a search is passed
+    session.clear()
+    await _show_user_list(cb, ctx, 0, "all", search="user1")
+    text = session.of(EditMessageText)[-1].text
+    assert "Поиск: <code>user1</code>" in text
+
+
+async def test_user_card_buttons_are_colored(env):  # noqa: F811
+    from aiogram.enums import ButtonStyle
+
+    ctx, feed, session = env
+    ctx.db.upsert_user(OWNER, "sample_owner", "Sample Owner")
+    await feed(cb_update(ADMIN, f"a:user:{OWNER}"))
+    markup = session.of(EditMessageText)[-1].reply_markup
+    by_data = {b.callback_data: b for row in markup.inline_keyboard for b in row}
+    assert by_data[f"a:ubal:{OWNER}"].style == ButtonStyle.PRIMARY
+    assert by_data[f"a:uban:{OWNER}"].style == ButtonStyle.DANGER
+    ctx.db.set_banned(OWNER, True)
+    await feed(cb_update(ADMIN, f"a:user:{OWNER}"))
+    markup = session.of(EditMessageText)[-1].reply_markup
+    by_data = {b.callback_data: b for row in markup.inline_keyboard for b in row}
+    assert by_data[f"a:uban:{OWNER}"].text.startswith("✅")
+    assert by_data[f"a:uban:{OWNER}"].style == ButtonStyle.SUCCESS
