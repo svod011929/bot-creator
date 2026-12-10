@@ -123,11 +123,11 @@ async def test_dispatcher_page_search_filter_and_card_return(listing):
     assert await w.state.get_state() == "BotList:search"
     await w.feed(msg_update(OWNER, "@DEMO_01_"))
     assert await w.state.get_state() is None
-    assert "(1)" in last(w) and "Поиск: включён" in last(w)
+    assert "(1)" in last(w) and "Поиск: вкл" in last(w)
     await w.feed(cb_update(OWNER, callback(w, ":f:stopped")))
     assert "У вас пока нет ботов." in last(w) or "Боты по этому фильтру" in last(w)
     await w.feed(cb_update(OWNER, callback(w, ":reset")))
-    assert "(21)" in last(w) and "Поиск: выключен" in last(w)
+    assert "(21)" in last(w) and "Поиск: выкл" in last(w)
 
 
 async def test_search_invalid_secret_does_not_echo_and_explicit_back_preserves_view(listing, caplog):
@@ -207,7 +207,7 @@ async def test_start_cancel_and_menu_reset_view_without_financial_effects(listin
         if reset != "🤖 Мои боты":
             assert OWNER not in w.ctx.bot_lists
         else:
-            assert "Поиск: выключен" in last(w)
+            assert "Поиск: выкл" in last(w)
 
 
 async def test_empty_and_page_boundaries_after_concurrent_removals(listing):
@@ -230,7 +230,7 @@ async def test_unknown_metadata_never_echoes_unsafe_values(listing):
     w.ctx.db.update_bot(w.ids[0], template="<SECRET_TEMPLATE>", username=FAKE_TOKEN, status="<SECRET_STATUS>")
     text, markup, _ = render(w.ctx, OWNER, fresh())
     assert FAKE_TOKEN not in text and "SECRET_" not in text
-    assert "Неизвестный шаблон" in repr(markup)
+    assert "Неизвестный шаблон" in text and "Неизвестны" in repr(markup)
     assert "SECRET_" not in repr(markup)
 
 
@@ -271,7 +271,7 @@ async def test_expired_and_corrupt_return_context_falls_back_honestly(listing):
         w.ctx.bot_lists[OWNER] = value
         await w.feed(cb_update(OWNER, "mybots"))
         assert "Прежний список недоступен" in last(w)
-        assert "Поиск: выключен" in last(w) and FAKE_TOKEN not in last(w)
+        assert "Поиск: выкл" in last(w) and FAKE_TOKEN not in last(w)
 
 
 async def test_invalid_filter_same_nonce_and_bounded_huge_pages(listing):
@@ -434,6 +434,6 @@ async def test_my_bots_list_shows_user_counts(listing):
     _child_users(w.ctx, w.ids[0], [(10, {}), (11, {})])
     await w.feed(msg_update(OWNER, "🤖 Мои боты"))
     text = last(w)
-    assert f"ID {w.ids[0]}" in text and "пользователей 2" in text
+    assert f"ID {w.ids[0]}" in text and "2 👤" in text
     labels = [b.text for row in keyboard(w) for b in row]
     assert any(f"ID {w.ids[0]} · 2 👤" in t for t in labels)

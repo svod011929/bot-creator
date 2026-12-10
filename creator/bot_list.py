@@ -100,29 +100,39 @@ def data(view: View, action: str) -> str:
 
 def render(ctx, uid: int, view: View):
     rows, total, view = page(ctx.db, uid, view)
-    lines = [f"🤖 <b>Ваши боты</b> ({total})", f"Страница {view.page + 1} из {max(1, (total + SIZE - 1) // SIZE)}",
-             "Статус записи: " + STATUSES[view.status], "Поиск: " + ("включён" if view.query else "выключен"),
-             "Это записанный статус, не проверка ответа Telegram."]
+    lines = [
+        f"🤖 <b>Ваши боты</b> ({total})",
+        f"Страница {view.page + 1} из {max(1, (total + SIZE - 1) // SIZE)}",
+        f"Статус: {STATUSES[view.status]} · Поиск: {'вкл' if view.query else 'выкл'}",
+    ]
+    # Компактный список; детали в expandable blockquote
+    details = []
     buttons = []
     for row in rows:
         try:
             title = templates.info(row["template"]).title
         except KeyError:
             title = "Неизвестный шаблон"
-        name = "@" + row["username"] if bot_url(row) else "username недоступен"
+        name = "@" + row["username"] if bot_url(row) else "—"
         n = child_users_for_card(ctx.cfg.bots_dir / str(row["id"]))
         users_s = "н/д" if n is None else str(n)
-        lines.append(f"ID {row['id']} · {html.escape(name)} · пользователей {users_s}")
-        label = f"ID {row['id']} · {users_s} 👤 | {title} {STATUS_ICON.get(row['status'], '⚪')}"
+        status_icon = STATUS_ICON.get(row["status"], "⚪")
+        # Короткая метка на кнопке для компактности
+        short_title = title[:10] + "…" if len(title) > 12 else title
+        label = f"{status_icon} ID {row['id']} · {users_s} 👤 · {short_title}"
         buttons.append([btn(label, f"b:{row['id']}:open")])
+        details.append(f"ID {row['id']} · {html.escape(name)} · {users_s} 👤 · {title}")
     if not rows:
         if not view.query and view.status == "all":
             lines.append("У вас пока нет ботов.")
-            lines.append("Нажмите кнопку ниже или «🔨 Создать бота» в меню, чтобы создать первого.")
+            lines.append("Нажмите кнопку ниже или «🔨 Создать бота» в меню.")
             buttons.append([btn("🔨 Создать первого бота", "create")])
         else:
             lines.append("Боты по этому фильтру или поиску не найдены.")
             lines.append("Попробуйте сбросить фильтр или изменить поиск.")
+    if details:
+        from creator.ui import details as ui_details
+        lines.append(ui_details(*details, expandable=True))
     nav = []
     if view.page:
         nav.append(btn("⬅️ Предыдущая", data(view, f"p:{view.page - 1}")))
@@ -130,6 +140,7 @@ def render(ctx, uid: int, view: View):
         nav.append(btn("Следующая ➡️", data(view, f"p:{view.page + 1}")))
     if nav:
         buttons.append(nav)
+    # Фильтры компактнее
     filters = [btn(label, data(view, "f:" + key)) for key, label in STATUSES.items()]
     buttons.extend(filters[i:i + 2] for i in range(0, len(filters), 2))
     buttons.extend(([btn("🔎 Поиск", data(view, "search"))], [btn("Сбросить поиск и фильтр", data(view, "reset"))]))
