@@ -6,6 +6,7 @@ import html
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
 
+from creator.handlers.access import own_private_chat
 from creator.keyboards import btn, ikb
 from creator.mgram_factory import MgramError, MgramFactory
 from creator.platform_config import PAUSED, allowed
@@ -29,6 +30,9 @@ def _users(ctx: Ctx, bot_id: int) -> int:
 
 @router.callback_query(F.data.startswith("b:") & F.data.endswith(":mgram"))
 async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
+    if not own_private_chat(cb):
+        await cb.answer("Откройте личный чат с конструктором", show_alert=True)
+        return
     parts = cb.data.split(":")
     if len(parts) < 3:
         await cb.answer("Неверная кнопка", show_alert=True)
@@ -47,7 +51,7 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
             "После подключения бот может получать оплачиваемые сообщения, "
             "а вы получаете долю от каждого размещения.\n\n"
             "Сервис пока не подключён в конструкторе. Обратитесь к администратору.",
-            reply_markup=ikb([btn("⬅️ Назад", f"b:{bot_id}:open")]),
+            reply_markup=ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")]),
         )
         await cb.answer()
         return
@@ -66,11 +70,11 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
         )
         kb = ikb(
             [btn("🔄 Обновить статус", f"b:{bot_id}:mgram")],
-            [btn("⬅️ Назад", f"b:{bot_id}:open")],
+            [btn("⬅️ Назад", f"b:{bot_id}:g:earn")],
         )
     elif not allowed(ctx.db, "mgram", b["template"]):
         text = f"📢 <b>Заработок на рассылках · бот ID {bot_id}</b>\n\n{PAUSED}"
-        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
+        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")])
     else:
         if users < MIN_USERS:
             text = (
@@ -80,7 +84,7 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
                 "Когда аудитория вырастет — вернитесь сюда и подключите бота. "
                 "После подключения вы сможете зарабатывать на платных рассылках."
             )
-            kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
+            kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")])
         else:
             text = (
                 f"📢 <b>Заработок на рассылках · бот ID {bot_id}</b>\n\n"
@@ -92,7 +96,7 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
             )
             kb = ikb(
                 [btn("✅ Подключить", f"b:{bot_id}:mgram_reg")],
-                [btn("⬅️ Назад", f"b:{bot_id}:open")],
+                [btn("⬅️ Назад", f"b:{bot_id}:g:earn")],
             )
 
     await cb.message.edit_text(text, reply_markup=kb, disable_web_page_preview=True)
@@ -101,6 +105,9 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
 
 @router.callback_query(F.data.startswith("b:") & F.data.endswith(":mgram_reg"))
 async def mgram_register(cb: CallbackQuery, ctx: Ctx) -> None:
+    if not own_private_chat(cb):
+        await cb.answer("Откройте личный чат с конструктором", show_alert=True)
+        return
     parts = cb.data.split(":")
     bot_id = int(parts[1])
     b = ctx.db.bot(bot_id)
@@ -169,6 +176,6 @@ async def mgram_register(cb: CallbackQuery, ctx: Ctx) -> None:
         await factory.close()
     await cb.message.edit_text(
         text,
-        reply_markup=ikb([btn("⬅️ Назад", f"b:{bot_id}:open")]),
+        reply_markup=ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")]),
         disable_web_page_preview=True,
     )

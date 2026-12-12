@@ -52,11 +52,11 @@ def _number(value) -> int:
     return value
 
 
-def _stats(ctx, bot_id, network) -> list[str]:
+def _stats(ctx, bot_id, network, owner_id) -> list[str]:
     stats = ctx.db.tgrass_stats if network == "tgr" else ctx.db.pf_stats
     try:
-        total, earned = (_number(x) for x in stats(bot_id))
-        today, today_earned = (_number(x) for x in stats(bot_id, day_start()))
+        total, earned = (_number(x) for x in stats(bot_id, 0, owner_id))
+        today, today_earned = (_number(x) for x in stats(bot_id, day_start(), owner_id))
     except (sqlite3.Error, ValueError, TypeError):
         return ["Сведения о записанных начислениях временно недоступны."]
     return [f"Зачтено в учёте: {total} (сегодня {today})",
@@ -103,7 +103,7 @@ def owner_screen(ctx, b, network: str):
         except (ValueError, TypeError, OSError, sqlite3.Error):
             lines.append("Текущие условия временно недоступны; уточните их у администратора.")
     if row is not None:
-        lines += _stats(ctx, bot_id, network)
+        lines += _stats(ctx, bot_id, network, b["owner_id"])
     lines += ["Для нового подключения: сначала factory; при ошибке регистрации — автоматический relay. Выбирать режим не нужно.",
               DISCLAIMER, "Начисления креатора — в рублях. Гарантированного дохода нет."]
     rows = []
@@ -114,7 +114,7 @@ def owner_screen(ctx, b, network: str):
         rows.append([btn("📝 Подать заявку", f"b:{bot_id}:{'tgapply' if network == 'tgr' else 'pfapply'}")])
     rows.append([admin_contact_btn(ctx)])
     other = ctx.piarflow if network == "tgr" else ctx.tgrass
-    rows.append([btn("⬅️ Назад", f"b:{bot_id}:tg" if other is not None else f"b:{bot_id}:open")])
+    rows.append([btn("⬅️ Назад", f"b:{bot_id}:tg" if other is not None else f"b:{bot_id}:g:earn")])
     return "\n\n".join(lines), ikb(*rows)
 
 
@@ -128,7 +128,7 @@ def hub_screen(ctx, b):
         lines.append(f"{title}: {'включена' if enabled else 'выключена'} в креаторе; {status}.")
         rows.append([btn(f"{title} — {status}", f"b:{bot_id}:{network}")])
     lines += [DISCLAIMER, "Начисления креатора учитываются в рублях; просмотр ничего не подключает и не начисляет."]
-    rows.append([btn("⬅️ Назад", f"b:{bot_id}:open")])
+    rows.append([btn("⬅️ Назад", f"b:{bot_id}:g:earn")])
     return "\n\n".join(lines), ikb(*rows)
 
 

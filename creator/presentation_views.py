@@ -31,6 +31,9 @@ def home(studio):
         "Числовые настройки и награды не меняются."
     )
     rows = []
+    has_scene = studio.template in PRESETS
+    if not has_scene:
+        text = f"🎨 <b>Оформление · бот {studio.row['id']}</b>\nНастройте приветствие, проверьте и примените текст."
     if draft:
         status, v = studio.status(draft, raw), encode(draft["version"])
         labels = {
@@ -43,27 +46,26 @@ def home(studio):
         text += "\n\n" + labels[status]
         if not draft["stale"]:
             values = studio.clean(draft["values"])
-            selected = PRESETS[studio.template].get(values["launch_scene"].removeprefix("off:"))
+            selected = PRESETS.get(studio.template, {}).get(values.get("launch_scene", "").removeprefix("off:"))
             if selected:
                 text += "\nСценарий первых шагов: " + e(selected["title"], 80)
             for key in studio.keys:
                 if key in LABELS:
                     text += f"\n<b>{LABELS[key]}:</b> {e(values[key], 60)}"
-            rows += [
-                [
-                    button(studio, "👁 Приветствие", f"preview:greeting:{v}"),
-                    button(studio, "👁 Игровой раздел", f"preview:section:{v}"),
-                ],
-                [button(studio, "👁 Первый шаг", f"preview:guide:{v}")],
-            ]
+            rows.append([button(studio, "👁 Приветствие", f"preview:greeting:{v}")])
+            if has_scene:
+                rows[-1].append(button(studio, "👁 Игровой раздел", f"preview:section:{v}"))
+                rows.append([button(studio, "👁 Первый шаг", f"preview:guide:{v}")])
             if status in {"draft", "conflict"}:
                 for key in studio.keys:
                     if key in LABELS:
                         rows.append([button(studio, "✏️ " + LABELS[key], f"field:{key}:{v}")])
-                enabled = values["launch_scene"] in PRESETS[studio.template]
-                rows.append(
-                    [button(studio, "🚀 Первый шаг: " + ("включён" if enabled else "выключен"), f"toggle:{int(not enabled)}:{v}")]
-                )
+                if has_scene:
+                    enabled = values["launch_scene"] in PRESETS[studio.template]
+                    rows.append(
+                        [button(studio, "🚀 Первый шаг: " + ("включён" if enabled else "выключен"),
+                                f"toggle:{int(not enabled)}:{v}")]
+                    )
                 if status == "draft":
                     rows.append([button(studio, "✅ Проверить и применить", f"confirm:{v}")])
                 else:
@@ -80,16 +82,20 @@ def home(studio):
             ]
         )
     else:
-        text += "\n\nВыберите готовый сценарий или возьмите действующее оформление за основу."
+        text += ("\n\nВыберите готовый сценарий или возьмите действующее оформление за основу." if has_scene
+                 else "\n\nВозьмите действующее приветствие за основу черновика.")
     rows += [
-        [button(studio, "🎭 Выбрать сценарий / новый черновик", "presets")],
+        [button(studio, "🎭 Выбрать сценарий / новый черновик" if has_scene else "📝 Новый черновик", "presets")],
         [button(studio, "👁 Действующее приветствие", "current:greeting")],
-        [btn("📚 Контент бота", content_callback(studio.row, "home"))],
+        [btn("🧩 Конструктор меню · 5A", f"dsg:{studio.row['id']}:open")],
     ]
+    if has_scene:
+        rows.append([btn("📚 Контент бота", content_callback(studio.row, "home"))])
     url = bot_url(studio.row)
     if url:
         rows.append([url_btn("🔗 Открыть дочернего бота", url)])
-    text += "\n\nЧтобы участники увидели события или маршруты, подготовьте и опубликуйте контент в соответствующем разделе."
+    if has_scene:
+        text += "\n\nЧтобы участники увидели события или маршруты, подготовьте и опубликуйте контент в соответствующем разделе."
     text += "\nПрименение сохраняет оформление. Запуск процесса и проверка ответа Telegram выполняются отдельно."
     rows.append([btn("🤖 Карточка бота", f"b:{studio.row['id']}:open")])
     return text, ikb(*rows)
@@ -102,7 +108,9 @@ def presets(studio):
         "🎭 <b>Сценарий запуска</b>\nТексты и первые шаги для выбранного шаблона. "
         "Выбор заменит тексты черновика; действующее оформление изменится после отдельного применения."
     )
-    rows = [[button(studio, p["title"], f"choose:{key}:{v}")] for key, p in PRESETS[studio.template].items()]
+    rows = [[button(studio, p["title"], f"choose:{key}:{v}")] for key, p in PRESETS.get(studio.template, {}).items()]
+    if studio.template not in PRESETS:
+        text = "📝 <b>Новый черновик приветствия</b>\nВозьмите действующий текст за основу."
     return text, ikb(
         *rows,
         [button(studio, "📝 Взять действующее оформление", f"choose:current:{v}")],
@@ -118,13 +126,13 @@ def preview(studio, tab, version=None):
     rows = []
     if tab == "greeting":
         text += "\n\n" + e(values["welcome"])
-    elif tab == "section":
+    elif tab == "section" and studio.template in TITLES:
         title = TITLES[studio.template]
         text += f"\n\n<b>{e(values[title], 80)}</b>\n{e(values[title.replace('_title', '_intro')], 600)}"
         text += "\n\n<i>Здесь показаны название и описание. Личный прогресс участника появится в дочернем боте.</i>"
     elif tab == "about" and "about" in values:
         text += "\n\n" + e(values["about"], 700)
-    elif tab == "guide":
+    elif tab == "guide" and studio.template in PRESETS:
         screen = guide(studio.template, values)
         if screen:
             text += "\n\n" + screen[0]
@@ -143,8 +151,8 @@ def preview(studio, tab, version=None):
         if not cfg.get("vip") and cfg.get("creator_username"):
             text += "\n\n<i>🤖 Бот создан в @" + e(studio.clean(str(cfg["creator_username"])), 50) + "</i>"
     text += "\n\n<i>Это предпросмотр. Игровые действия, записи прохождения и отправка участникам не выполняются.</i>"
-    actions = ("greeting", "section", "guide")
-    labels = ("Приветствие", "Раздел", "Первый шаг")
+    actions = ("greeting", "section", "guide") if studio.template in PRESETS else ("greeting",)
+    labels = ("Приветствие", "Раздел", "Первый шаг") if studio.template in PRESETS else ("Приветствие",)
     rows.append(
         [
             button(studio, label, f"current:{name}" if current else f"preview:{name}:{encode(version)}")
@@ -170,7 +178,8 @@ def confirm(studio, version, *, refresh=False):
         text = "✅ <b>Применить оформление?</b>\nБудут заменены следующие текстовые поля:"
         action, label = "apply", "✅ Применить оформление"
     text += "\n" + "\n".join("• " + LABELS[key] for key in studio.keys if key in LABELS)
-    text += "\n• Состояние карточки первого шага"
+    if "launch_scene" in studio.keys:
+        text += "\n• Состояние карточки первого шага"
     v = encode(version)
     return text, ikb(
         [button(studio, "👁 Черновик", f"preview:greeting:{v}"), button(studio, "👁 Действующее", "current:greeting")],

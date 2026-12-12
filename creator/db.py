@@ -1048,10 +1048,12 @@ class DB:
                 self._change_balance(c, owner, reward_kop, "tgrass", f"TGrass: ОП в боте ID {bot_id}")
             return True
 
-    def tgrass_stats(self, bot_id: int, since: int = 0) -> tuple[int, int]:
-        """(число ОП, заработано копеек) по боту начиная с since."""
-        row = self.one("SELECT COUNT(*), COALESCE(SUM(reward_kop),0) FROM tgrass_ops WHERE bot_id=? AND created_at>=?",
-                       bot_id, since)
+    def tgrass_stats(self, bot_id: int, since: int = 0, owner_id: int | None = None) -> tuple[int, int]:
+        """Recorded credits; owner-facing callers must supply the recipient ID."""
+        scope = " AND owner_id=?" if owner_id is not None else ""
+        args = (bot_id, since, owner_id) if owner_id is not None else (bot_id, since)
+        row = self.one("SELECT COUNT(*), COALESCE(SUM(reward_kop),0) FROM tgrass_ops WHERE bot_id=? AND created_at>=?"
+                       + scope, *args)
         return int(row[0]), int(row[1])
 
     # ---------- PiarFlow (Доп заработок) ----------
@@ -1108,10 +1110,12 @@ class DB:
                 self._change_balance(c, owner, reward_kop, "piarflow", f"PiarFlow: задание в боте ID {bot_id}")
             return True
 
-    def pf_stats(self, bot_id: int, since: int = 0) -> tuple[int, int]:
-        """(число заданий, заработано копеек) по боту начиная с since."""
-        row = self.one("SELECT COUNT(*), COALESCE(SUM(reward_kop),0) FROM pf_ops WHERE bot_id=? AND created_at>=?",
-                       bot_id, since)
+    def pf_stats(self, bot_id: int, since: int = 0, owner_id: int | None = None) -> tuple[int, int]:
+        """Recorded credits; owner-facing callers must supply the recipient ID."""
+        scope = " AND owner_id=?" if owner_id is not None else ""
+        args = (bot_id, since, owner_id) if owner_id is not None else (bot_id, since)
+        row = self.one("SELECT COUNT(*), COALESCE(SUM(reward_kop),0) FROM pf_ops WHERE bot_id=? AND created_at>=?"
+                       + scope, *args)
         return int(row[0]), int(row[1])
 
     def add_report(self, uid: int, text: str) -> int:
@@ -1383,11 +1387,12 @@ class DB:
         )
         return row is not None
 
-    def boostly_stats(self, bot_id: int, since: int = 0) -> tuple[int, int]:
-        row = self.one(
-            "SELECT COUNT(*), COALESCE(SUM(reward_kop),0) FROM boostly_ops WHERE bot_id=? AND created_at>=?",
-            bot_id, since,
-        )
+    def boostly_stats(self, bot_id: int, since: int = 0, owner_id: int | None = None) -> tuple[int, int]:
+        """Recorded credits; owner-facing callers must supply the recipient ID."""
+        scope = " AND owner_id=?" if owner_id is not None else ""
+        args = (bot_id, since, owner_id) if owner_id is not None else (bot_id, since)
+        row = self.one("SELECT COUNT(*), COALESCE(SUM(reward_kop),0) FROM boostly_ops WHERE bot_id=? AND created_at>=?"
+                       + scope, *args)
         return int(row[0]), int(row[1])
 
     def boostly_proxy_token(self, bot_id: int) -> str:

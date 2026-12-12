@@ -12,6 +12,7 @@ from child import templates
 from child.files import dir_size, human_size, write_setting
 from creator.bot_stats import op_income, read
 from creator.db import InsufficientFunds
+from creator.handlers.access import own_private_chat
 from creator.keyboards import BTN_MY, STATUS_TEXT, bot_card_group_kb, bot_card_kb, btn, cancel_kb, ikb
 from creator.lavepay_signup import lavepay_signup_link
 from creator.money import parse_rub, rub
@@ -50,7 +51,7 @@ def card_text(ctx: Ctx, b) -> str:
     active = data.get("active") if isinstance(data, dict) else None
     active_s = "н/д" if active is None else str(active)
     try:
-        op = op_income(ctx.db, b["id"])
+        op = op_income(ctx.db, b["id"], owner_id=b["owner_id"])
         op_day, op_week = rub(op["day"][1]), rub(op["week"][1])
     except (TypeError, ValueError, ArithmeticError, AttributeError):
         op_day = op_week = "н/д"
@@ -135,6 +136,10 @@ async def my_bots_cb(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
 @router.callback_query(F.data.startswith("b:"))
 async def bot_action(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
     parts = cb.data.split(":")
+    if len(parts) >= 3 and parts[2] in {"tgapply", "tgmod", "pfapply", "pfmod", "mgram", "mgram_reg", "wh"}:
+        if not own_private_chat(cb):
+            await cb.answer("Откройте личный чат с конструктором", show_alert=True)
+            return
     if len(parts) >= 3 and parts[2] in {"tg", "tgr", "pf"}:
         from creator.earnings_status import handle
         await handle(cb, state, ctx)

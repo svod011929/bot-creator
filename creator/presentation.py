@@ -63,7 +63,9 @@ class Presentation:
     def __init__(self, ctx, uid, row):
         self.ctx, self.uid, self.row = ctx, uid, row
         self.template = row["template"]
-        self.keys = (*TEXT_FIELDS[self.template], "launch_text", "launch_scene")
+        self.keys = TEXT_FIELDS[self.template]
+        if self.template in PRESETS:
+            self.keys = (*self.keys, "launch_text", "launch_scene")
         self.identity = digest(_identity(row))
 
     def cb(self, action):
@@ -119,9 +121,9 @@ class Presentation:
         return {self.clean(k): self.clean(v) for k, v in value.items()} if isinstance(value, dict) else value
 
     def validate(self, key, value):
-        if key == "launch_scene":
+        if key == "launch_scene" and key in self.keys:
             selected = value.removeprefix("off:") if isinstance(value, str) else None
-            if value != "" and (selected is None or selected not in PRESETS[self.template]):
+            if value != "" and (selected is None or selected not in PRESETS.get(self.template, {})):
                 raise PresentationError("Выберите готовый сценарий для этого шаблона.")
             return value
         if key not in self.keys or key not in LABELS or not isinstance(value, str):
@@ -176,7 +178,7 @@ class Presentation:
             if preset == "current":
                 values = self.validated(self.effective(raw))
             else:
-                if preset not in PRESETS[self.template]:
+                if preset not in PRESETS.get(self.template, {}):
                     raise PresentationError("Выберите сценарий для этого шаблона.")
                 values = self.validated(preset_values(self.template, preset))
             self._exec(SCHEMA)

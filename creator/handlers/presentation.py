@@ -42,7 +42,7 @@ def perform(studio, action, args):
         return views.home(studio)
     if action == "field" and len(args) == 2:
         return views.field(studio, args[0], decode(args[1]))
-    if action == "toggle" and len(args) == 2 and args[0] in {"0", "1"}:
+    if action == "toggle" and len(args) == 2 and args[0] in {"0", "1"} and studio.template in PRESETS:
         version = decode(args[1])
         old = studio._version(version)["values"]["launch_scene"]
         selected = old.removeprefix("off:") or next(iter(PRESETS[studio.template]))
