@@ -6,9 +6,10 @@ import logging
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
 
 from creator.boostly import BoostlyError
+from creator.boostly_rewards import summary
 from creator.keyboards import btn, ikb
 from creator.money import rub
 from creator.services import Ctx
@@ -35,6 +36,9 @@ def _bot_of(ctx: Ctx, bot_id: int, uid: int):
 
 @router.callback_query(F.data.regexp(r"^b:\d+:bl$"))
 async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
+    if not isinstance(cb.message, Message) or cb.message.chat.type != "private" or cb.message.chat.id != cb.from_user.id:
+        await cb.answer("Откройте личный чат с конструктором", show_alert=True)
+        return
     bot_id = int(cb.data.split(":")[1])
     b = _bot_of(ctx, bot_id, cb.from_user.id)
     if not b:
@@ -45,11 +49,18 @@ async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
     reward = rub(ctx.price("BOOSTLY_REWARD"))
     need = int(ctx.price("BOOSTLY_MIN_USERS"))
     if row and row["status"] == "approved":
+        rewards = summary(ctx.db, owner_id=cb.from_user.id, bot_id=bot_id)
         text = (
             f"🚀 <b>Boostly · бот ID {bot_id}</b>\n\n"
             f"Статус: {STATUS['approved']}\n"
             f"Пользователей: {users}\n"
-            f"Награда владельцу: {reward} за подтверждённое задание.\n\n"
+            f"Награда владельцу: {reward} за оплаченное задание.\n\n"
+            f"⏳ Ожидают оплаты: {rub(rewards.awaiting_payment_kop)} · {rewards.awaiting_payment} шт.\n"
+            f"🔒 На гарантийном удержании: {rub(rewards.paid_held_kop)} · {rewards.paid_held} шт.\n"
+            f"✅ Зачислено по новым правилам: {rub(rewards.released_kop)}\n"
+            f"Отменено: {rewards.cancelled} · на проверке: {rewards.review}\n\n"
+            "Начисление после оплаты сетью и не ранее 3 дней с подтверждения. "
+            "При более длительном удержании — позже. Старые начисления не пересчитаны.\n\n"
             "Задания приходят от площадки через конструктор. Ключ площадки в бота не передаётся."
         )
         kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
@@ -75,8 +86,8 @@ async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
         text = (
             f"🚀 <b>Boostly · бот ID {bot_id}</b>\n\n"
             f"Пользователей: {users}\n\n"
-            f"{extra}Подключить бота к Boostly? За каждую подтверждённую "
-            f"задачу вы получаете {reward} на баланс конструктора."
+            f"{extra}Подключить бота к Boostly? Награда за оплаченное "
+            f"задание — {reward} после гарантийного удержания (от 3 дней)."
         )
         kb = ikb(
             [btn("📝 Подать заявку", f"b:{bot_id}:blapply")],
@@ -156,8 +167,8 @@ async def admin_ok(cb: CallbackQuery, ctx: Ctx) -> None:
             await cb.bot.send_message(
                 b["owner_id"],
                 f"✅ Бот ID {bot_id} подключён к Boostly. "
-                f"За каждое подтверждённое задание вы получаете {rub(ctx.price('BOOSTLY_REWARD'))} "
-                "на баланс конструктора.",
+                f"Награда за оплаченное задание — {rub(ctx.price('BOOSTLY_REWARD'))} "
+                "после гарантийного удержания (от 3 дней).",
             )
         except Exception:  # noqa: BLE001
             pass

@@ -57,7 +57,7 @@ PRICE_DEFAULTS = {
     "TGRASS_MIN_USERS": 50,
     "PIARFLOW_REWARD": 50,       # 0,50 ₽ за засчитанное задание
     "PIARFLOW_MIN_USERS": 50,
-    "BOOSTLY_REWARD": 50,        # 0,50 ₽ за подтверждённое задание
+    "BOOSTLY_REWARD": 50,        # 0,50 ₽ за оплаченное задание после удержания
     "BOOSTLY_MIN_USERS": 0,
     "WITHDRAW_MIN": 10000,       # 100 ₽
     "WITHDRAW_FEE_PERCENT": 5,

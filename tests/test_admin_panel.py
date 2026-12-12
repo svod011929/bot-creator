@@ -1295,3 +1295,26 @@ async def test_boostly_price_controls_reuse_existing_price_editor(env):  # noqa:
     await feed(msg_update(ADMIN, "25"))
     assert ctx.price("BOOSTLY_MIN_USERS") == 25
     assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='price' AND target LIKE 'BOOSTLY_%'") == 2
+
+
+async def test_boostly_review_admin_only_and_read_only(env):  # noqa: F811
+    from creator.boostly_rewards import observe
+
+    ctx, feed, session = env
+    await feed(msg_update(OWNER, "/start"))
+    await feed(msg_update(ADMIN, "/start"))
+    observe(ctx.db, 777, "<fake-task>", 50, ts=100)
+    before = snapshot(ctx)
+    session.clear()
+    await feed(cb_update(OWNER, "a:blreview:0"))
+    assert not any("Сверка Boostly" in text for text in session.texts())
+    await feed(cb_update(ADMIN, "a:blreview:0"))
+    text = session.texts()[-1]
+    assert "Сверка Boostly" in text and "нет записи выдачи" in text
+    assert "Некорректные события на проверке: 0" in text
+    assert "&lt;fake-task&gt;" in text and "<fake-task>" not in text
+    assert snapshot(ctx) == before
+    ctx.cfg.admin_ids.discard(ADMIN)
+    session.clear()
+    await feed(cb_update(ADMIN, "a:blreview:0"))
+    assert not any("Сверка Boostly" in text for text in session.texts())
