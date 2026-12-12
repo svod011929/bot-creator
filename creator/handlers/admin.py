@@ -28,6 +28,7 @@ from creator.admin_overview import (
 from creator.boostly_rewards import malformed_count, poll_health, review_page
 from creator.boostly_rewards import summary as boostly_reward_summary
 from creator.config import MONEY_KEYS, PRICE_KEYS
+from creator.finance_center import current_month
 from creator.handlers.access import private_admin
 from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, status_icon
 from creator.money import parse_rub, rub
@@ -73,6 +74,8 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                    [btn("📰 Новость (бот + канал)", "a:news")]],
         "fin": [[btn("📊 Финансовая сводка", "a:economy:7", ButtonStyle.PRIMARY)],
                    [btn("💰 Цены и тарифы", "a:prices")],
+                   [btn("💰 Сверка поступлений", "a:cash"), btn("📊 Начисления сетей", "a:netfin")],
+                   [btn("🛡 Обязательства", "a:obligations"), btn("🧾 Сравнение с выписками", "a:evidence")],
                    [btn("🔎 Сверка Boostly", "a:blreview:0")],
                    [btn("💳 LavePay", "a:lave:0")]],
         "tools": [[btn("📜 Журнал", "a:alog:0"), btn("📡 Источники ОП", "src:home")],
@@ -322,6 +325,8 @@ async def economy(cb: CallbackQuery, ctx: Ctx) -> None:
         expandable=True,
     )
     rows = [_period_buttons("economy", days), [btn("📊 Монетизация", f"a:monetization:{days}")],
+            [btn("💰 Сверка поступлений", "a:cash"), btn("🧾 Выписки", "a:evidence")],
+            [btn("🛡 Обязательства", "a:obligations")],
             [btn("💳 LavePay", "a:lave:0"), btn("💰 Цены", "a:prices")]]
     if cb.from_user.id == ctx.cfg.approver:
         rows.append([btn("💸 Заявки на вывод", "a:wd:0")])
@@ -359,7 +364,8 @@ async def monetization(cb: CallbackQuery, ctx: Ctx) -> None:
         links.append(btn("PiarFlow", "a:pf"))
     links.append(btn("Boostly", "a:bl:list"))
     rows.append(links)
-    rows += [[btn("🔎 Сверка Boostly", "a:blreview:0")],
+    rows += [[btn("📊 Начисления сетей", "a:netfin"), btn("💰 Сверка поступлений", "a:cash")],
+             [btn("🔎 Сверка Boostly", "a:blreview:0")],
              [btn("⚙️ Настройки Boostly", "a:prices:boostly")],
              [btn("🔑 Ключи", "ik:home"), btn("📊 Финансы", f"a:economy:{days}")],
              [btn("⬅️ Интеграции", "a:g:integ")]]
@@ -1463,6 +1469,7 @@ def bot_view(ctx: Ctx, bot_id: int, action: str):
         [btn("🗑 Удалить", f"a:bot:{bot_id}:delask")] if action != "delask"
         else [btn("⚠️ Точно удалить", f"a:bot:{bot_id}:del")],
         [btn("👤 Владелец", f"a:user:{b['owner_id']}")],
+        [btn("📊 Начисления сетей", f"a:netfin:{current_month()}:{bot_id}")],
     ]
     if getattr(ctx, "unsub", None):
         rows.append([btn("🔗 Вебхуки отписок", f"a:wh:{bot_id}")])
@@ -1515,8 +1522,9 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.message.edit_text(view[0], reply_markup=view[1])
     await cb.answer()
 
-LOG_FILTERS = ("all", "ban", "balance", "bot", "price", "broadcast")
-LOG_LABELS = {"all": "все", "ban": "бан", "balance": "баланс", "bot": "боты", "price": "цены", "broadcast": "рассылки"}
+LOG_FILTERS = ("all", "ban", "balance", "bot", "price", "broadcast", "finance")
+LOG_LABELS = {"all": "все", "ban": "бан", "balance": "баланс", "bot": "боты", "price": "цены",
+              "broadcast": "рассылки", "finance": "сверка"}
 
 
 def _log_where(flt: str) -> str:
@@ -1526,6 +1534,7 @@ def _log_where(flt: str) -> str:
         "bot": "WHERE action LIKE 'bot_%'",
         "price": "WHERE action='price'",
         "broadcast": "WHERE action LIKE 'broadcast%'",
+        "finance": "WHERE action IN ('finance_cash','finance_import')",
     }.get(flt, "")
 
 
@@ -1557,7 +1566,7 @@ async def admin_log(cb: CallbackQuery, ctx: Ctx) -> None:
     if page < pages - 1:
         nav.append(btn("➡️", f"a:alog:{page + 1}:{flt}"))
     filters = [btn(lbl, f"a:alog:0:{key}") for key, lbl in LOG_LABELS.items()]
-    kb = ikb(*([nav] if nav else []), filters[:3], filters[3:], [btn("⬅️ Назад", "a:main")])
+    kb = ikb(*([nav] if nav else []), filters[:3], filters[3:6], filters[6:], [btn("⬅️ Назад", "a:main")])
     await cb.message.edit_text("\n".join(lines), reply_markup=kb)
     await cb.answer()
 

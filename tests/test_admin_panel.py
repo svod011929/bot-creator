@@ -1318,3 +1318,151 @@ async def test_boostly_review_admin_only_and_read_only(env):  # noqa: F811
     session.clear()
     await feed(cb_update(ADMIN, "a:blreview:0"))
     assert not any("Сверка Boostly" in text for text in session.texts())
+
+
+async def test_cash_reconciliation_preview_confirm_and_replay(env):  # noqa: F811
+    from creator.finance_center import cash_report, current_month
+
+    ctx, feed, session = env
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(msg_update(OWNER, "/start"))
+    month = current_month()
+    await feed(cb_update(ADMIN, "a:g:fin"))
+    assert {"a:cash", "a:netfin"} <= {value for _, value in inline(session.of(EditMessageText)[-1])}
+    await feed(cb_update(ADMIN, "a:cash"))
+    assert "Заполнено: 0/10" in session.texts()[-1]
+    before_balances = ctx.db.all("SELECT id,balance FROM users ORDER BY id")
+    await feed(cb_update(ADMIN, f"a:cash:edit:{month}:tgrass"))
+    await feed(msg_update(ADMIN, "-20"))
+    assert "неотрицательную" in session.texts()[-1]
+    await feed(msg_update(ADMIN, "12,34"))
+    confirmation = next(value for _, value in inline(session.of(SendMessage)[-1]) if value.startswith("a:cash:confirm:"))
+    assert cash_report(ctx.db, month).entries["tgrass"].amount is None
+    await feed(cb_update(OWNER, confirmation))
+    assert cash_report(ctx.db, month).entries["tgrass"].amount is None
+    await feed(cb_update(ADMIN, confirmation))
+    await feed(cb_update(ADMIN, confirmation))
+    assert cash_report(ctx.db, month).entries["tgrass"].amount == 1234
+    assert ctx.db.scalar("SELECT COUNT(*) FROM finance_cash_revisions") == 1
+    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='finance_cash'") == 1
+    assert [tuple(r) for r in ctx.db.all("SELECT id,balance FROM users ORDER BY id")] == [tuple(r) for r in before_balances]
+    await feed(cb_update(ADMIN, f"a:cash:history:{month}:0"))
+    assert "История сверки" in session.texts()[-1]
+    assert "12,34 ₽" in session.texts()[-1]
+
+
+async def test_cash_financial_role_and_stale_confirmation(env):  # noqa: F811
+    from creator.finance_center import cash_report, current_month, save_cash_entry
+
+    ctx, feed, session = env
+    month = current_month()
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(cb_update(ADMIN, f"a:cash:edit:{month}:boostly"))
+    await feed(msg_update(ADMIN, "42"))
+    confirmation = next(value for _, value in inline(session.of(SendMessage)[-1]) if value.startswith("a:cash:confirm:"))
+    ctx.cfg.admin_ids.add(OWNER)  # two admins without designated approver: read-only
+    await feed(cb_update(ADMIN, confirmation))
+    assert cash_report(ctx.db, month).entries["boostly"].amount is None
+    await feed(cb_update(OWNER, "a:cash"))
+    assert not any(value.startswith("a:cash:fields:") for _, value in inline(session.of(EditMessageText)[-1]))
+    ctx.cfg.withdraw_approver_id = ADMIN
+    save_cash_entry(ctx.db, month, "boostly", 123, admin_id=ADMIN, expected_revision=0)
+    await feed(cb_update(ADMIN, confirmation))
+    assert cash_report(ctx.db, month).entries["boostly"].amount == 123
+    assert ctx.db.scalar("SELECT COUNT(*) FROM finance_cash_revisions") == 1
+    assert "уже изменил" in session.of(AnswerCallbackQuery)[-1].text
+
+
+async def test_network_reconciliation_scope_and_private_access(env):  # noqa: F811
+    from creator.finance_center import current_month
+
+    ctx, feed, session = env
+    bot_id = seed_bots(ctx, 1)[0]
+    month = current_month()
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(msg_update(OWNER, "/start"))
+    await feed(cb_update(ADMIN, f"a:bot:{bot_id}"))
+    callback = f"a:netfin:{month}:{bot_id}"
+    assert callback in [value for _, value in inline(session.of(EditMessageText)[-1])]
+    await feed(cb_update(ADMIN, callback))
+    assert f"Бот ID {bot_id}, все исторические владельцы" in session.texts()[-1]
+    assert "MGRAM: зачтено в дочерней БД — нет данных" in session.texts()[-1]
+    before = snapshot(ctx)
+    session.clear()
+    await feed(cb_update(OWNER, callback))
+    await feed(cb_update(OWNER, "a:cash"))
+    upd = cb_update(ADMIN, callback).model_dump(by_alias=True, exclude_none=True)
+    upd["callback_query"]["message"]["chat"] = {"id": -100123, "type": "group", "title": "g"}
+    from aiogram.types import Update
+
+    await feed(Update.model_validate(upd))
+    assert not any("Сверка" in text for text in session.texts())
+    assert snapshot(ctx) == before
+
+
+async def test_finance_obligations_dashboard_and_current_approver(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(msg_update(OWNER, "/start"))
+    ctx.db.change_balance(OWNER, 43210, "topup")
+    before = snapshot(ctx)
+    await feed(cb_update(ADMIN, "a:g:fin"))
+    assert {"a:obligations", "a:evidence"} <= {value for _, value in inline(session.of(EditMessageText)[-1])}
+    await feed(cb_update(ADMIN, "a:obligations"))
+    text = session.texts()[-1]
+    assert "Обязательства и контроль" in text and "432,10 ₽" in text and "Покрытие реальными деньгами не проверяется" in text
+    assert "a:wd:0" in {value for _, value in inline(session.of(EditMessageText)[-1])}
+    ctx.cfg.admin_ids.add(OWNER)
+    await feed(cb_update(ADMIN, "a:obligations"))
+    assert "a:wd:0" not in {value for _, value in inline(session.of(EditMessageText)[-1])}
+    assert snapshot(ctx) == before
+
+
+async def test_finance_evidence_navigation_comparison_and_audit_filter(env):  # noqa: F811
+    from creator.finance_center import current_month, save_cash_entry
+    from creator.finance_evidence import import_entries, parse_csv
+
+    ctx, feed, session = env
+    await feed(msg_update(ADMIN, "/start"))
+    month = current_month()
+    save_cash_entry(ctx.db, month, "boostly", 1000, admin_id=ADMIN, expected_revision=0)
+    raw = ("entry_id,revision,source,day,category,amount_kop\n"
+           f"synthetic-private-reference,1,bank,{month}-01,boostly,1250\n").encode()
+    with ctx.db.tx() as c:
+        import_entries(c, parse_csv(raw), actor_id=ADMIN, apply=True)
+    ctx.db.log_admin(ADMIN, "ban", target="fake")
+    before = snapshot(ctx)
+    await feed(cb_update(ADMIN, f"a:cash:{month}"))
+    assert f"a:evidence:{month}" in {value for _, value in inline(session.of(EditMessageText)[-1])}
+    await feed(cb_update(ADMIN, f"a:evidence:{month}"))
+    text = session.texts()[-1]
+    assert "Сравнение с выписками" in text and "12,50 ₽" in text and "+2,50 ₽" in text
+    assert "Расхождения в сопоставленных статьях: 1" in text and "synthetic-private-reference" not in text
+    await feed(cb_update(ADMIN, "a:alog:0:finance"))
+    text = session.texts()[-1]
+    assert "всего 2" in text and "finance_import" in text and "finance_cash" in text and " · ban · " not in text
+    assert snapshot(ctx) == before
+
+
+async def test_finance_stage1c_access_and_invalid_period(env):  # noqa: F811
+    from aiogram.types import Update
+
+    ctx, feed, session = env
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(msg_update(OWNER, "/start"))
+    before = snapshot(ctx)
+    session.clear()
+    for callback in ("a:evidence", "a:obligations"):
+        await feed(cb_update(OWNER, callback))
+        update = cb_update(ADMIN, callback).model_dump(by_alias=True, exclude_none=True)
+        update["callback_query"]["message"]["chat"] = {"id": -100123, "type": "group", "title": "g"}
+        await feed(Update.model_validate(update))
+    assert not any("Сравнение с выписками" in t or "Обязательства и контроль" in t for t in session.texts())
+    await feed(cb_update(ADMIN, "a:evidence:9999-12"))
+    assert session.of(AnswerCallbackQuery)[-1].show_alert
+    ctx.cfg.admin_ids.discard(ADMIN)
+    session.clear()
+    await feed(cb_update(ADMIN, "a:obligations"))
+    await feed(cb_update(ADMIN, "a:evidence"))
+    assert not any("Сравнение с выписками" in t or "Обязательства и контроль" in t for t in session.texts())
+    assert snapshot(ctx) == before
