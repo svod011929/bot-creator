@@ -33,6 +33,7 @@ from creator.handlers.access import private_admin
 from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, status_icon
 from creator.money import parse_rub, rub
 from creator.services import Ctx
+from creator.staff_access import reserved
 from creator.states import Admin
 from creator.tgrass import (
     child_has_pending_withdrawals,
@@ -84,13 +85,16 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                    [btn("🚀 Заявки Boostly", "a:bl:list")],
                    [btn("🔄 Перезапустить все боты", "a:restartall")],
                    [btn("🧹 Очистка ботов", "a:cleanup")]],
-        "settings": [[btn("🔒 Обязательная подписка", "a:set:gate")],
+        "settings": [[btn("⚙️ Центр конфигурации", "cf:home", ButtonStyle.PRIMARY)],
+                     [btn("👥 Команда и права", "a:staff:0")],
+                     [btn("🔒 Обязательная подписка", "a:set:gate")],
                      [btn("💡 Награда за идеи", "a:set:reward")],
                      [btn("🧹 Настройки очистки", "a:set:cleanup")],
                      [btn("📞 Контакты поддержки", "a:set:contacts")],
                      [btn("🔑 Ключи интеграций", "ik:home")]],
     }
-    integ = [[btn("📊 Монетизация и заявки", "a:monetization:7", ButtonStyle.PRIMARY)]]
+    integ = [[btn("📊 Монетизация и заявки", "a:monetization:7", ButtonStyle.PRIMARY)],
+             [btn("🎚 Приём новых заявок", "cf:scope:all")]]
     if ctx is not None and ctx.tgrass is not None:
         integ.append([btn("💸 TGrass", "a:tg")])
     if ctx is not None and ctx.piarflow is not None:
@@ -763,6 +767,8 @@ def user_card(ctx: Ctx, uid: int, bot_page: int = 0):
              ButtonStyle.SUCCESS if u["banned"] else ButtonStyle.DANGER)],
         [btn("📜 История операций", f"a:uhist:{uid}:0")],
     ]
+    if not reserved(ctx.cfg, uid):
+        rows.append([btn("🔐 Права сотрудника", f"a:staff:edit:{uid}")])
     if links:
         rows.extend([links[i:i + 2] for i in range(0, len(links), 2)])
     if nav:
@@ -1522,9 +1528,9 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.message.edit_text(view[0], reply_markup=view[1])
     await cb.answer()
 
-LOG_FILTERS = ("all", "ban", "balance", "bot", "price", "broadcast", "finance")
+LOG_FILTERS = ("all", "ban", "balance", "bot", "price", "broadcast", "finance", "access", "config")
 LOG_LABELS = {"all": "все", "ban": "бан", "balance": "баланс", "bot": "боты", "price": "цены",
-              "broadcast": "рассылки", "finance": "сверка"}
+              "broadcast": "рассылки", "finance": "сверка", "access": "доступ", "config": "настройки"}
 
 
 def _log_where(flt: str) -> str:
@@ -1535,6 +1541,8 @@ def _log_where(flt: str) -> str:
         "price": "WHERE action='price'",
         "broadcast": "WHERE action LIKE 'broadcast%'",
         "finance": "WHERE action IN ('finance_cash','finance_import')",
+        "access": "WHERE action='staff_access'",
+        "config": "WHERE action='platform_config'",
     }.get(flt, "")
 
 
@@ -1556,7 +1564,7 @@ async def admin_log(cb: CallbackQuery, ctx: Ctx) -> None:
         when = time.strftime("%m-%d %H:%M", time.localtime(r["created_at"]))
         action = html.escape(r["action"])
         target = html.escape(r["target"] or "")
-        detail = html.escape((r["detail"] or "")[:50])
+        detail = html.escape((r["detail"] or "")[:100 if r["action"] == "staff_access" else 50])
         lines.append(f"{when} · <code>{r['admin_id']}</code> · {action} · {target} · {detail}")
     if not rows:
         lines.append("Пусто")

@@ -330,10 +330,14 @@ class DB:
         from creator.boostly_rewards import ensure_schema
         from creator.finance_center import ensure_schema as ensure_finance_schema
         from creator.finance_evidence import ensure_schema as ensure_evidence_schema
+        from creator.platform_config import ensure_schema as ensure_platform_schema
+        from creator.staff_access import ensure_schema as ensure_staff_schema
         ensure_schema(self)
         # Finance schema indexes boostly_rewards and network op tables: keep it after their creation.
         ensure_finance_schema(self)
         ensure_evidence_schema(self)
+        ensure_staff_schema(self)
+        ensure_platform_schema(self)
         self._ensure_sponsor_task_proxy()
         if self.kv_get("created_at") is None:
             self.kv_set("created_at", str(now()))

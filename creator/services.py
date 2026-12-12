@@ -12,6 +12,7 @@ from child import templates
 from creator.config import Config
 from creator.db import DB, InsufficientFunds
 from creator.money import ceil_rub, rub
+from creator.platform_config import allowed
 from creator.supervisor import Supervisor
 
 log = logging.getLogger("services")
@@ -102,12 +103,12 @@ class Ctx:
         return self.price_or_none(templates.info(template_key).price_key)
 
     def template_on_sale(self, template_key: str) -> bool:
-        """A template is sold only after the constructor owner has set its price."""
+        """New orders require a price and permission at both policy scopes."""
         try:
             price = self.template_price_or_none(template_key)
         except KeyError:
             return False
-        return price is not None
+        return price is not None and allowed(self.db, "orders", template_key)
 
     def hosting_pack_price(self, days: int) -> int:
         """Цена пакета хостинга на days дней, вверх до целого рубля (7/30/90 дн. при 4,50 ₽ = 32/135/405 ₽)."""
@@ -148,6 +149,14 @@ class Ctx:
 
     def is_admin(self, uid: int) -> bool:
         return uid in self.cfg.admin_ids
+
+    def staff_mask(self, uid: int) -> int:
+        from creator.staff_access import effective_mask
+        return effective_mask(self.db, self.cfg, uid)
+
+    def has_admin_panel(self, uid: int) -> bool:
+        # UI discovery only. Do not use for privileged legacy handlers.
+        return self.is_admin(uid) or bool(self.staff_mask(uid))
 
     def discard_pending_secrets(self, uid: int) -> None:
         """Drop expiring in-memory candidate secrets. Never log the values."""

@@ -60,7 +60,7 @@ async def _edit_screen(cb: CallbackQuery, text: str, reply_markup: InlineKeyboar
 def templates_kb(ctx: Ctx | None = None):
     """Template buttons. With ctx, templates without a price set by the owner are hidden (not on sale)."""
     infos = [t for t in templates.all_infos() if ctx is None or ctx.template_on_sale(t.key)]
-    return ikb(*[[btn(t.button, f"tpl:{t.key}")] for t in infos])
+    return ikb(*[[btn(t.button, f"tpl:{t.key}")] for t in infos]) if infos else ikb([btn("🔄 Обновить", "create")])
 
 
 @router.message(F.text == BTN_CREATE)
@@ -153,15 +153,19 @@ async def token_received(message: Message, state: FSMContext, ctx: Ctx) -> None:
     await state.clear()
     key = data.get("template", "clicker")
     try:
-        on_sale = key in templates.TEMPLATE_MODULES and ctx.template_on_sale(key)
+        # Admit a new draft and read its displayed price in the same transaction.
+        with ctx.db.tx():
+            if key in templates.TEMPLATE_MODULES and ctx.template_on_sale(key):
+                t = templates.info(key)
+                price = ctx.template_price(key)
+                draft_id = ctx.db.create_draft(message.from_user.id, key, token, username, title)
+            else:
+                draft_id = None
     except RENDER_ERRORS:
-        on_sale = False
-    if not on_sale:
+        draft_id = None
+    if draft_id is None:
         await checking.edit_text("Этот шаблон пока недоступен для заказа. Откройте «Создать бота» заново.")
         return
-    t = templates.info(key)
-    draft_id = ctx.db.create_draft(message.from_user.id, key, token, username, title)
-    price = ctx.template_price(key)
     balance = ctx.db.user(message.from_user.id)["balance"]
     rows = []
     if ctx.lave is not None and ctx.lave.enabled and price > 0:

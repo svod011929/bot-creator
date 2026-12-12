@@ -223,13 +223,16 @@ class LavePayService:
         """Создаёт счёт. Возвращает строку lave_invoices. Бросает LavePayError/ValueError."""
         if not self.client:
             raise LavePayError("disabled", "LavePay не настроен")
-        amount = self.quote(uid, payload)
-        if amount is None:
-            raise ValueError("Заказ устарел или неверная сумма")
-        usd = rub_to_usd(amount, self.ctx.price("LAVE_USD_RUB"))
-        if Decimal(usd) > MAX_USD:
-            raise ValueError("Слишком большая сумма")
-        local_id = self.ctx.db.lave_new(uid, payload, amount, usd)
+        # Admit the new invoice under the same transaction as the local record.
+        # A later policy change must not prevent fulfilment of this issued invoice.
+        with self.ctx.db.tx():
+            amount = self.quote(uid, payload)
+            if amount is None:
+                raise ValueError("Заказ устарел или неверная сумма")
+            usd = rub_to_usd(amount, self.ctx.price("LAVE_USD_RUB"))
+            if Decimal(usd) > MAX_USD:
+                raise ValueError("Слишком большая сумма")
+            local_id = self.ctx.db.lave_new(uid, payload, amount, usd)
         order_id = f"bc-{local_id}"
         inv = await self.client.create_invoice(
             usd, description=f"{description} ({rub(amount)})", order_id=order_id,
