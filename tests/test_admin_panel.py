@@ -673,6 +673,111 @@ async def test_stats_shows_health_counters_and_links(env):  # noqa: F811
     assert data == ["a:problems", "a:cleanup", "a:main"]
 
 
+async def test_attention_screen_combines_error_stopped_and_hosting_reasons(env):  # noqa: F811
+    ctx, feed, session = env
+    error_id = seed_bots(ctx, 1, status="error")[-1]
+    stopped_id = seed_bots(ctx, 1, status="stopped")[-1]
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET hosting_balance=0 WHERE id IN (?, ?)", (error_id, stopped_id))
+    await feed(cb_update(ADMIN, "a:attention"))
+    m = session.of(EditMessageText)[-1]
+    assert "Требуют внимания" in m.text and "хостинг закончился" in m.text
+    data = [d for _, d in inline(m)]
+    assert f"a:bot:{error_id}" in data and f"a:bot:{stopped_id}" in data
+
+
+def _attention_ids(m):
+    return [d for _, d in inline(m) if d.startswith("a:bot:")]
+
+
+async def test_attention_zero_hosting_price_ignores_running_zero_balance(env):  # noqa: F811
+    ctx, feed, session = env
+    running = seed_bots(ctx, 1, status="running")[-1]
+    stopped = seed_bots(ctx, 1, status="stopped")[-1]
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET hosting_balance=0")
+    ctx.db.kv_set("price:HOSTING_DAY_PRICE", "0")
+    await feed(cb_update(ADMIN, "a:attention"))
+    m = session.of(EditMessageText)[-1]
+    ids = _attention_ids(m)
+    assert f"a:bot:{stopped}" in ids and f"a:bot:{running}" not in ids
+    assert "хостинг закончился" not in m.text and "хостинг: 0" in m.text
+
+
+async def test_attention_paid_hosting_includes_running_zero_balance(env):  # noqa: F811
+    ctx, feed, session = env
+    running = seed_bots(ctx, 1, status="running")[-1]
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET hosting_balance=0")
+    ctx.db.kv_set("price:HOSTING_DAY_PRICE", "450")
+    await feed(cb_update(ADMIN, "a:attention"))
+    m = session.of(EditMessageText)[-1]
+    assert f"a:bot:{running}" in _attention_ids(m)
+    assert "хостинг закончился" in m.text and "хостинг: 1" in m.text and "ошибки: 0 · остановлены: 0" in m.text
+
+
+async def test_attention_summary_counts_and_pagination(env):  # noqa: F811
+    ctx, feed, session = env
+    seed_bots(ctx, 12, status="error")
+    await feed(cb_update(ADMIN, "a:attention"))
+    m = session.of(EditMessageText)[-1]
+    data = [d for _, d in inline(m)]
+    assert "Страница 1/2" in m.text and "ошибки: 12" in m.text
+    assert len(_attention_ids(m)) == 10 and "a:attention:1" in data and "a:attention:0" not in data
+    await feed(cb_update(ADMIN, "a:attention:1"))
+    m = session.of(EditMessageText)[-1]
+    data = [d for _, d in inline(m)]
+    assert "Страница 2/2" in m.text and len(_attention_ids(m)) == 2
+    assert "a:attention:0" in data and "a:attention:2" not in data
+    await feed(cb_update(ADMIN, "a:attention:99"))
+    assert "Страница 2/2" in session.of(EditMessageText)[-1].text
+
+
+async def test_attention_stale_button_is_refused(env):  # noqa: F811
+    ctx, feed, session = env
+    seed_bots(ctx, 1, status="error")
+    session.clear()
+    await feed(cb_update(ADMIN, "a:attention:x"))
+    assert not session.of(EditMessageText)
+
+
+async def test_attention_empty_state(env):  # noqa: F811
+    ctx, feed, session = env
+    seed_bots(ctx, 2, status="running")
+    with ctx.db.tx() as c:
+        c.execute("UPDATE bots SET hosting_balance=10000")
+    await feed(cb_update(ADMIN, "a:attention"))
+    m = session.of(EditMessageText)[-1]
+    assert "Проблем для внимания нет." in m.text and "Страница 1/1" in m.text
+    assert not _attention_ids(m)
+    data = [d for _, d in inline(m)]
+    assert "a:cleanup" in data and "a:problems" in data and "a:g:people" in data
+
+
+async def test_attention_unreadable_bot_db_shows_unknown_users(env):  # noqa: F811
+    ctx, feed, session = env
+    bot_id = seed_bots(ctx, 1, status="error")[-1]
+    path = ctx.sup.bot_dir(bot_id)
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "bot.db").write_bytes(b"this is not a sqlite database" * 20)
+    await feed(cb_update(ADMIN, "a:attention"))
+    m = session.of(EditMessageText)[-1]
+    labels = [t for t, _ in inline(m)]
+    assert any(f"ID {bot_id}" in t and "н/д 👤" in t for t in labels)
+    assert "мало пользователей" not in m.text and "нет пользователей" not in m.text
+
+
+async def test_attention_denied_for_non_admin(env):  # noqa: F811
+    ctx, feed, session = env
+    seed_bots(ctx, 1, status="error")
+    before = snapshot(ctx)
+    session.clear()
+    await feed(cb_update(OWNER, "a:attention"))
+    await feed(cb_update(OWNER, "a:attention:1"))
+    assert not any("Требуют внимания" in (t or "") for t in session.texts())
+    assert snapshot(ctx) == before
+
+
 async def test_problems_export_covers_all_pages_escapes_and_splits(env, monkeypatch):  # noqa: F811
     from creator.handlers import admin as admin_mod
     ctx, feed, session = env

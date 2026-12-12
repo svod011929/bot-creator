@@ -51,7 +51,8 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
     """Submenus of the creator admin panel; every former top-level button lives in one group."""
     groups = {
         "people": [[btn("👤 Пользователи", "a:users"), btn("🤖 Боты", "a:bots")],
-                   [btn("⚠️ Проблемные", "a:problems"), btn("🔎 Найти бота", "a:botfind")]],
+                   [btn("🎯 Требуют внимания", "a:attention"), btn("⚠️ Проблемные", "a:problems")],
+                   [btn("🔎 Найти бота", "a:botfind")]],
         "bc": [[btn("📢 Рассылка по конструктору", "a:bc")], [btn("📢 Рассылка по ботам", "a:bcb")],
                    [btn("📰 Новость (бот + канал)", "a:news")]],
         "fin": [[btn("💰 Цены и тарифы", "a:prices")],
@@ -88,6 +89,71 @@ GROUP_TITLES = {
     "settings": "⚙️ Настройки",
     "integ": "🔌 Интеграции",
 }
+
+
+ATTENTION_PAGE = 10
+
+
+def _attention_rows(ctx: Ctx) -> list[tuple]:
+    """Return current operational attention items with stable human-readable reasons."""
+    # Нулевой баланс хостинга важен только при платном хостинге: при цене 0 боты работают с балансом 0.
+    hosting_paid = ctx.price("HOSTING_DAY_PRICE") > 0
+    cond = "status IN ('error','stopped') OR hosting_balance<=0" if hosting_paid else "status IN ('error','stopped')"
+    rows = ctx.db.all(f"SELECT * FROM bots WHERE deleted=0 AND ({cond}) ORDER BY id DESC LIMIT 500")
+    result = []
+    max_users = _cleanup_setting(ctx, "cleanup_max_users")
+    for bot in rows:
+        users = child_users_for_card(ctx.sup.bot_dir(bot["id"]))
+        reasons = []
+        if bot["status"] == "error":
+            reasons.append("ошибка")
+        if bot["status"] == "stopped":
+            reasons.append("остановлен")
+        if hosting_paid and bot["hosting_balance"] <= 0:
+            reasons.append("хостинг закончился")
+        if users == 0:
+            reasons.append("нет пользователей")
+        elif users is not None and users <= max_users:
+            reasons.append(f"мало пользователей ({users})")
+        if reasons:
+            result.append((bot, users, reasons))
+    return result
+
+
+def _attention_view(ctx: Ctx, page: int = 0):
+    rows = _attention_rows(ctx)
+    pages = max(1, -(-len(rows) // ATTENTION_PAGE))
+    page = max(0, min(page, pages - 1))
+    current = rows[page * ATTENTION_PAGE:(page + 1) * ATTENTION_PAGE]
+    lines = [f"Страница {page + 1}/{pages} · всего {len(rows)}"]
+    keyboard = []
+    for bot, users, reasons in current:
+        users_text = "н/д" if users is None else str(users)
+        label = f"ID {bot['id']} @{bot['username'] or '—'} · {users_text} 👤"
+        keyboard.append([btn(label, f"a:bot:{bot['id']}")])
+        lines.append(f"ID {bot['id']} · {html.escape(', '.join(reasons))}")
+    if not current:
+        lines.append("Проблем для внимания нет.")
+    nav = []
+    if page > 0:
+        nav.append(btn("⬅️", f"a:attention:{page - 1}"))
+    if page < pages - 1:
+        nav.append(btn("➡️", f"a:attention:{page + 1}"))
+    if nav:
+        keyboard.append(nav)
+    keyboard.append([btn("🧹 Открыть очистку", "a:cleanup"), btn("⚠️ Только ошибки", "a:problems")])
+    keyboard.append([btn("⬅️ К людям и ботам", "a:g:people")])
+    errors = sum(1 for _, _, rs in rows if "ошибка" in rs)
+    stopped = sum(1 for _, _, rs in rows if "остановлен" in rs)
+    hosting = sum(1 for _, _, rs in rows if "хостинг закончился" in rs)
+    text = screen(
+        "🎯 Требуют внимания",
+        f"Ботов: {len(rows)}",
+        f"ошибки: {errors} · остановлены: {stopped} · хостинг: {hosting}",
+        details_lines=lines,
+        expandable=True,
+    )
+    return text, ikb(*keyboard)
 
 
 def panel_kb(ctx: Ctx | None = None, uid: int | None = None):
@@ -192,6 +258,21 @@ async def stats(cb: CallbackQuery, ctx: Ctx) -> None:
             [btn("⬅️ Назад", "a:main")],
         ),
     )
+    await cb.answer()
+
+
+@router.callback_query(F.data == "a:attention")
+@router.callback_query(F.data.startswith("a:attention:"))
+async def attention(cb: CallbackQuery, ctx: Ctx) -> None:
+    parts = (cb.data or "").split(":")
+    page = 0
+    if len(parts) == 3 and parts[2].isdigit():
+        page = int(parts[2])
+    elif len(parts) > 2 and parts[2] != "":
+        await cb.answer("Кнопка устарела", show_alert=True)
+        return
+    text, kb = _attention_view(ctx, page)
+    await show(cb, text, kb)
     await cb.answer()
 
 
