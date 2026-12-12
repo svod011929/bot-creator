@@ -1,4 +1,4 @@
-"""Safe Boostly relay: key stays in the constructor, credit only on status=confirmed."""
+"""Safe Boostly relay: key stays in the constructor, confirmed tasks enter settlement."""
 from __future__ import annotations
 
 import json
@@ -10,6 +10,7 @@ from aiogram.types import User
 
 from child.boostly import BTN_TASKS, BoostlyGate, check_completion, fetch_pending
 from creator.boostly import BoostlyService, load_hub_key
+from creator.boostly_rewards import GUARANTEE_SECONDS, observe, settle_due, summary
 from creator.boostly_tasks import (
     BoostlyTasksClient,
     completion_of,
@@ -82,17 +83,19 @@ def test_pending_tasks_drop_confirmed_and_sanitize():
 def test_credit_is_atomic_idempotent_and_integer(tmp_path):
     db = DB(tmp_path / "creator.db")
     bot_id = _bot(db)
-    assert db.user(OWNER)["balance"] == 10 or db.user(OWNER)["balance"] >= 0
+    db.boostly_apply(bot_id, OWNER, 0)
+    db.boostly_set(bot_id, status="approved")
+    db.boostly_remember_shown(bot_id, USER, [TASK_ID, "task-other"])
     before = int(db.user(OWNER)["balance"])
-    assert db.boostly_credit(bot_id, USER, TASK_ID, 50) is True
-    assert int(db.user(OWNER)["balance"]) == before + 50
-    assert db.boostly_credit(bot_id, USER, TASK_ID, 50) is False
-    assert int(db.user(OWNER)["balance"]) == before + 50
+    for task in (TASK_ID, "task-other"):
+        assert observe(db, USER, task, 50, ts=100) == "held"
+        assert observe(db, USER, task, 50, ts=101, event="paid", publisher_minor=105) == "held"
+    assert int(db.user(OWNER)["balance"]) == before
+    assert settle_due(db, ts=100 + GUARANTEE_SECONDS) == 2
+    assert settle_due(db, ts=101 + GUARANTEE_SECONDS) == 0
     assert db.boostly_already_credited(bot_id, USER, TASK_ID)
-    # A different task credits again; a missing bot does not.
-    assert db.boostly_credit(bot_id, USER, "task-other", 50) is True
     assert int(db.user(OWNER)["balance"]) == before + 100
-    assert db.boostly_credit(999, USER, TASK_ID, 50) is False
+    assert observe(db, USER, "missing-task", 50, checked_bot=999, ts=100) == "unattributed"
     count, kop = db.boostly_stats(bot_id)
     assert count == 2 and kop == 100
 
@@ -205,11 +208,13 @@ async def test_proxy_credits_only_on_confirmed_and_is_idempotent(tmp_path, monke
         assert tasks and tasks[0]["id"] == TASK_ID
         ok, reason = await check_completion(child_cfg, bot_id, USER, TASK_ID)
         assert ok is True and reason == "confirmed"
-        assert int(db.user(OWNER)["balance"]) == before + 50
-        # Second confirmation does not pay twice.
+        assert int(db.user(OWNER)["balance"]) == before
+        assert summary(db).awaiting_payment_kop == 50
+        # Second confirmation does not duplicate the hold.
         ok, reason = await check_completion(child_cfg, bot_id, USER, TASK_ID)
         assert ok is True
-        assert int(db.user(OWNER)["balance"]) == before + 50
+        assert int(db.user(OWNER)["balance"]) == before
+        assert summary(db).awaiting_payment == 1
         assert all(item[2] == HUB for item in seen)
         assert any(path.endswith("/check") for _, path, *_ in seen)
     finally:
@@ -322,14 +327,16 @@ async def test_admin_keys_and_tools_show_boostly(env):  # noqa: F811
 
 
 
-def test_paid_false_and_op_are_not_rewardable():
+def test_op_is_not_rewardable_and_paid_false_awaits_payment():
     assert is_rewardable(status="confirmed") is True
     assert is_rewardable(status="confirmed", paid=True, op=False) is True
-    assert is_rewardable(status="confirmed", paid=False) is False
+    # paid=false means "not paid yet": it opens an awaiting-payment hold, never money.
+    assert is_rewardable(status="confirmed", paid=False) is True
+    assert is_rewardable(status="confirmed", paid="maybe") is False
     assert is_rewardable(status="confirmed", op=True) is False
     assert is_rewardable(status="incomplete") is False
     result = completion_of({"id": TASK_ID, "status": "confirmed", "paid": False}, TASK_ID)
-    assert result.confirmed is True and result.rewardable is False
+    assert result.confirmed is True and result.rewardable is True
     result = completion_of({"id": TASK_ID, "status": "confirmed", "op": True}, TASK_ID)
     assert result.confirmed is True and result.rewardable is False
 
@@ -401,12 +408,13 @@ async def test_events_credit_once_and_dedup_with_check(tmp_path, monkeypatch):
         "payload": {"event": "task.confirmed", "task_id": TASK_ID, "telegram_user": USER},
     }
     first = process_events(db, cfg, [event])
-    assert first["credited"] == 1
-    assert int(db.user(OWNER)["balance"]) == before + 50
-    # Repeat event does not pay again.
+    assert first["credited"] == 0
+    assert int(db.user(OWNER)["balance"]) == before
+    assert summary(db).awaiting_payment == 1
+    # Repeat event does not duplicate the hold.
     again = process_events(db, cfg, [event])
     assert again["credited"] == 0
-    assert int(db.user(OWNER)["balance"]) == before + 50
+    assert int(db.user(OWNER)["balance"]) == before
 
     async def fake_request(self, method, path, *, params=None, body=None):
         return {"id": TASK_ID, "status": "confirmed"}, "ok"
@@ -418,7 +426,8 @@ async def test_events_credit_once_and_dedup_with_check(tmp_path, monkeypatch):
         child_cfg = json.loads((cfg.bots_dir / str(bot_id) / "config.json").read_text(encoding="utf-8"))
         ok, _reason = await check_completion(child_cfg, bot_id, USER, TASK_ID)
         assert ok is True
-        assert int(db.user(OWNER)["balance"]) == before + 50
+        assert int(db.user(OWNER)["balance"]) == before
+        assert summary(db).awaiting_payment == 1
     finally:
         await stop_proxy(runner, cfg)
 
@@ -431,6 +440,7 @@ async def test_check_then_event_does_not_double_credit(tmp_path, monkeypatch):
     db.boostly_apply(bot_id, OWNER, 0)
     db.boostly_set(bot_id, status="approved")
     before = int(db.user(OWNER)["balance"])
+    db.boostly_remember_shown(bot_id, USER, [TASK_ID])
 
     async def fake_request(self, method, path, *, params=None, body=None):
         return {"id": TASK_ID, "status": "confirmed"}, "ok"
@@ -442,7 +452,8 @@ async def test_check_then_event_does_not_double_credit(tmp_path, monkeypatch):
         child_cfg = json.loads((cfg.bots_dir / str(bot_id) / "config.json").read_text(encoding="utf-8"))
         ok, _reason = await check_completion(child_cfg, bot_id, USER, TASK_ID)
         assert ok is True
-        assert int(db.user(OWNER)["balance"]) == before + 50
+        assert int(db.user(OWNER)["balance"]) == before
+        assert summary(db).awaiting_payment == 1
     finally:
         await stop_proxy(runner, cfg)
 
@@ -453,6 +464,15 @@ async def test_check_then_event_does_not_double_credit(tmp_path, monkeypatch):
     }
     result = process_events(db, cfg, [event])
     assert result["credited"] == 0
+    assert int(db.user(OWNER)["balance"]) == before
+    assert summary(db).awaiting_payment == 1
+    process_events(db, cfg, [{"sequence": 10, "id": "paid:task-42", "payload": {
+        "event": "task.paid", "task_id": TASK_ID, "telegram_user": USER, "publisher_minor": 105,
+    }}])
+    due = db.scalar("SELECT eligible_at FROM boostly_rewards WHERE task_id=?", TASK_ID)
+    assert due >= GUARANTEE_SECONDS
+    assert settle_due(db, ts=due) == 1
+    assert settle_due(db, ts=due + 1) == 0
     assert int(db.user(OWNER)["balance"]) == before + 50
 
 
@@ -477,9 +497,10 @@ async def test_events_poll_parses_list_response_and_advances_cursor(tmp_path, mo
 
     monkeypatch.setattr(BoostlyTasksClient, "_request", fake_request)
     result = await poll_events_once(cfg, db)
-    assert result["ok"] is True and result["credited"] == 1 and result["cursor"] == 11
+    assert result["ok"] is True and result["credited"] == 0 and result["cursor"] == 11
+    assert summary(db).awaiting_payment == 1
     assert db.boostly_event_cursor() == 11
-    assert int(db.user(OWNER)["balance"]) == before + 50
+    assert int(db.user(OWNER)["balance"]) == before
 
 
 @pytest.mark.asyncio
@@ -543,3 +564,20 @@ async def test_owner_can_open_boostly_task_section(tmp_path, monkeypatch):
         assert BTN_TASKS == "🚀 Boostly"
     finally:
         await stop_proxy(runner, cfg)
+
+
+async def test_owner_screen_shows_held_rewards_only_to_owner(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(msg_update(OWNER, "/start"))
+    bot_id = await create_paid_bot(ctx, feed, session)
+    ctx.db.boostly_apply(bot_id, OWNER, 0)
+    ctx.db.boostly_set(bot_id, status="approved")
+    ctx.db.boostly_remember_shown(bot_id, USER, [TASK_ID])
+    observe(ctx.db, USER, TASK_ID, 50, ts=100)
+    session.clear()
+    await feed(cb_update(OWNER, f"b:{bot_id}:bl"))
+    text = session.texts()[-1]
+    assert "Ожидают оплаты" in text and "0,50" in text.replace(".", ",")
+    session.clear()
+    await feed(cb_update(ADMIN, f"b:{bot_id}:bl"))
+    assert not any("Ожидают оплаты" in text for text in session.texts())

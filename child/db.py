@@ -375,9 +375,11 @@ class ChildDB:
     # ---- выводы ----
     def _ensure_banned_column(self) -> None:
         """Additive: users.banned for owner moderation (distinct from blocked)."""
-        cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(users)")}
-        if "banned" not in cols:
-            self.conn.execute("ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0")
+        # Concurrent openers must check and alter under the same writer lock.
+        with self.tx() as c:
+            cols = {r["name"] for r in c.execute("PRAGMA table_info(users)")}
+            if "banned" not in cols:
+                c.execute("ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0")
 
     def _ensure_microtasks(self) -> None:
         """Additive tables for the microtasks template. Harmless on other templates."""

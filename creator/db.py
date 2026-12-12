@@ -327,6 +327,8 @@ class DB:
         self._ensure_mgram_task_proxy()
         self._ensure_contests()
         self._ensure_boostly()
+        from creator.boostly_rewards import ensure_schema
+        ensure_schema(self)
         self._ensure_sponsor_task_proxy()
         if self.kv_get("created_at") is None:
             self.kv_set("created_at", str(now()))
@@ -1360,29 +1362,6 @@ class DB:
         with self._lock:
             self.conn.execute(f"UPDATE boostly_bots SET {cols} WHERE bot_id=?", (*fields.values(), bot_id))
 
-    def boostly_credit(self, bot_id: int, tg_user_id: int, task_id: str, reward_kop: int,
-                       ts: int | None = None) -> bool:
-        """Atomically credit the owner once per (bot, user, task). Integer kopecks only."""
-        task_id = str(task_id or "").strip()
-        if not task_id:
-            return False
-        with self.tx() as c:
-            b = c.execute("SELECT owner_id FROM bots WHERE id=?", (bot_id,)).fetchone()
-            if not b:
-                return False
-            owner = b["owner_id"]
-            reward_kop = max(0, int(reward_kop))
-            cur = c.execute(
-                "INSERT OR IGNORE INTO boostly_ops(bot_id,tg_user_id,task_id,owner_id,reward_kop,created_at) "
-                "VALUES(?,?,?,?,?,?)",
-                (bot_id, tg_user_id, task_id, owner, reward_kop, ts or now()),
-            )
-            if cur.rowcount != 1:
-                return False
-            if reward_kop > 0:
-                self._change_balance(c, owner, reward_kop, "boostly", f"Boostly: задание в боте ID {bot_id}")
-            return True
-
     def boostly_already_credited(self, bot_id: int, tg_user_id: int, task_id: str) -> bool:
         task_id = str(task_id or "").strip()
         if not task_id:
@@ -1469,7 +1448,8 @@ class DB:
         with self._lock:
             self.conn.execute(
                 "INSERT INTO boostly_meta(key, value) VALUES(?,?) "
-                "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value "
+                "WHERE CAST(boostly_meta.value AS INTEGER)<CAST(excluded.value AS INTEGER)",
                 ("events_after_sequence", str(sequence)),
             )
 

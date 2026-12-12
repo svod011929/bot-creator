@@ -25,6 +25,8 @@ from creator.admin_overview import (
     parse_attention_request,
     provider_summaries,
 )
+from creator.boostly_rewards import malformed_count, poll_health, review_page
+from creator.boostly_rewards import summary as boostly_reward_summary
 from creator.config import MONEY_KEYS, PRICE_KEYS
 from creator.handlers.access import private_admin
 from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, status_icon
@@ -71,6 +73,7 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                    [btn("📰 Новость (бот + канал)", "a:news")]],
         "fin": [[btn("📊 Финансовая сводка", "a:economy:7", ButtonStyle.PRIMARY)],
                    [btn("💰 Цены и тарифы", "a:prices")],
+                   [btn("🔎 Сверка Boostly", "a:blreview:0")],
                    [btn("💳 LavePay", "a:lave:0")]],
         "tools": [[btn("📜 Журнал", "a:alog:0"), btn("📡 Источники ОП", "src:home")],
                    [btn("💡 Идеи пользователей", "a:ideas")],
@@ -356,9 +359,63 @@ async def monetization(cb: CallbackQuery, ctx: Ctx) -> None:
         links.append(btn("PiarFlow", "a:pf"))
     links.append(btn("Boostly", "a:bl:list"))
     rows.append(links)
-    rows += [[btn("⚙️ Настройки Boostly", "a:prices:boostly")],
+    rows += [[btn("🔎 Сверка Boostly", "a:blreview:0")],
+             [btn("⚙️ Настройки Boostly", "a:prices:boostly")],
              [btn("🔑 Ключи", "ik:home"), btn("📊 Финансы", f"a:economy:{days}")],
              [btn("⬅️ Интеграции", "a:g:integ")]]
+    await show(cb, text, ikb(*rows))
+    await cb.answer()
+
+
+
+BOOSTLY_REVIEW_REASONS = {
+    "ambiguous_attribution": "несколько ботов показали задание",
+    "missing_attribution": "нет записи выдачи",
+    "inactive_attribution": "бот отключён или удалён",
+    "missing_paid_amount": "нет положительной суммы оплаты",
+    "cancelled_after_release": "отмена после начисления",
+    "legacy_cancelled": "отмена старого начисления",
+    "existing_credit": "обнаружено ранее зачисленное задание",
+    "missing_owner": "владелец отсутствует в базе",
+}
+
+
+@router.callback_query(F.data.regexp(r"^a:blreview:[0-9]{1,9}$"))
+async def boostly_review(cb: CallbackQuery, ctx: Ctx) -> None:
+    data = boostly_reward_summary(ctx.db)
+    items, page, pages = review_page(ctx.db, int(cb.data.rsplit(":", 1)[1]), size=5)
+    polled, drained, duplicates = poll_health(ctx.db)
+
+    def age(ts: int) -> str:
+        return f"{max(0, int(time.time()) - ts) // 60} мин назад" if ts else "нет данных"
+
+    lines = [
+        f"Ожидают оплаты: {data.awaiting_payment} · {rub(data.awaiting_payment_kop)}",
+        f"Оплачено, удержано: {data.paid_held} · {rub(data.paid_held_kop)}",
+        f"Зачислено по новым правилам: {data.released} · {rub(data.released_kop)}",
+        f"Отменено: {data.cancelled} · требуют сверки: {data.review}",
+        f"Опрос событий: {age(polled)} · очередь прочитана: {age(drained)}",
+        f"Исторические дубли задач: {duplicates}",
+        f"Некорректные события на проверке: {malformed_count(ctx.db)}",
+        "", f"<b>Спорные операции · {page + 1}/{pages}</b>",
+    ]
+    for item in items:
+        reason = BOOSTLY_REVIEW_REASONS.get(item["reason"], "требуется проверка")
+        lines += [f"• {reason} · {rub(item['reward_kop'])}",
+                  f"Бот: {item['bot_id'] or '—'} · владелец: {item['owner_id'] or '—'}",
+                  f"Пользователь: {item['tg_user_id']} · задание: <code>{html.escape(item['task_id'])}</code>"]
+    if not items:
+        lines.append("Спорных операций нет.")
+    text = screen("🔎 Сверка Boostly", *lines)
+    text += "\n\n<i>Только чтение. Спорные операции не начисляются автоматически. Старые начисления не списываются.</i>"
+    nav = []
+    if page > 0:
+        nav.append(btn("◀️", f"a:blreview:{page - 1}"))
+    if page + 1 < pages:
+        nav.append(btn("▶️", f"a:blreview:{page + 1}"))
+    rows = [nav] if nav else []
+    rows += [[btn("🔄 Обновить", f"a:blreview:{page}")],
+             [btn("⬅️ Монетизация", "a:monetization:7"), btn("💰 Финансы", "a:g:fin")]]
     await show(cb, text, ikb(*rows))
     await cb.answer()
 
