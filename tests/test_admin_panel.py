@@ -1204,3 +1204,94 @@ async def test_billing_loop_calls_cleanup_even_if_charge_fails(env, monkeypatch)
     except KeyboardInterrupt:
         pass
     assert calls == [1]
+
+
+async def test_attention_filter_and_bounded_child_reads(env, monkeypatch):  # noqa: F811
+    from creator.handlers import admin
+
+    ctx, feed, session = env
+    errors = seed_bots(ctx, 515, status="error")
+    stopped = seed_bots(ctx, 1, status="stopped")[-1]
+    reads = []
+
+    def count_users(path):
+        reads.append(path)
+        return 2
+
+    monkeypatch.setattr(admin, "child_users_for_card", count_users)
+    await feed(cb_update(ADMIN, "a:attention"))
+    m = session.of(EditMessageText)[-1]
+    assert "Ботов: 516" in m.text and "ошибки: 515" in m.text
+    assert len(reads) == 10
+    await feed(cb_update(ADMIN, "a:attention:0:stopped"))
+    m = session.of(EditMessageText)[-1]
+    assert _attention_ids(m) == [f"a:bot:{stopped}"]
+    assert "фильтр: Остановлены" in m.text and len(reads) == 11
+    assert "Ботов: 1 ·" in m.text and "Ботов: 516" not in m.text
+    await feed(cb_update(ADMIN, "a:attention:51:error"))
+    m = session.of(EditMessageText)[-1]
+    assert _attention_ids(m) == [f"a:bot:{i}" for i in errors[:5][::-1]]
+    assert len(reads) == 16
+    assert "Ботов: 515 · фильтр: Ошибки" in m.text
+    assert "a:attention:50:error" in [d for _, d in inline(m)]
+
+
+async def test_new_admin_reports_are_read_only_and_linked(env):  # noqa: F811
+    ctx, feed, session = env
+    ctx.db.upsert_user(OWNER, None, "Owner")
+    ctx.db.register_payment("fake", OWNER, 12345, "topup:12345")
+    bot_id = seed_bots(ctx, 1)[-1]
+    ctx.db.boostly_apply(bot_id, OWNER, 0)
+    await feed(cb_update(ADMIN, "a:g:fin"))  # warm up the user middleware before the full-DB snapshot
+    before = snapshot(ctx)
+    await feed(cb_update(ADMIN, "a:g:fin"))
+    assert "a:economy:7" in [d for _, d in inline(session.of(EditMessageText)[-1])]
+    await feed(cb_update(ADMIN, "a:economy:7"))
+    m = session.of(EditMessageText)[-1]
+    assert "123,45 ₽" in m.text and "не чистая прибыль" in m.text
+    assert "a:monetization:7" in [d for _, d in inline(m)]
+    await feed(cb_update(ADMIN, "a:monetization:30"))
+    m = session.of(EditMessageText)[-1]
+    assert all(name in m.text for name in ("TGrass", "PiarFlow", "Boostly", "MGRAM"))
+    assert "<b>Boostly</b> · ожидают 1" in m.text
+    assert "не баланс провайдера" in m.text
+    assert "a:economy:30" in [d for _, d in inline(m)]
+    assert snapshot(ctx) == before
+
+
+async def test_new_admin_reports_deny_non_admin_and_invalid_requests(env):  # noqa: F811
+    ctx, feed, session = env
+    # Warm up the user middleware for both actors before the full-DB snapshot.
+    await feed(cb_update(OWNER, "a:economy:7"))
+    await feed(cb_update(ADMIN, "a:g:fin"))
+    edits = len(session.of(EditMessageText))
+    before = snapshot(ctx)
+    for callback in ("a:economy:7", "a:monetization:30", "a:attention:0:error", "a:prices:boostly"):
+        await feed(cb_update(OWNER, callback))
+    assert len(session.of(EditMessageText)) == edits
+    for callback in ("a:economy:9", "a:monetization:7:extra", "a:attention:1:invalid"):
+        await feed(cb_update(ADMIN, callback))
+        assert session.of(AnswerCallbackQuery)[-1].text == "Кнопка устарела"
+    assert len(session.of(EditMessageText)) == edits
+    ctx.cfg.admin_ids.discard(ADMIN)
+    await feed(cb_update(ADMIN, "a:economy:7"))
+    assert len(session.of(EditMessageText)) == edits
+    assert snapshot(ctx) == before
+
+
+async def test_boostly_price_controls_reuse_existing_price_editor(env):  # noqa: F811
+    ctx, feed, session = env
+    await feed(cb_update(ADMIN, "a:g:fin"))  # warm up the user middleware before the full-DB snapshot
+    before = snapshot(ctx)
+    await feed(cb_update(ADMIN, "a:prices:boostly"))
+    m = session.of(EditMessageText)[-1]
+    assert "a:price:BOOSTLY_REWARD" in [d for _, d in inline(m)]
+    assert "a:price:BOOSTLY_MIN_USERS" in [d for _, d in inline(m)]
+    assert snapshot(ctx) == before
+    await feed(cb_update(ADMIN, "a:price:BOOSTLY_REWARD"))
+    await feed(msg_update(ADMIN, "0,75"))
+    assert ctx.price("BOOSTLY_REWARD") == 75
+    await feed(cb_update(ADMIN, "a:price:BOOSTLY_MIN_USERS"))
+    await feed(msg_update(ADMIN, "25"))
+    assert ctx.price("BOOSTLY_MIN_USERS") == 25
+    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='price' AND target LIKE 'BOOSTLY_%'") == 2
