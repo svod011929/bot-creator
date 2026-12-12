@@ -328,6 +328,7 @@ class DB:
         self._ensure_contests()
         self._ensure_boostly()
         from creator.boostly_rewards import ensure_schema
+        from creator.crm import ensure_schema as ensure_crm_schema
         from creator.finance_center import ensure_schema as ensure_finance_schema
         from creator.finance_evidence import ensure_schema as ensure_evidence_schema
         from creator.platform_config import ensure_schema as ensure_platform_schema
@@ -338,6 +339,7 @@ class DB:
         ensure_evidence_schema(self)
         ensure_staff_schema(self)
         ensure_platform_schema(self)
+        ensure_crm_schema(self)
         self._ensure_sponsor_task_proxy()
         if self.kv_get("created_at") is None:
             self.kv_set("created_at", str(now()))

@@ -90,10 +90,10 @@ def _bounded(text: str) -> str:
     return text
 
 
-def comparison_text(ctx: Ctx) -> str:
+def comparison_text(ctx: Ctx, uid: int | None = None) -> str:
     blocks = [COMPARISON_HEADING]
     for key, description in DESCRIPTIONS.items():
-        if not ctx.template_on_sale(key):
+        if not ctx.template_on_sale(key, uid):
             continue  # price not set by the owner yet: the template is not offered
         price = _nonnegative(ctx.template_price(key))
         cost = "бесплатно" if price == 0 else html.escape(rub(price))

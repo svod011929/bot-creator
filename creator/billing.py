@@ -97,14 +97,17 @@ async def maybe_cleanup(ctx: Ctx, notify, now: int | None = None) -> None:
             except Exception:  # noqa: BLE001
                 log.exception("auto-cleanup report to %s failed", admin_id)
     except Exception:  # noqa: BLE001
+        ctx.ops.item_failed("billing")
         log.exception("auto-cleanup failed")
 
 
 async def billing_loop(ctx: Ctx, notify) -> None:
     while True:
-        try:
-            await charge_once(ctx, notify)
-        except Exception:  # noqa: BLE001
-            log.exception("billing failed")
-        await maybe_cleanup(ctx, notify)
+        with ctx.ops.cycle("billing"):
+            try:
+                await charge_once(ctx, notify)
+            except Exception:  # noqa: BLE001
+                ctx.ops.item_failed("billing")
+                log.exception("billing failed")
+            await maybe_cleanup(ctx, notify)
         await asyncio.sleep(CHECK_EVERY)

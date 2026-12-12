@@ -25,5 +25,7 @@ def ensure_services(ctx) -> None:
 async def wait_and_sync(ctx, name: str) -> None:
     # Same existing sync loop; no sync/provider call is made by the settings handler.
     while getattr(ctx, name) is None:
+        with ctx.ops.cycle(name) as tick:
+            tick.idle = True
         await asyncio.sleep(30)
     await getattr(ctx, name).sync_loop()

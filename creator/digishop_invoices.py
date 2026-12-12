@@ -89,14 +89,17 @@ class DigishopInvoiceService:
                 try:
                     await self.process_bot(bot_id)
                 except Exception:  # noqa: BLE001
+                    self.ctx.ops.item_failed("digishop")
                     log.exception("digishop poll failed bot=%s", bot_id)
 
     async def poll_loop(self, every: int = POLL_EVERY) -> None:
         while True:
-            try:
-                await self.poll_once()
-            except Exception:  # noqa: BLE001
-                log.exception("digishop poll loop failed")
+            with self.ctx.ops.cycle("digishop"):
+                try:
+                    await self.poll_once()
+                except Exception:  # noqa: BLE001
+                    self.ctx.ops.item_failed("digishop")
+                    log.exception("digishop poll loop failed")
             await asyncio.sleep(every)
 
     async def process_bot(self, bot_id: int) -> None:

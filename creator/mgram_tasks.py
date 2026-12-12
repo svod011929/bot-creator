@@ -156,6 +156,7 @@ class MgramTasksClient:
         self.api_key = (api_key or "").strip()
         self.timeout = aiohttp.ClientTimeout(total=timeout)
         self._session: aiohttp.ClientSession | None = None
+        self.monitor = None
 
     @property
     def enabled(self) -> bool:
@@ -177,6 +178,13 @@ class MgramTasksClient:
             await self._session.close()
 
     async def _post(self, path: str, body: dict) -> tuple[dict | None, str]:
+        data, reason = await self._post_raw(path, body)
+        if self.monitor is not None and reason != "not_configured":
+            good = reason == "ok" and data is not None and data.get("ok") is not False
+            self.monitor.provider_result("mgram", "ok" if good else "error")
+        return data, reason
+
+    async def _post_raw(self, path: str, body: dict) -> tuple[dict | None, str]:
         if not self.enabled:
             return None, "not_configured"
         sess = await self._sess()
@@ -212,10 +220,11 @@ STATE = web.AppKey('mgram_state', object)
 
 
 class ProxyState:
-    def __init__(self, cfg, db):
+    def __init__(self, cfg, db, monitor=None):
         self.cfg = cfg
         self.db = db
         self.client: MgramTasksClient | None = None
+        self.monitor = monitor
 
 
 def _client(state: ProxyState) -> MgramTasksClient:
@@ -223,6 +232,8 @@ def _client(state: ProxyState) -> MgramTasksClient:
     if state.client is not None and state.client.api_key == key:
         return state.client
     client = MgramTasksClient(key)
+    if state.monitor is not None:
+        client.monitor = state.monitor
     state.client = client
     return client
 
@@ -290,20 +301,20 @@ async def handle_check(request: web.Request) -> web.Response:
     return web.json_response(payload)
 
 
-def build_app(cfg, db) -> web.Application:
+def build_app(cfg, db, monitor=None) -> web.Application:
     app = web.Application()
-    app[STATE] = ProxyState(cfg, db)
+    app[STATE] = ProxyState(cfg, db, monitor)
     app.router.add_post("/tasks", handle_tasks)
     app.router.add_post("/check", handle_check)
     return app
 
 
-async def start_proxy(cfg, db) -> web.AppRunner:
+async def start_proxy(cfg, db, monitor=None) -> web.AppRunner:
     path = sock_path(cfg)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         path.unlink()
-    runner = web.AppRunner(build_app(cfg, db), access_log=None)
+    runner = web.AppRunner(build_app(cfg, db, monitor), access_log=None)
     await runner.setup()
     await web.UnixSite(runner, str(path)).start()
     os.chmod(path, 0o600)

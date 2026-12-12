@@ -321,15 +321,18 @@ class PiarFlowService:
             try:
                 n += self.sync_bot(t["bot_id"])
             except Exception:  # noqa: BLE001
+                self.ctx.ops.item_failed("piarflow")
                 log.exception("piarflow sync failed for bot %s", t["bot_id"])
         return n
 
     async def sync_loop(self) -> None:
         while True:
-            try:
-                n = self.sync_all()
-                if n:
-                    log.info("PiarFlow: начислено заданий: %s", n)
-            except Exception:  # noqa: BLE001
-                log.exception("piarflow sync loop")
+            with self.ctx.ops.cycle("piarflow"):
+                try:
+                    n = self.sync_all()
+                    if n:
+                        log.info("PiarFlow: начислено заданий: %s", n)
+                except Exception:  # noqa: BLE001
+                    self.ctx.ops.item_failed("piarflow")
+                    log.exception("piarflow sync loop")
             await asyncio.sleep(SYNC_EVERY)
