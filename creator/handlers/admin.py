@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import html
 import logging
 import re
@@ -734,7 +735,7 @@ async def bots(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.answer()
 
 
-def _problems_view(ctx: Ctx, page: int = 0, notice: str = ""):
+def _problems_view(ctx: Ctx, page: int = 0, notice: str = "", selected: set[int] | None = None):
     """Текст и клавиатура раздела «Проблемные» (без ответа на callback)."""
     where = "WHERE deleted=0 AND status='error'"
     total = ctx.db.scalar(f"SELECT COUNT(*) FROM bots {where}") or 0
@@ -748,12 +749,17 @@ def _problems_view(ctx: Ctx, page: int = 0, notice: str = ""):
         "⚠️ <b>Проблемные боты</b> (статус error)",
         f"Страница {page + 1}/{pages}, всего {total}",
     ]
+    selected = selected or set()
     kb_rows = []
     for b in rows:
         users_s = _users_label(ctx, b["id"])
         err = (b["last_error"] or "—")[:50]
-        label = f"ID {b['id']} @{b['username'] or '—'} · {users_s} 👤"
-        kb_rows.append([btn(label, f"a:bot:{b['id']}")])
+        mark = "✅" if b["id"] in selected else "▫️"
+        label = f"{mark} ID {b['id']} @{b['username'] or '—'} · {users_s} 👤"
+        kb_rows.append([
+            btn(label, f"a:bot:{b['id']}"),
+            btn("Выбрать" if b["id"] not in selected else "Снять", f"a:problems:select:{b['id']}:{page}"),
+        ])
         lines.append(f"ID {b['id']} · {html.escape(err)}")
     if not rows:
         lines.append("Проблемных ботов нет.")
@@ -773,8 +779,17 @@ def _problems_view(ctx: Ctx, page: int = 0, notice: str = ""):
             btn("🗑 Удалить все error", "a:mass:del_error_ask", ButtonStyle.DANGER),
             btn("📤 Экспорт списка", "a:problems:export"),
         ])
+    if selected:
+        kb_rows.append([
+            btn(f"🔄 Перезапустить выбранные ({len(selected)})", "a:problems:mass:restart", ButtonStyle.PRIMARY),
+            btn(f"⏹ Остановить выбранные ({len(selected)})", "a:problems:mass:stop", ButtonStyle.DANGER),
+        ])
+        kb_rows.append([
+            btn(f"🗑 Удалить выбранные ({len(selected)})", "a:problems:mass:delete", ButtonStyle.DANGER),
+            btn("Снять выбор", f"a:problems:clear:{page}"),
+        ])
     kb_rows.append([btn("⬅️ Назад", "a:g:people")])
-    main = [f"Всего в ошибке: {total}"]
+    main = [f"Всего в ошибке: {total} · выбрано: {len(selected)}"]
     if notice:
         main.insert(0, notice)
     text = screen(
@@ -833,15 +848,104 @@ async def problems_export(cb: CallbackQuery, ctx: Ctx) -> None:
         await cb.message.answer(msg)
 
 
+def _selection_hash(ids) -> str:
+    """Короткий хэш состава выбора: подтверждение удаления привязано к точному набору ID."""
+    return hashlib.sha256(",".join(str(i) for i in sorted(ids)).encode()).hexdigest()[:8]
+
+
+def _prune_selection(ctx: Ctx, admin_id: int) -> set[int]:
+    """Убирает из выбора админа ботов, которые уже не в error. Пустой выбор не хранится."""
+    sel = ctx.admin_bot_selections.get(admin_id)
+    if not sel:
+        ctx.admin_bot_selections.pop(admin_id, None)
+        return set()
+    sel &= set(_error_bot_ids(ctx))
+    if not sel:
+        ctx.admin_bot_selections.pop(admin_id, None)
+    return sel
+
+
+def _admin_problems_view(ctx: Ctx, admin_id: int, page: int = 0, notice: str = ""):
+    """«Проблемные» с актуальным выбором этого админа (устаревшие боты вычищены)."""
+    return _problems_view(ctx, page, notice, _prune_selection(ctx, admin_id))
+
+
+def _page_arg(raw: list[str], idx: int) -> int:
+    return int(raw[idx]) if len(raw) > idx and re.fullmatch(r"[0-9]{1,6}", raw[idx]) else 0
+
+
 @router.callback_query(F.data == "a:problems")
 @router.callback_query(F.data.startswith("a:problems:"))
 async def problems(cb: CallbackQuery, ctx: Ctx) -> None:
-    """Раздел проблемных ботов: только error + массовые действия."""
+    """Раздел проблемных ботов: только error, выбор отдельных ботов + массовые действия."""
     raw = (cb.data or "").split(":")
-    page = 0
-    if len(raw) >= 3 and re.fullmatch(r"[0-9]{1,6}", raw[2]):
-        page = int(raw[2])
-    text, kb = _problems_view(ctx, page)
+    admin_id = cb.from_user.id
+    sub = raw[2] if len(raw) > 2 else ""
+    if sub == "select" and len(raw) >= 4 and raw[3].isdigit():
+        page = _page_arg(raw, 4)
+        _prune_selection(ctx, admin_id)
+        selected = ctx.admin_bot_selections.setdefault(admin_id, set())
+        bot_id = int(raw[3])
+        if bot_id in selected:
+            selected.discard(bot_id)
+        elif ctx.db.scalar("SELECT 1 FROM bots WHERE id=? AND deleted=0 AND status='error'", bot_id):
+            selected.add(bot_id)
+        text, kb = _admin_problems_view(ctx, admin_id, page)
+        await show(cb, text, kb)
+        await cb.answer()
+        return
+    if sub == "clear":
+        ctx.admin_bot_selections.pop(admin_id, None)
+        text, kb = _admin_problems_view(ctx, admin_id, _page_arg(raw, 3))
+        await show(cb, text, kb)
+        await cb.answer()
+        return
+    if sub == "mass":
+        action = raw[3] if len(raw) > 3 else ""
+        if action not in {"restart", "stop", "delete", "delete_confirm"}:
+            await cb.answer("Неизвестное действие", show_alert=True)
+            return
+        ids = sorted(_prune_selection(ctx, admin_id))
+        if not ids:
+            await cb.answer()
+            text, kb = _admin_problems_view(ctx, admin_id, 0, "Выбранных ботов больше нет.")
+            await show(cb, text, kb)
+            return
+        if action == "delete":
+            await cb.answer()
+            shown = ", ".join(str(i) for i in ids[:30]) + (f" и ещё {len(ids) - 30}" if len(ids) > 30 else "")
+            lines = [f"Удалить выбранные боты: {len(ids)}?", f"ID: {shown}",
+                     "Это необратимо: боты исчезнут из списков, файлы уйдут в корзину на сервере."]
+            paid_n, paid_sum = _hosting_left(ctx, ids)
+            if paid_n:
+                lines.append(f"У {paid_n} из них есть остаток хостинга ({rub(paid_sum)}), он не возвращается.")
+            kb = ikb([btn(f"✅ Да, удалить {len(ids)}", f"a:problems:mass:delete_confirm:{_selection_hash(ids)}",
+                          ButtonStyle.DANGER)],
+                     [btn("⬅️ Отмена", "a:problems")])
+            await show(cb, screen("Удаление выбранных ботов", *lines), kb)
+            return
+        if action == "delete_confirm":
+            confirmed = raw[4] if len(raw) > 4 else ""
+            if confirmed != _selection_hash(ids):
+                await cb.answer("Выбор изменился, откройте подтверждение заново", show_alert=True)
+                return
+            await cb.answer("Удаляю…")
+            ok, failed = await _apply_to_bots("selected_delete_error", ids, ctx.delete_bot)
+            ctx.admin_bot_selections.pop(admin_id, None)
+            _audit(ctx, admin_id, "selected_delete_error", ok, failed)
+            notice = f"Удалено: {ok}" + (f", {_failed_label(failed)}" if failed else "")
+        else:
+            await cb.answer("Выполняю…")
+            fn = ctx.sup.restart if action == "restart" else ctx.sup.stop
+            ok, failed = await _apply_to_bots(f"selected_{action}_error", ids, fn)
+            ctx.admin_bot_selections.pop(admin_id, None)
+            _audit(ctx, admin_id, f"selected_{action}_error", ok, failed)
+            verb = "Перезапущено" if action == "restart" else "Остановлено"
+            notice = f"{verb}: {ok}" + (f", {_failed_label(failed)}" if failed else "")
+        text, kb = _admin_problems_view(ctx, admin_id, 0, notice)
+        await show(cb, text, kb)
+        return
+    text, kb = _admin_problems_view(ctx, admin_id, _page_arg(raw, 2))
     await show(cb, text, kb)
     await cb.answer()
 
@@ -911,7 +1015,7 @@ async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
             verb = "Остановлено"
         _audit(ctx, admin_id, f"mass_{action}", ok, failed)
         notice = f"{verb}: {ok}" + (f", {_failed_label(failed)}" if failed else "")
-        text, kb = _problems_view(ctx, 0, notice)
+        text, kb = _admin_problems_view(ctx, admin_id, 0, notice)
         await show(cb, text, kb)
     elif action in ("del_error_ask", "del_error_yes"):
         ids = _error_bot_ids(ctx)
@@ -922,7 +1026,7 @@ async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
         if action == "del_error_ask" or confirmed != total:
             await cb.answer()
             if not total:
-                text, kb = _problems_view(ctx, 0, "Ботов в статусе error нет.")
+                text, kb = _admin_problems_view(ctx, admin_id, 0, "Ботов в статусе error нет.")
                 await show(cb, text, kb)
                 return
             lines = [f"⚠️ Удалить все боты в статусе error: {total}?",
