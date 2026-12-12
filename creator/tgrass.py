@@ -225,8 +225,8 @@ class TGrassService:
             if mode == "relay":
                 try:
                     key = await self.ensure_hub_key()
-                except TGrassError as e:
-                    self.db.tgrass_set(bot_id, error=e.message[:300])
+                except TGrassError:
+                    self.db.tgrass_set(bot_id, error="Источник TGrass временно недоступен")
                     raise
             self.db.tgrass_set(bot_id, status="approved", mode=mode, api_key=key, error=None,
                                decided_at=now(), decided_by=admin_id)

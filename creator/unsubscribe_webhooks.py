@@ -117,8 +117,9 @@ class UnsubscribeService:
         return f"{self.public_base()}/webhooks/{provider}/{token}/{self.ensure_secret(bot_id, provider)}"
 
     def shared_piarflow_url(self) -> str:
-        """Один адрес PiarFlow на весь аккаунт, без секрета. Маршрут — по bot_id в теле."""
-        return f"{self.public_base()}/webhooks/piarflow"
+        """Один адрес PiarFlow на весь аккаунт с отдельным секретом."""
+        secret = self.ensure_secret(SHARED_PF_BOT_ID, "piarflow")
+        return f"{self.public_base()}/webhooks/piarflow/{SHARED_PF_PATH}/{secret}"
 
     def hub_url(self, provider: str) -> str:
         return self.url(HUB_BOT_ID, provider)
@@ -132,8 +133,10 @@ class UnsubscribeService:
 
     def app(self) -> web.Application:
         app = web.Application(client_max_size=256 * 1024)
-        app.router.add_post("/webhooks/piarflow", self.handle_shared_piarflow)
-        app.router.add_post("/webhooks/piarflow/", self.handle_shared_piarflow)
+        # Deprecated: old shared PiarFlow address without a secret. Kept until the URL is replaced
+        # in the PiarFlow cabinet with shared_piarflow_url(), so unsubscribe penalties are not lost.
+        app.router.add_post("/webhooks/piarflow", self.handle_legacy_piarflow)
+        app.router.add_post("/webhooks/piarflow/", self.handle_legacy_piarflow)
         app.router.add_post("/webhooks/{provider}/{bot_id}/{secret}", self.handle)
         return app
 
@@ -184,8 +187,9 @@ class UnsubscribeService:
             return web.json_response({"ok": False}, status=500)
         return web.json_response({"ok": True})
 
-    async def handle_shared_piarflow(self, request: web.Request) -> web.Response:
-        """Общий вебхук PiarFlow без секрета: один адрес на все боты аккаунта."""
+    async def handle_legacy_piarflow(self, request: web.Request) -> web.Response:
+        """Deprecated shared PiarFlow webhook without a secret (temporary fallback)."""
+        log.warning("deprecated PiarFlow webhook /webhooks/piarflow used; replace it with the secret URL")
         try:
             payload = await request.json()
         except Exception:  # noqa: BLE001
@@ -197,7 +201,7 @@ class UnsubscribeService:
         try:
             await self.apply_shared_piarflow(payload)
         except Exception:  # noqa: BLE001
-            log.exception("shared piarflow apply failed")
+            log.exception("legacy shared piarflow apply failed")
             return web.json_response({"ok": False}, status=500)
         return web.json_response({"ok": True})
 
@@ -504,7 +508,7 @@ def owner_url_notice_text(bot_id: int, username: str, urls: dict[str, str]) -> s
         parts.append(f"{TG_PASTE}\n<code>{html.escape(urls['tgrass'])}</code>\n")
     if "piarflow" in urls:
         parts.append(f"{PF_PASTE}\n<code>{html.escape(urls['piarflow'])}</code>\n"
-        "<i>Один адрес на весь аккаунт, без секрета.</i>\n")
+        "<i>Один адрес на весь аккаунт.</i>\n")
     parts.append("Штраф за отписку равен начисленной награде и действует после того, "
                  "как адрес установлен.\n")
     parts.append("Никому не пересылайте эти ссылки: кто их знает, сможет слать ложные отписки.\n")

@@ -252,7 +252,7 @@ async def test_apply_approve_credit_disable(tenv):
     assert client.new_bots == [("sample_owner", ADMIN, "my_clicker_bot")]
     assert ctx.db.tgrass(bot_id)["status"] == "approved" and ctx.db.tgrass(bot_id)["mode"] == "factory"
     cfg = json.loads((ctx.sup.bot_dir(bot_id) / "config.json").read_text())
-    assert cfg["tgrass_key"] == KEY
+    assert "tgrass_key" not in cfg and cfg["sponsor_proxy_token"]
     assert any(m.chat_id == OWNER and "подключён к TGrass" in m.text for m in session.of(SendMessage))
 
     bal0 = ctx.db.user(OWNER)["balance"]
@@ -278,7 +278,7 @@ async def test_apply_approve_credit_disable(tenv):
     await feed(cb_update(ADMIN, f"tg:off:{bot_id}"))
     assert ctx.db.tgrass(bot_id)["status"] == "disabled"
     cfg = json.loads((ctx.sup.bot_dir(bot_id) / "config.json").read_text())
-    assert cfg["tgrass_key"] == ""
+    assert "tgrass_key" not in cfg
 
     await feed(cb_update(ADMIN, f"tg:ok:{bot_id}"))  # повторное включение без нового /new_bot
     assert ctx.db.tgrass(bot_id)["status"] == "approved" and len(client.new_bots) == 1
@@ -311,7 +311,7 @@ async def test_factory_conflict_falls_back_to_relay(tenv):
     assert t["error"] and t["error"].startswith("factory→relay")
     assert len(client.new_bots) == n  # hub из env, factory упал до append
     cfg = json.loads((ctx.sup.bot_dir(bot_id) / "config.json").read_text())
-    assert cfg["tgrass_key"] == HUB_KEY
+    assert "tgrass_key" not in cfg and cfg["sponsor_proxy_token"]
 
     # re-enable relay без нового factory
     await feed(cb_update(ADMIN, f"tg:off:{bot_id}"))

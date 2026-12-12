@@ -276,6 +276,12 @@ CREATE TABLE IF NOT EXISTS boostly_task_proxy (
     created_at INTEGER NOT NULL,
     FOREIGN KEY (bot_id) REFERENCES bots(id)
 );
+CREATE TABLE IF NOT EXISTS sponsor_task_proxy (
+    bot_id INTEGER PRIMARY KEY,
+    token TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (bot_id) REFERENCES bots(id)
+);
 """
 
 
@@ -321,6 +327,7 @@ class DB:
         self._ensure_mgram_task_proxy()
         self._ensure_contests()
         self._ensure_boostly()
+        self._ensure_sponsor_task_proxy()
         if self.kv_get("created_at") is None:
             self.kv_set("created_at", str(now()))
         if self.kv_get("currency") != "rub":
@@ -1138,6 +1145,39 @@ class DB:
                     FOREIGN KEY (bot_id) REFERENCES bots(id)
                 )"""
             )
+
+    def _ensure_sponsor_task_proxy(self) -> None:
+        with self._lock:
+            self.conn.execute(
+                """CREATE TABLE IF NOT EXISTS sponsor_task_proxy (
+                    bot_id INTEGER PRIMARY KEY,
+                    token TEXT NOT NULL UNIQUE,
+                    created_at INTEGER NOT NULL,
+                    FOREIGN KEY (bot_id) REFERENCES bots(id)
+                )"""
+            )
+
+    def sponsor_proxy_token(self, bot_id: int) -> str:
+        row = self.one("SELECT token FROM sponsor_task_proxy WHERE bot_id=?", bot_id)
+        if row and row["token"]:
+            return row["token"]
+        token = secrets.token_urlsafe(32)
+        with self._lock:
+            try:
+                self.conn.execute(
+                    "INSERT INTO sponsor_task_proxy(bot_id, token, created_at) VALUES(?,?,?)",
+                    (bot_id, token, now()),
+                )
+            except sqlite3.IntegrityError:
+                row = self.conn.execute("SELECT token FROM sponsor_task_proxy WHERE bot_id=?", (bot_id,)).fetchone()
+                if row and row["token"]:
+                    return row["token"]
+                raise
+        return token
+
+    def sponsor_proxy_bot(self, token: str) -> int | None:
+        row = self.one("SELECT bot_id FROM sponsor_task_proxy WHERE token=?", token)
+        return int(row["bot_id"]) if row else None
 
     def mgram_proxy_token(self, bot_id: int) -> str:
         """Return the existing local proxy token, or create one. Never stores the hub key."""

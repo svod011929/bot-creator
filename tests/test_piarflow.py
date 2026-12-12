@@ -255,7 +255,7 @@ async def test_apply_approve_credit_disable(penv):
     assert t["status"] == "approved" and t["api_key"] == KEY and t["pf_bot_id"] and t["mode"] == "factory"
     assert len(api.add_calls) == n_add + 1
     cfg = json.loads((ctx.sup.bot_dir(bot_id) / "config.json").read_text())
-    assert cfg["piarflow_key"] == KEY
+    assert "piarflow_key" not in cfg and cfg["sponsor_proxy_token"]
 
     bal0 = ctx.db.user(OWNER)["balance"]
     add_done(ctx, bot_id, [(1, L1, 1), (1, L2, 1), (2, L1, 1), (3, L1, 0)])
@@ -271,7 +271,7 @@ async def test_apply_approve_credit_disable(penv):
 
     await feed(cb_update(ADMIN, f"pf:off:{bot_id}"))
     assert ctx.db.pf(bot_id)["status"] == "disabled" and api.bots[t["pf_bot_id"]]["is_active"] is False
-    assert json.loads((ctx.sup.bot_dir(bot_id) / "config.json").read_text())["piarflow_key"] == ""
+    assert "piarflow_key" not in json.loads((ctx.sup.bot_dir(bot_id) / "config.json").read_text())
     n_add2 = len(api.add_calls)
     await feed(cb_update(ADMIN, f"pf:ok:{bot_id}"))  # re-enable без повторной регистрации
     assert ctx.db.pf(bot_id)["status"] == "approved" and api.bots[t["pf_bot_id"]]["is_active"] is True
@@ -306,7 +306,7 @@ async def test_factory_409_falls_back_to_relay(penv):
     assert t["error"] and t["error"].startswith("factory→relay")
     assert len(api.add_calls) == n_add + 1
     cfg = json.loads((ctx.sup.bot_dir(bot_id) / "config.json").read_text())
-    assert cfg["piarflow_key"] == HUB_KEY
+    assert "piarflow_key" not in cfg and cfg["sponsor_proxy_token"]
 
 
 async def test_factory_other_error_falls_back_to_relay(penv):

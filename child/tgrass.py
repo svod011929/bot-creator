@@ -17,6 +17,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, User
 
 from child import sponsor_log as slog
 from child.db import ChildDB
+from child.sponsor_proxy import SponsorProxy
 
 log = logging.getLogger("child.tgrass")
 
@@ -54,8 +55,10 @@ CREATE TABLE IF NOT EXISTS sponsor_gate_reset (
 
 
 class TGrassGate:
-    def __init__(self, api_key: str, db: ChildDB, base_url: str = "https://tgrass.space", timeout: float = 10):
+    def __init__(self, api_key: str, db: ChildDB, base_url: str = "https://tgrass.space", timeout: float = 10,
+                 proxy_cfg: dict | None = None):
         self.api_key = api_key
+        self.proxy = SponsorProxy.from_cfg(proxy_cfg)
         self.db = db
         self.base_url = (base_url or "https://tgrass.space").rstrip("/")
         self.timeout = aiohttp.ClientTimeout(total=timeout)
@@ -78,6 +81,14 @@ class TGrassGate:
 
     async def _post(self, path: str, body: dict) -> tuple[dict | None, int, int]:
         """(data|None, http_status, duration_ms). Успешный done-лог — на стороне вызывающего."""
+        if self.proxy is not None:
+            slog.log_start(log, _NET, path)
+            t0 = time.monotonic()
+            status, data, err = await self.proxy.post("tgrass", path, body)
+            ms = int((time.monotonic() - t0) * 1000)
+            if err:
+                slog.log_done(log, _NET, path, http_status=status, duration_ms=ms, error=err)
+            return data, status, ms
         if self._session is None or self._session.closed:
             self._session = aiohttp.ClientSession(timeout=self.timeout)
         slog.log_start(log, _NET, path)
@@ -101,6 +112,8 @@ class TGrassGate:
             return None, 0, ms
 
     async def close(self) -> None:
+        if self.proxy is not None:
+            await self.proxy.close()
         if self._session and not self._session.closed:
             await self._session.close()
 

@@ -141,14 +141,21 @@ class ChildApp:
         self._settings: dict[str, Any] = {}
         self._mtime: float = -1
         self.subscription = SubscriptionGate(self.dir, self.owner_id)
-        key = str(self.cfg.get("tgrass_key") or "")
+        proxy = self.cfg if self.cfg.get("sponsor_proxy") and self.cfg.get("sponsor_proxy_token") else None
+        providers = self.cfg.get("sponsor_providers")
+        enabled = set(providers) if isinstance(providers, list) else {"tgrass", "piarflow"}
+        key = "" if proxy else str(self.cfg.get("tgrass_key") or "")
+        use_tg = bool(key) or (proxy is not None and "tgrass" in enabled)
         self.tgrass: TGrassGate | None = (
-            TGrassGate(key, self.db, str(self.cfg.get("tgrass_base_url") or "https://tgrass.space")) if key else None
+            TGrassGate(key, self.db, str(self.cfg.get("tgrass_base_url") or "https://tgrass.space"), proxy_cfg=proxy)
+            if use_tg else None
         )
-        pf_key = str(self.cfg.get("piarflow_key") or "")
+        pf_key = "" if proxy else str(self.cfg.get("piarflow_key") or "")
+        use_pf = bool(pf_key) or (proxy is not None and "piarflow" in enabled)
         self.piarflow: PiarFlowGate | None = (
-            PiarFlowGate(pf_key, self.db, str(self.cfg.get("piarflow_base_url") or "https://piarflow.com/v1"))
-            if pf_key else None
+            PiarFlowGate(pf_key, self.db, str(self.cfg.get("piarflow_base_url") or "https://piarflow.com/v1"),
+                         proxy_cfg=proxy)
+            if use_pf else None
         )
         bl_sock = str(self.cfg.get("boostly_proxy") or "").strip()
         bl_token = str(self.cfg.get("boostly_proxy_token") or "").strip()
@@ -323,15 +330,19 @@ class AdminStates(StatesGroup):
 
 
 async def safe_send(bot: Bot, chat_id: int, text: str, **kw: Any) -> bool:
-    try:
-        await bot.send_message(chat_id, text, **kw)
-        return True
-    except TelegramRetryAfter as e:
-        await asyncio.sleep(e.retry_after)
-        return await safe_send(bot, chat_id, text, **kw)
-    except Exception as e:  # noqa: BLE001
-        log.info("send to %s failed: %s", chat_id, e)
-        return False
+    for attempt in range(3):
+        try:
+            await bot.send_message(chat_id, text, **kw)
+            return True
+        except TelegramRetryAfter as e:
+            if attempt == 2:
+                break
+            await asyncio.sleep(e.retry_after)
+        except Exception as e:  # noqa: BLE001
+            log.info("send to %s failed: %s", chat_id, e)
+            return False
+    log.info("send to %s failed after retries", chat_id)
+    return False
 
 
 async def send_profile(message: Message, app: ChildApp, uid: int) -> None:
@@ -847,6 +858,10 @@ def build_admin_router(app: ChildApp) -> Router:
                 [InlineKeyboardButton(text="❌ Отмена", callback_data="adm:main")],
             ]),
         )
+
+    @r.message(AdminStates.broadcast, F.photo | F.video | F.document | F.animation | F.audio | F.voice)
+    async def bc_media_preview(message: Message, state: FSMContext) -> None:
+        await bc_preview(message, state)
 
     @r.callback_query(F.data == "adm:bcgo")
     async def bc_send(cb: CallbackQuery, state: FSMContext) -> None:

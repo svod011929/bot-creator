@@ -80,15 +80,12 @@ class Supervisor:
         d = self.bot_dir(bot_id)
         d.mkdir(parents=True, exist_ok=True)
         os.chmod(d, 0o700)
-        tgrass_key = self.db.tgrass_key_for(bot_id)
-        piarflow_key = self.db.pf_key_for(bot_id)
         from creator.mgram_tasks import sock_path
         from creator.owner_payouts import child_flags
+        from creator.sponsor_tasks import sock_path as sponsor_sock
         payload = {
             "bot_id": b["id"],
-            "tgrass_key": tgrass_key,
             "tgrass_base_url": self.cfg.tgrass_base_url,
-            "piarflow_key": piarflow_key,
             "piarflow_base_url": self.cfg.piarflow_base_url,
             "token": b["token"],
             "template": b["template"],
@@ -97,6 +94,14 @@ class Supervisor:
             "vip": bool(b["vip"]),
             "creator_username": self.creator_username,
         }
+        # Provider keys stay in the constructor; the child gets only the proxy socket, a per-bot token
+        # and the list of providers that are actually enabled for this bot.
+        providers = [name for name, key in (("tgrass", self.db.tgrass_key_for(bot_id)),
+                                            ("piarflow", self.db.pf_key_for(bot_id))) if key]
+        if providers:
+            payload["sponsor_proxy"] = str(sponsor_sock(self.cfg))
+            payload["sponsor_proxy_token"] = self.db.sponsor_proxy_token(bot_id)
+            payload["sponsor_providers"] = providers
         if b["template"] == "microtasks":
             # Local proxy only: path + per-bot token. The hub/partner keys stay in the constructor.
             payload["mgram_proxy"] = str(sock_path(self.cfg))

@@ -82,6 +82,7 @@ async def run() -> None:
     unsub_runner = None
     mgram_proxy_runner = None
     boostly_proxy_runner = None
+    sponsor_proxy_runner = None
     from creator.integration_keys import value
     lave_key = value(cfg, "lavepay")
     if lave_key:
@@ -121,6 +122,8 @@ async def run() -> None:
     from creator.boostly_tasks import stop_proxy as stop_boostly_proxy
     from creator.mgram_hub import ensure_hub_key
     from creator.mgram_tasks import start_proxy, stop_proxy
+    from creator.sponsor_tasks import start_proxy as start_sponsor_proxy
+    from creator.sponsor_tasks import stop_proxy as stop_sponsor_proxy
     hub_status = await ensure_hub_key(
         cfg,
         bot_token=cfg.bot_token,
@@ -128,6 +131,7 @@ async def run() -> None:
     )
     log.info("MGRAM hub ensure: %s", hub_status)
     mgram_proxy_runner = await start_proxy(cfg, db)
+    sponsor_proxy_runner = await start_sponsor_proxy(cfg, db)
     ctx.boostly = BoostlyService(ctx)
     boostly_proxy_runner = await start_boostly_proxy(cfg, db)
     tasks.append(asyncio.create_task(boostly_events_loop(cfg, db)))
@@ -152,6 +156,7 @@ async def run() -> None:
         if unsub_runner:
             await unsub_runner.cleanup()
         await stop_proxy(mgram_proxy_runner, cfg)
+        await stop_sponsor_proxy(sponsor_proxy_runner, cfg)
         await stop_boostly_proxy(boostly_proxy_runner, cfg)
         shop_invoices.close()
         payouts = getattr(ctx, "payouts", None) or getattr(getattr(ctx, "lave", None), "payouts", None)

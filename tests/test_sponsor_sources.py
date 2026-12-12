@@ -132,7 +132,8 @@ async def test_manual_hub_approval_missing_factory_and_rotation(env, provider): 
     store.remove(store.revision())
     ctx.sup.write_files(bid)  # saved relay snapshot survives deletion/restart
     config = json.loads((ctx.sup.bot_dir(bid)/'config.json').read_text())
-    assert config['tgrass_key' if provider == 'tgrass' else 'piarflow_key'] == 'example-new-source'
+    assert ('tgrass_key' if provider == 'tgrass' else 'piarflow_key') not in config
+    assert config['sponsor_proxy_token']
     assert ctx.db.user(OWNER)['balance'] == balance
     await svc.client.close()
 

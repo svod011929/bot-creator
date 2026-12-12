@@ -11,6 +11,7 @@ from aiogram.types import CallbackQuery, Message
 
 from child.db import fmt
 from child.payouts import loads_destination, public_details
+from creator.child_payouts import payout_error_text
 from creator.keyboards import btn, cancel_kb, ikb
 from creator.lavepay import LavePayError
 from creator.lavepay_signup import lavepay_signup_link
@@ -216,15 +217,15 @@ async def show_withdrawal(target, ctx: Ctx, b, wid: int, *, as_message: bool = F
     if job:
         lines.append(f"Задача выплаты: {html.escape(job['status'])}")
         if job["error"] and job["status"] != "completed":
-            lines.append(f"Последняя ошибка: {html.escape(str(job['error'])[:300])}")
+            lines.append(f"Последняя ошибка: {payout_error_text(job['error'])}")
     kb_rows = []
     if w["status"] == "pending" and job and job["status"] in ("awaiting_approval", "queued"):
         try:
             quote = await payouts.quote_withdrawal(b["id"], wid)
         except ValueError:
             lines.append("\nНельзя получить курс: задайте единицу баланса и подключите магазин.")
-        except LavePayError as exc:
-            lines.append(f"\nНе удалось получить курс: {html.escape(exc.message)}")
+        except LavePayError:
+            lines.append("\nНе удалось получить курс LavePay.")
         else:
             if quote.get("rate"):
                 lines.append(f"Курс LavePay: {html.escape(str(quote['rate']))} ₽ за 1 USDT")
@@ -389,7 +390,7 @@ async def _send(cb: CallbackQuery, ctx: Ctx, b, wid: int) -> None:
     try:
         quote = await payouts.quote_withdrawal(b["id"], wid)
     except (ValueError, LavePayError) as exc:
-        message = exc.message if isinstance(exc, LavePayError) else "Нельзя получить курс"
+        message = "Не удалось получить курс LavePay" if isinstance(exc, LavePayError) else "Нельзя получить курс"
         await cb.answer(message[:180], show_alert=True)
         await show_withdrawal(cb, ctx, b, wid)
         return
@@ -400,7 +401,7 @@ async def _send(cb: CallbackQuery, ctx: Ctx, b, wid: int) -> None:
     try:
         status = await payouts.confirm_and_queue(b["id"], wid, quote)
     except (ValueError, LavePayError) as exc:
-        message = exc.message if isinstance(exc, LavePayError) else "Не удалось отправить"
+        message = "Не удалось отправить выплату" if isinstance(exc, LavePayError) else "Не удалось отправить"
         await cb.answer(message[:180], show_alert=True)
         await show_withdrawal(cb, ctx, b, wid)
         return

@@ -388,8 +388,8 @@ async def test_shared_piarflow_url_is_the_same_and_routes(svc, db):
         "INSERT INTO pf_bots(bot_id,applicant_id,status,mode,api_key,pf_bot_id,users_at_apply,applied_at) "
         "VALUES(?,?, 'approved','factory','k',222,0,0)", (b, OWNER))
     assert svc.url(a, "piarflow") == svc.url(b, "piarflow")
-    assert svc.url(a, "piarflow") == "https://bnbb.tech/webhooks/piarflow"
-    assert svc.shared_piarflow_url().endswith("/webhooks/piarflow")
+    assert "/webhooks/piarflow/all/" in svc.url(a, "piarflow")
+    assert svc.shared_piarflow_url() == svc.url(a, "piarflow")
     credit_pf(db, a, link=LINK, reward=40)
     seed_child(svc, a, "piarflow", link=LINK)
     payload = {"tg_user_id": USER, "offer_link": LINK, "status": "unsubscribed", "bot_id": 111}
@@ -407,15 +407,16 @@ async def test_shared_piarflow_http_ignores_unknown_and_is_idempotent(svc, db):
     credit_pf(db, a, link=LINK, reward=40)
     seed_child(svc, a, "piarflow", link=LINK)
     secret = svc.ensure_secret(a, "piarflow")
+    shared = svc.shared_piarflow_url()
     payload = {"tg_user_id": USER, "offer_link": LINK, "status": "unsubscribed", "bot_id": 111}
     unknown = {"tg_user_id": 999999, "offer_link": LINK, "status": "unsubscribed", "bot_id": 111}
     async with TestClient(TestServer(svc.app())) as client:
-        r = await client.post("/webhooks/piarflow", data=json.dumps(unknown))
+        r = await client.post("/webhooks/piarflow", data=json.dumps(unknown))  # deprecated fallback
         assert r.status == 200
         assert db.scalar("SELECT COUNT(*) FROM unsubscribe_penalties") == 0
-        r = await client.post("/webhooks/piarflow", data=json.dumps(payload))
+        r = await client.post(shared.removeprefix("https://bnbb.tech"), data=json.dumps(payload))
         assert r.status == 200
-        r = await client.post("/webhooks/piarflow", data=json.dumps(payload))
+        r = await client.post(shared.removeprefix("https://bnbb.tech"), data=json.dumps(payload))
         assert r.status == 200
         # old per-bot address with the secret still works; a bad secret is rejected
         r = await client.post(f"/webhooks/piarflow/{a}/{secret}", data=json.dumps(payload))
