@@ -17,6 +17,14 @@ from aiogram.types import CallbackQuery, Message
 
 from child import templates
 from creator import bot_broadcast as bcb
+from creator.admin_overview import (
+    PERIODS,
+    attention_page,
+    finance_summary,
+    mgram_registrations,
+    parse_attention_request,
+    provider_summaries,
+)
 from creator.config import MONEY_KEYS, PRICE_KEYS
 from creator.handlers.access import private_admin
 from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, status_icon
@@ -61,7 +69,8 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                    [btn("🔎 Найти бота", "a:botfind")]],
         "bc": [[btn("📢 Рассылка по конструктору", "a:bc")], [btn("📢 Рассылка по ботам", "a:bcb")],
                    [btn("📰 Новость (бот + канал)", "a:news")]],
-        "fin": [[btn("💰 Цены и тарифы", "a:prices")],
+        "fin": [[btn("📊 Финансовая сводка", "a:economy:7", ButtonStyle.PRIMARY)],
+                   [btn("💰 Цены и тарифы", "a:prices")],
                    [btn("💳 LavePay", "a:lave:0")]],
         "tools": [[btn("📜 Журнал", "a:alog:0"), btn("📡 Источники ОП", "src:home")],
                    [btn("💡 Идеи пользователей", "a:ideas")],
@@ -75,7 +84,7 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                      [btn("📞 Контакты поддержки", "a:set:contacts")],
                      [btn("🔑 Ключи интеграций", "ik:home")]],
     }
-    integ = []
+    integ = [[btn("📊 Монетизация и заявки", "a:monetization:7", ButtonStyle.PRIMARY)]]
     if ctx is not None and ctx.tgrass is not None:
         integ.append([btn("💸 TGrass", "a:tg")])
     if ctx is not None and ctx.piarflow is not None:
@@ -97,18 +106,16 @@ GROUP_TITLES = {
 }
 
 
-ATTENTION_PAGE = 10
+ATTENTION_LABELS = {"all": "Все", "error": "Ошибки", "stopped": "Остановлены", "hosting": "Хостинг"}
 
 
-def _attention_rows(ctx: Ctx) -> list[tuple]:
-    """Return current operational attention items with stable human-readable reasons."""
-    # Нулевой баланс хостинга важен только при платном хостинге: при цене 0 боты работают с балансом 0.
+def _attention_view(ctx: Ctx, page: int = 0, flt: str = "all"):
     hosting_paid = ctx.price("HOSTING_DAY_PRICE") > 0
-    cond = "status IN ('error','stopped') OR hosting_balance<=0" if hosting_paid else "status IN ('error','stopped')"
-    rows = ctx.db.all(f"SELECT * FROM bots WHERE deleted=0 AND ({cond}) ORDER BY id DESC LIMIT 500")
-    result = []
+    data = attention_page(ctx.db, hosting_paid, page, flt)
     max_users = _cleanup_setting(ctx, "cleanup_max_users")
-    for bot in rows:
+    lines = [f"Страница {data.page + 1}/{data.pages} · всего {data.filtered_total}"]
+    keyboard = []
+    for bot in data.rows:
         users = child_users_for_card(ctx.sup.bot_dir(bot["id"]))
         reasons = []
         if bot["status"] == "error":
@@ -121,41 +128,34 @@ def _attention_rows(ctx: Ctx) -> list[tuple]:
             reasons.append("нет пользователей")
         elif users is not None and users <= max_users:
             reasons.append(f"мало пользователей ({users})")
-        if reasons:
-            result.append((bot, users, reasons))
-    return result
-
-
-def _attention_view(ctx: Ctx, page: int = 0):
-    rows = _attention_rows(ctx)
-    pages = max(1, -(-len(rows) // ATTENTION_PAGE))
-    page = max(0, min(page, pages - 1))
-    current = rows[page * ATTENTION_PAGE:(page + 1) * ATTENTION_PAGE]
-    lines = [f"Страница {page + 1}/{pages} · всего {len(rows)}"]
-    keyboard = []
-    for bot, users, reasons in current:
         users_text = "н/д" if users is None else str(users)
         label = f"ID {bot['id']} @{bot['username'] or '—'} · {users_text} 👤"
         keyboard.append([btn(label, f"a:bot:{bot['id']}")])
         lines.append(f"ID {bot['id']} · {html.escape(', '.join(reasons))}")
-    if not current:
-        lines.append("Проблем для внимания нет.")
+    if not data.rows:
+        lines.append("Проблем для внимания нет." if flt == "all" else "По этой причине ботов нет.")
+
+    def page_cb(p):
+        return f"a:attention:{p}" if flt == "all" else f"a:attention:{p}:{flt}"
+
     nav = []
-    if page > 0:
-        nav.append(btn("⬅️", f"a:attention:{page - 1}"))
-    if page < pages - 1:
-        nav.append(btn("➡️", f"a:attention:{page + 1}"))
+    if data.page > 0:
+        nav.append(btn("⬅️", page_cb(data.page - 1)))
+    if data.page < data.pages - 1:
+        nav.append(btn("➡️", page_cb(data.page + 1)))
     if nav:
         keyboard.append(nav)
+    filters = [btn(("✅ " if key == flt else "") + label,
+                   "a:attention" if key == "all" else f"a:attention:0:{key}",
+                   ButtonStyle.PRIMARY if key == flt else None)
+               for key, label in ATTENTION_LABELS.items()]
+    keyboard += [filters[:2], filters[2:]]
     keyboard.append([btn("🧹 Открыть очистку", "a:cleanup"), btn("⚠️ Только ошибки", "a:problems")])
     keyboard.append([btn("⬅️ К людям и ботам", "a:g:people")])
-    errors = sum(1 for _, _, rs in rows if "ошибка" in rs)
-    stopped = sum(1 for _, _, rs in rows if "остановлен" in rs)
-    hosting = sum(1 for _, _, rs in rows if "хостинг закончился" in rs)
     text = screen(
         "🎯 Требуют внимания",
-        f"Ботов: {len(rows)}",
-        f"ошибки: {errors} · остановлены: {stopped} · хостинг: {hosting}",
+        f"Ботов: {data.total if flt == 'all' else data.filtered_total} · фильтр: {ATTENTION_LABELS[flt]}",
+        f"ошибки: {data.errors} · остановлены: {data.stopped} · хостинг: {data.hosting}",
         details_lines=lines,
         expandable=True,
     )
@@ -164,7 +164,8 @@ def _attention_view(ctx: Ctx, page: int = 0):
 
 def panel_kb(ctx: Ctx | None = None, uid: int | None = None):
     groups = _group_rows(ctx, uid)
-    rows = [[btn("📊 Статистика", "a:stats")],
+    rows = [[btn("📊 Статистика", "a:stats", ButtonStyle.PRIMARY),
+             btn("🎯 Внимание", "a:attention")],
             [btn(GROUP_TITLES["people"], "a:g:people"), btn(GROUP_TITLES["bc"], "a:g:bc")],
             [btn(GROUP_TITLES["fin"], "a:g:fin"), btn(GROUP_TITLES["tools"], "a:g:tools")],
             [btn(GROUP_TITLES["settings"], "a:g:settings")]]
@@ -270,15 +271,95 @@ async def stats(cb: CallbackQuery, ctx: Ctx) -> None:
 @router.callback_query(F.data == "a:attention")
 @router.callback_query(F.data.startswith("a:attention:"))
 async def attention(cb: CallbackQuery, ctx: Ctx) -> None:
-    parts = (cb.data or "").split(":")
-    page = 0
-    if len(parts) == 3 and parts[2].isdigit():
-        page = int(parts[2])
-    elif len(parts) > 2 and parts[2] != "":
+    request = parse_attention_request(cb.data or "")
+    if request is None:
         await cb.answer("Кнопка устарела", show_alert=True)
         return
-    text, kb = _attention_view(ctx, page)
+    text, kb = _attention_view(ctx, *request)
     await show(cb, text, kb)
+    await cb.answer()
+
+
+REPORT_PERIOD_LABELS = {7: "7 дней", 30: "30 дней", 0: "Всё время"}
+PAYMENT_LABELS = {"topup": "Пополнения", "create": "Создание", "host": "Хостинг", "vip": "VIP", "other": "Прочее"}
+
+
+def _report_period(data: str) -> int | None:
+    match = re.fullmatch(r"a:(?:economy|monetization):(7|30|0)", data)
+    return int(match[1]) if match else None
+
+
+def _period_buttons(action: str, days: int) -> list:
+    return [btn(("✅ " if p == days else "") + REPORT_PERIOD_LABELS[p], f"a:{action}:{p}",
+                ButtonStyle.PRIMARY if p == days else None) for p in PERIODS]
+
+
+@router.callback_query(F.data.startswith("a:economy:"))
+async def economy(cb: CallbackQuery, ctx: Ctx) -> None:
+    days = _report_period(cb.data or "")
+    if days is None:
+        await cb.answer("Кнопка устарела", show_alert=True)
+        return
+    data = finance_summary(ctx.db, days)
+    text = screen(
+        "📊 Финансовая сводка",
+        f"Период: {REPORT_PERIOD_LABELS[days]}",
+        f"Записанные платежи: <b>{rub(data.payment_total)}</b> · {data.payment_count} шт.",
+        details_lines=[f"{label}: {rub(data.payment_kinds.get(key, 0))}" for key, label in PAYMENT_LABELS.items()],
+    )
+    text += "\n\n" + screen(
+        "Состояние на сейчас (не зависит от периода)",
+        f"Положительные балансы пользователей: {rub(data.user_positive_balances)}",
+        f"Остатки хостинга: {rub(data.hosting_positive_balances)}",
+        f"Ожидают вывода: {data.pending_withdrawals} · к выплате {rub(data.pending_withdrawal_net)}",
+        f"Платежи ожидают обработки: {data.pending_payment_jobs}",
+        details_lines=["Платежи — оборот по записям, не чистая прибыль. Пополнения не являются прибылью.",
+                       "Суммы балансов и выводов показаны отдельно; не складывайте их с оборотом.",
+                       "Комиссии провайдеров, расходы и реальные поступления в этом отчёте не сверяются."],
+        expandable=True,
+    )
+    rows = [_period_buttons("economy", days), [btn("📊 Монетизация", f"a:monetization:{days}")],
+            [btn("💳 LavePay", "a:lave:0"), btn("💰 Цены", "a:prices")]]
+    if cb.from_user.id == ctx.cfg.approver:
+        rows.append([btn("💸 Заявки на вывод", "a:wd:0")])
+    rows.append([btn("⬅️ Финансы", "a:g:fin")])
+    await show(cb, text, ikb(*rows))
+    await cb.answer()
+
+
+@router.callback_query(F.data.startswith("a:monetization:"))
+async def monetization(cb: CallbackQuery, ctx: Ctx) -> None:
+    days = _report_period(cb.data or "")
+    if days is None:
+        await cb.answer("Кнопка устарела", show_alert=True)
+        return
+    lines = []
+    for item in provider_summaries(ctx.db, days):
+        lines += [f"<b>{item.name}</b> · ожидают {item.pending} · одобрено {item.approved}",
+                  f"Отклонено {item.rejected} · отключено {item.disabled}",
+                  f"Зачтено операций: {item.count} · начислено до корректировок {rub(item.gross_credits)}", ""]
+    lines += [f"<b>MGRAM</b> · записей подключения: {mgram_registrations(ctx.db)}",
+              "Сумма начислений MGRAM здесь не учитывается."]
+    text = screen(
+        "📊 Монетизация и заявки",
+        f"Начисления за период: {REPORT_PERIOD_LABELS[days]}",
+        "Статусы — по действующим (не удалённым) ботам на сейчас.",
+        details_lines=lines,
+    )
+    text += ("\n\n<i>Это записи конструктора, не баланс провайдера и не прибыль. История начислений включает удалённые боты. "
+             "Отписки, удержания и комиссии не вычтены. Доступность сетей не проверяется.</i>")
+    rows = [_period_buttons("monetization", days)]
+    links = []
+    if ctx.tgrass is not None:
+        links.append(btn("TGrass", "a:tg"))
+    if ctx.piarflow is not None:
+        links.append(btn("PiarFlow", "a:pf"))
+    links.append(btn("Boostly", "a:bl:list"))
+    rows.append(links)
+    rows += [[btn("⚙️ Настройки Boostly", "a:prices:boostly")],
+             [btn("🔑 Ключи", "ik:home"), btn("📊 Финансы", f"a:economy:{days}")],
+             [btn("⬅️ Интеграции", "a:g:integ")]]
+    await show(cb, text, ikb(*rows))
     await cb.answer()
 
 
@@ -311,12 +392,24 @@ async def prices(cb: CallbackQuery, ctx: Ctx) -> None:
         rows.append([btn(f"— {title} —", "a:prices")])
         for k in visible:
             rows.append([btn(f"{PRICE_KEYS[k]}: {show_price(k, ctx.price_or_none(k))}", f"a:price:{k}")])
+    rows.append([btn("🚀 Boostly: награда и порог", "a:prices:boostly", ButtonStyle.PRIMARY)])
     rows.append([btn("⬅️ Назад", "a:g:fin")])
     await cb.message.edit_text(
         "💰 <b>Цены и тарифы</b>\nНажмите на значение, чтобы изменить.",
         reply_markup=ikb(*rows),
         disable_web_page_preview=True,
     )
+    await cb.answer()
+
+
+@router.callback_query(F.data == "a:prices:boostly")
+async def boostly_prices(cb: CallbackQuery, ctx: Ctx) -> None:
+    keys = ("BOOSTLY_REWARD", "BOOSTLY_MIN_USERS")
+    rows = [[btn(f"{PRICE_KEYS[key]}: {show_price(key, ctx.price_or_none(key))}", f"a:price:{key}")] for key in keys]
+    rows += [[btn("⬅️ К ценам", "a:prices"), btn("📊 Монетизация", "a:monetization:7")]]
+    await show(cb, screen("🚀 Условия Boostly", "Награда владельцу и порог подачи заявки.",
+                          "Новые значения используются существующими правилами; прошлые начисления не пересчитываются."),
+               ikb(*rows))
     await cb.answer()
 
 
