@@ -23,7 +23,13 @@ from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, statu
 from creator.money import parse_rub, rub
 from creator.services import Ctx
 from creator.states import Admin
-from creator.tgrass import child_users_for_card
+from creator.tgrass import (
+    child_has_pending_withdrawals,
+    child_has_unfinished_payouts,
+    child_has_user_balances,
+    child_last_activity,
+    child_users_for_card,
+)
 from creator.ui import screen, show
 
 router = Router(name="admin")
@@ -1160,19 +1166,42 @@ def cleanup_auto_enabled(ctx: Ctx) -> bool:
     return (ctx.db.kv_get(CLEANUP_AUTO_KEY) or "0") == "1"
 
 
-def _cleanup_candidates(ctx: Ctx, max_users: int | None = None) -> list[tuple]:
-    """stopped/error боты, у которых ≤ max_users пользователей и нет остатка хостинга. Неизвестно — не кандидат."""
+def _cleanup_candidates(ctx: Ctx, max_users: int | None = None, *, now_ts: int | None = None,
+                        respect_inactive: bool = False) -> list[tuple]:
+    """stopped/error боты, безопасные для удаления: ≤ max_users пользователей, без хостинга, VIP, продажи,
+    ожидающих выводов и незавершённых выплат, без денег на балансах пользователей. Неизвестно — не кандидат.
+    respect_inactive (автоочистка): дополнительно нужна неактивность дольше cleanup_inactive_days."""
     if max_users is None:
         max_users = _cleanup_setting(ctx, "cleanup_max_users")
+    inactive_days = _cleanup_setting(ctx, "cleanup_inactive_days")
+    inactive_before = (int(time.time()) if now_ts is None else int(now_ts)) - inactive_days * 86400
     rows = ctx.db.all(
-        "SELECT id, username, status, hosting_balance FROM bots "
-        "WHERE deleted=0 AND status IN ('stopped', 'error') ORDER BY id DESC LIMIT 200"
+        "SELECT id, username, status, hosting_balance, vip, sale_price, created_at FROM bots "
+        "WHERE deleted=0 AND status IN ('stopped', 'error') AND vip=0 AND sale_price IS NULL "
+        "AND hosting_balance<=0 ORDER BY id DESC LIMIT 200"
     )
     out = []
     for b in rows:
-        users = child_users_for_card(ctx.sup.bot_dir(b["id"]))
-        if users is not None and users <= max_users and b["hosting_balance"] <= 0:
-            out.append((b, users))
+        bot_dir = ctx.sup.bot_dir(b["id"])
+        users = child_users_for_card(bot_dir)
+        if users is None or users > max_users:
+            continue
+        # fail-closed: None (bot.db не читается) тоже исключает бота
+        if child_has_pending_withdrawals(bot_dir) is not False:
+            continue
+        if child_has_unfinished_payouts(bot_dir) is not False:
+            continue
+        if child_has_user_balances(bot_dir) is not False:
+            continue
+        if respect_inactive:
+            activity = child_last_activity(bot_dir)
+            created = int(b["created_at"] or 0)
+            if activity is None and created <= 0:
+                continue  # активность неизвестна и даты создания нет
+            last_seen = activity if activity is not None else created
+            if last_seen > inactive_before:
+                continue
+        out.append((b, users))
     return out
 
 
@@ -1593,8 +1622,11 @@ def _cleanup_settings_view(ctx: Ctx):
         "🧹 <b>Настройки очистки</b>\n\n"
         f"Автоочистка: <b>{'включена' if auto else 'выключена'}</b>\n"
         f"Макс. пользователей: <b>{max_users}</b>\n"
-        f"Дней неактивности (зарезервировано, пока не используется): <b>{inactive}</b>\n\n"
-        f"Кандидаты: stopped/error + ≤{max_users} пользователей + хостинг ≤ 0."
+        f"Дней неактивности (для автоочистки): <b>{inactive}</b>\n\n"
+        f"Кандидаты: stopped/error, ≤{max_users} пользователей, хостинг ≤ 0.\n"
+        "Не удаляются: VIP, боты на продаже, с ожидающими выводами или выплатами, "
+        "с деньгами на балансах пользователей, а при автоочистке и боты с активностью "
+        f"за последние {inactive} дн. Если данные бота не читаются, он не удаляется."
     )
     kb = ikb(
         [btn("🔄 Автоочистка вкл/выкл", "a:set:cleanup_toggle")],
@@ -1623,11 +1655,14 @@ async def set_cleanup_toggle(cb: CallbackQuery, ctx: Ctx) -> None:
         await cb.answer("Автоочистка выключена")
         return
     max_users = _cleanup_setting(ctx, "cleanup_max_users")
+    inactive = _cleanup_setting(ctx, "cleanup_inactive_days")
     await cb.message.edit_text(
         "⚠️ <b>Включить автоочистку?</b>\n\n"
         "Раз в сутки (первый запуск через 24 часа) удаляются боты со статусом stopped или error, "
-        f"у которых ≤{max_users} пользователей и хостинг ≤ 0. До {CLEANUP_AUTO_LIMIT} ботов за запуск, "
-        "это необратимо. Файлы уходят в корзину на сервере. После каждого запуска админам придёт отчёт.",
+        f"у которых ≤{max_users} пользователей, хостинг ≤ 0 и нет активности {inactive} дн. "
+        "Не удаляются VIP, боты на продаже, с ожидающими выводами или выплатами и с деньгами на балансах "
+        f"пользователей. До {CLEANUP_AUTO_LIMIT} ботов за запуск, это необратимо. "
+        "Файлы уходят в корзину на сервере. После каждого запуска админам придёт отчёт.",
         reply_markup=ikb(
             [btn("✅ Да, включить", "a:set:cleanup_confirm", ButtonStyle.DANGER)],
             [btn("⬅️ Отмена", "a:set:cleanup")],

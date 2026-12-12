@@ -71,7 +71,12 @@ async def maybe_cleanup(ctx: Ctx, notify, now: int | None = None) -> None:
             return
         if now - int(last) < CLEANUP_INTERVAL:
             return
-        candidates = _cleanup_candidates(ctx, _cleanup_setting(ctx, "cleanup_max_users"))
+        candidates = _cleanup_candidates(
+            ctx,
+            _cleanup_setting(ctx, "cleanup_max_users"),
+            now_ts=now,
+            respect_inactive=True,
+        )
         batch = candidates[:CLEANUP_AUTO_LIMIT]
         ok, failed = 0, []
         try:

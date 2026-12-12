@@ -470,8 +470,8 @@ def _mk_users(ctx, bot_id, n):
     d = ctx.sup.bot_dir(bot_id)
     d.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(d / "bot.db")
-    conn.execute("CREATE TABLE users(id INTEGER)")
-    conn.executemany("INSERT INTO users VALUES(?)", [(i,) for i in range(n)])
+    conn.execute("CREATE TABLE users(id INTEGER, balance INTEGER NOT NULL DEFAULT 0)")
+    conn.executemany("INSERT INTO users(id) VALUES(?)", [(i,) for i in range(n)])
     conn.commit()
     conn.close()
 
@@ -837,7 +837,7 @@ async def test_set_cleanup_screen_and_settings_group_button(env):  # noqa: F811
     m = session.of(EditMessageText)[-1]
     assert "Автоочистка: <b>выключена</b>" in m.text
     assert "Макс. пользователей: <b>1</b>" in m.text
-    assert "Дней неактивности (зарезервировано, пока не используется): <b>30</b>" in m.text
+    assert "Дней неактивности (для автоочистки): <b>30</b>" in m.text
     data = [d for _, d in inline(m)]
     assert data == ["a:set:cleanup_toggle", "a:set:in:cleanup_max_users", "a:set:in:cleanup_inactive_days",
                     "a:g:settings"]
