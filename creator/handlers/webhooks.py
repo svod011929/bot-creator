@@ -33,7 +33,7 @@ def _lines(ctx: Ctx, bot_id: int) -> tuple[str, object] | None:
     if pf:
         url = service.url(bot_id, "piarflow")
         det.append(f"{PF_PASTE}\n<code>{html.escape(url)}</code>")
-        det.append("Один адрес на весь аккаунт PiarFlow, без секрета. Событие уходит нужному боту по bot_id.")
+        det.append("Один адрес на весь аккаунт PiarFlow с секретом. Событие уходит нужному боту по bot_id.")
         kb_rows.append([copy_btn("📋 Копировать PiarFlow", url)])
     if not tg and not pf:
         det.append("Сети ещё не подключены к этому боту — адрес появится после одобрения заявки.")
@@ -75,7 +75,8 @@ async def show_hub(cb: CallbackQuery, ctx: Ctx) -> None:
     ]
     det = [
         f"{TG_PASTE}\n<code>{html.escape(service.hub_url('tgrass'))}</code>",
-        f"{PF_PASTE} (один на весь аккаунт, без секрета)\n<code>{html.escape(service.shared_piarflow_url())}</code>",
+        f"{PF_PASTE} (один на весь аккаунт)\n<code>{html.escape(service.shared_piarflow_url())}</code>",
+        "Старый адрес PiarFlow без секрета пока работает, но устарел: замените его на этот.",
         "Штраф за отписку равен начисленной награде и действует после того, как адрес установлен.",
         "Никому не пересылайте эти ссылки: кто их знает, сможет слать ложные отписки.",
     ]

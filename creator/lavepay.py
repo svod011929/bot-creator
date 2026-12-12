@@ -153,9 +153,13 @@ class LavePayClient:
 
 def verify_signature(secret: str, timestamp: str, raw_body: bytes, signature: str, *, now: float | None = None,
                      tolerance: int = SIGNATURE_TOLERANCE) -> bool:
-    if not secret or not timestamp.isdigit() or not signature:
+    if not secret or not timestamp.isdigit() or len(timestamp) > 20 or not signature:
         return False
-    if abs((now if now is not None else time.time()) - int(timestamp)) > tolerance:
+    try:
+        stamp = int(timestamp)
+    except ValueError:
+        return False
+    if abs((now if now is not None else time.time()) - stamp) > tolerance:
         return False
     expected = "v1=" + hmac.new(secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, signature)

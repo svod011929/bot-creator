@@ -7,6 +7,7 @@ receive API keys. Insufficient merchant funds leave the request pending.
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import logging
 import time
@@ -48,6 +49,32 @@ PAYOUT_EVENTS = {
     "withdrawal.failed": False,
 }
 BACKOFF = (60, 120, 300, 600, 1800, 3600)
+PAYOUT_ERROR_TEXT = {
+    "insufficient_funds": "на магазине LavePay не хватает USDT",
+    "payout_unavailable": "выплаты LavePay временно недоступны",
+    "rate_limited": "слишком много запросов к LavePay, повтор позже",
+    "rate_changed": "изменился курс, нужно подтвердить выплату заново",
+    "provider_error": "временная ошибка LavePay",
+    "provider_not_configured": "магазин LavePay не настроен для выплат",
+    "forbidden": "LavePay отклонил доступ, проверьте ключ магазина",
+    "validation_error": "неверные данные выплаты",
+    "not_found": "выплата не найдена в LavePay",
+    "idempotency_conflict": "повтор уже отправленной выплаты",
+    "bad_response": "некорректный ответ LavePay",
+    "disabled": "LavePay не подключён",
+    "failed": "выплата не прошла",
+}
+
+
+def payout_error_text(error: str | None, default: str = "выплата не прошла") -> str:
+    """Human-readable Russian text for a stored payout error; HTML-escaped and safe to send."""
+    raw = str(error or "").strip()
+    if not raw:
+        return html.escape(default)
+    code = raw.split(":", 1)[0].strip()
+    if code in PAYOUT_ERROR_TEXT:
+        return html.escape(PAYOUT_ERROR_TEXT[code])
+    return html.escape(raw[:120])
 Notify = Callable[[int, str], Awaitable[None]]
 
 
@@ -165,7 +192,7 @@ class ChildPayoutService:
             if row:
                 await self._send(row["owner_id"], f"✅ LavePay выплатил заявку №{wid} бота #{bot_id}: {amount}.{extra}")
         else:
-            reason = (job["error"] if job and job["error"] else "выплата не прошла")
+            reason = payout_error_text(job["error"] if job else None)
             await self._send(
                 w["user_id"],
                 f"❌ Выплата по заявке №{wid} ({amount}) не прошла ({reason}). Средства возвращены на баланс.",
@@ -349,13 +376,14 @@ class ChildPayoutService:
     async def _handle_error(self, bot_id: int, job, exc: LavePayError) -> None:
         db = self._db(bot_id)
         wid = job["withdrawal_id"]
+        safe_error = str(exc.code or "provider_error")[:80]
         # Insufficient funds and temporary provider issues: keep the user reservation, tell the owner.
         if exc.code == "insufficient_funds" or exc.code in RETRYABLE - {"rate_changed"}:
             # Roll back to awaiting_approval so the owner can retry after funding.
             db.exec(
                 "UPDATE payout_jobs SET status='awaiting_approval',error=?,updated_at=?,next_attempt_at=0 "
                 "WHERE withdrawal_id=? AND status IN ('queued','awaiting_approval')",
-                f"{exc.code}: {exc.message}"[:500], int(time.time()), wid,
+                safe_error, int(time.time()), wid,
             )
             row = self._bot_row(bot_id)
             if row:
@@ -369,14 +397,14 @@ class ChildPayoutService:
                 else:
                     await self._send(
                         row["owner_id"],
-                        f"⏳ Выплата заявки №{wid} бота #{bot_id} временно недоступна ({exc.message}). "
+                        f"⏳ Выплата заявки №{wid} бота #{bot_id} временно недоступна ({payout_error_text(safe_error)}). "
                         "Заявка остаётся в ожидании.",
                     )
             return
         if exc.code in IMMEDIATE_FAIL:
-            applied = db.apply_payout_outcome(wid, ok=False, error=f"{exc.code}: {exc.message}")
+            applied = db.apply_payout_outcome(wid, ok=False, error=safe_error)
             if applied == "failed":
                 await self._notify_outcome(bot_id, wid, False)
             return
         delay = _delay(int(job["attempts"] or 0))
-        db.defer_payout_job(wid, error=f"{exc.code}: {exc.message}", delay=delay)
+        db.defer_payout_job(wid, error=safe_error, delay=delay)

@@ -236,8 +236,8 @@ class PiarFlowService:
         if t["status"] == "disabled" and prev_mode == "relay":
             try:
                 key = await self.ensure_hub_key()
-            except PiarFlowError as e:
-                self.db.pf_set(bot_id, error=e.message[:300])
+            except PiarFlowError:
+                self.db.pf_set(bot_id, error="Источник PiarFlow временно недоступен")
                 raise
             self.db.pf_set(bot_id, status="approved", mode="relay", api_key=key, pf_bot_id=None,
                            error=None, decided_at=now(), decided_by=admin_id)
