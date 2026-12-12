@@ -10,8 +10,10 @@ from aiogram import Bot
 
 from child import templates
 from creator.config import Config
+from creator.crm import orders_allowed
 from creator.db import DB, InsufficientFunds
 from creator.money import ceil_rub, rub
+from creator.ops_monitor import OpsMonitor
 from creator.platform_config import allowed
 from creator.supervisor import Supervisor
 
@@ -55,6 +57,7 @@ class Ctx:
     subscription_checks: dict = field(default_factory=dict)
     bot_lists: dict = field(default_factory=dict)  # bounded ephemeral owner list views, no bot rows/credentials
     admin_bot_selections: dict[int, set[int]] = field(default_factory=dict, repr=False)
+    ops: OpsMonitor = field(default_factory=OpsMonitor, repr=False)
     _runtime_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
     @property
@@ -102,13 +105,14 @@ class Ctx:
     def template_price_or_none(self, template_key: str) -> int | None:
         return self.price_or_none(templates.info(template_key).price_key)
 
-    def template_on_sale(self, template_key: str) -> bool:
-        """New orders require a price and permission at both policy scopes."""
+    def template_on_sale(self, template_key: str, uid: int | None = None) -> bool:
+        """New orders require a price and permission at global, template and client scopes."""
         try:
             price = self.template_price_or_none(template_key)
         except KeyError:
             return False
-        return price is not None and allowed(self.db, "orders", template_key)
+        return (price is not None and allowed(self.db, "orders", template_key)
+                and (uid is None or orders_allowed(self.db, uid)))
 
     def hosting_pack_price(self, days: int) -> int:
         """Цена пакета хостинга на days дней, вверх до целого рубля (7/30/90 дн. при 4,50 ₽ = 32/135/405 ₽)."""
@@ -127,7 +131,7 @@ class Ctx:
                 d = self.db.draft(int(rest[0]))
                 if not d or d["user_id"] != uid or d["used"]:
                     return None, "Заказ устарел, создайте бота заново"
-                if not self.template_on_sale(d["template"]):
+                if not self.template_on_sale(d["template"], uid):
                     return None, "Шаблон пока недоступен для заказа"
                 return self.template_price(d["template"]), ""
             if kind == "host":
@@ -181,7 +185,7 @@ class Ctx:
                 d = self.db.draft(draft_id)
                 if not d or d["used"] or d["user_id"] != uid:
                     return None
-                if not self.template_on_sale(d["template"]):
+                if not self.template_on_sale(d["template"], uid):
                     return None
                 price = self.template_price(d["template"])
                 self.db.change_balance(uid, -price, "create", f"Создание бота @{d['bot_username']}")
@@ -229,15 +233,18 @@ class Ctx:
                         await self.apply_changes(b["id"])
                     self.db.runtime_complete(job["id"])
                 except Exception:  # noqa: BLE001
+                    self.ops.item_failed("runtime")
                     log.exception("runtime job %s failed for bot %s", job["id"], b["id"])
                     self.db.update_bot(b["id"], status="error", last_error="Не удалось применить изменения; ожидается повтор")
 
     async def runtime_loop(self, every: float = 20) -> None:
         while True:
-            try:
-                await self.run_runtime_jobs()
-            except Exception:  # noqa: BLE001
-                log.exception("runtime queue failed")
+            with self.ops.cycle("runtime"):
+                try:
+                    await self.run_runtime_jobs()
+                except Exception:  # noqa: BLE001
+                    self.ops.item_failed("runtime")
+                    log.exception("runtime queue failed")
             await asyncio.sleep(every)
 
     async def apply_changes(self, bot_id: int) -> None:

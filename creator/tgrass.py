@@ -406,15 +406,18 @@ class TGrassService:
             try:
                 n += self.sync_bot(t["bot_id"])
             except Exception:  # noqa: BLE001
+                self.ctx.ops.item_failed("tgrass")
                 log.exception("tgrass sync failed for bot %s", t["bot_id"])
         return n
 
     async def sync_loop(self) -> None:
         while True:
-            try:
-                n = self.sync_all()
-                if n:
-                    log.info("TGrass: начислено ОП: %s", n)
-            except Exception:  # noqa: BLE001
-                log.exception("tgrass sync loop")
+            with self.ctx.ops.cycle("tgrass"):
+                try:
+                    n = self.sync_all()
+                    if n:
+                        log.info("TGrass: начислено ОП: %s", n)
+                except Exception:  # noqa: BLE001
+                    self.ctx.ops.item_failed("tgrass")
+                    log.exception("tgrass sync loop")
             await asyncio.sleep(SYNC_EVERY)

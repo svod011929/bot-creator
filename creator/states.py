@@ -65,3 +65,9 @@ class StaffAccess(StatesGroup):
 
 class PlatformConfig(StatesGroup):
     confirm = State()
+
+
+class CRM(StatesGroup):
+    catalog = State()
+    search = State()
+    confirm = State()

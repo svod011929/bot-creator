@@ -31,9 +31,10 @@ def sock_path(cfg) -> Path:
 
 
 class State:
-    def __init__(self, cfg, db):
+    def __init__(self, cfg, db, monitor=None):
         self.cfg = cfg
         self.db = db
+        self.monitor = monitor
         self.clients: dict[str, object] = {}
 
     def client(self, provider: str):
@@ -100,25 +101,29 @@ async def _request(request: web.Request) -> web.Response:
         else:
             data = await state.client("piarflow").request("POST", path, body, auth=row["api_key"])
     except (TGrassError, PiarFlowError) as exc:
+        if state.monitor is not None:
+            state.monitor.provider_result(provider, "error")
         log.info("sponsor proxy upstream error bot=%s provider=%s path=%s status=%s",
                  bot_id, provider, path, getattr(exc, "status", 0))
         return _error("provider_error", 502)
+    if state.monitor is not None:
+        state.monitor.provider_result(provider, "ok" if isinstance(data, dict) else "error")
     return web.json_response(data if isinstance(data, dict) else {})
 
 
-def build_app(cfg, db) -> web.Application:
+def build_app(cfg, db, monitor=None) -> web.Application:
     app = web.Application(client_max_size=256 * 1024)
-    app[STATE] = State(cfg, db)
+    app[STATE] = State(cfg, db, monitor)
     app.router.add_post("/{provider}/{path:.*}", _request)
     return app
 
 
-async def start_proxy(cfg, db) -> web.AppRunner:
+async def start_proxy(cfg, db, monitor=None) -> web.AppRunner:
     path = sock_path(cfg)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         path.unlink()
-    runner = web.AppRunner(build_app(cfg, db), access_log=None)
+    runner = web.AppRunner(build_app(cfg, db, monitor), access_log=None)
     await runner.setup()
     await web.UnixSite(runner, str(path)).start()
     os.chmod(path, 0o600)

@@ -22,6 +22,7 @@ from creator.billing import billing_loop
 from creator.child_payouts import ChildPayoutService
 from creator.config import PROJECT_ROOT, load_config
 from creator.db import DB
+from creator.diagnostics import alert_loop
 from creator.lavepay import LavePayClient, LavePayService
 from creator.services import Ctx
 from creator.supervisor import Supervisor
@@ -96,17 +97,18 @@ async def run() -> None:
         payouts = ChildPayoutService(ctx, lave_client, notify=notify)
         ctx.lave.payouts = payouts
         ctx.payouts = payouts
-        tasks.append(asyncio.create_task(ctx.lave.poll_loop()))
-        tasks.append(asyncio.create_task(payouts.poll_loop()))
+        tasks.append(ctx.ops.launch("lavepay", ctx.lave.poll_loop()))
+        tasks.append(ctx.ops.launch("payouts", payouts.poll_loop()))
         if cfg.lavepay_webhook_port and cfg.lavepay_webhook_secret:
             webhook_runner = await ctx.lave.start_webhook(cfg.lavepay_webhook_host, cfg.lavepay_webhook_port)
+            ctx.ops.listener_started("lavepay_webhook")
     if getattr(ctx, "payouts", None) is None and cfg.child_lavepay_payouts:
         payouts = ChildPayoutService(ctx, None, notify=notify)
         ctx.payouts = payouts
-        tasks.append(asyncio.create_task(payouts.poll_loop()))
+        tasks.append(ctx.ops.launch("payouts", payouts.poll_loop()))
     from creator.digishop_invoices import DigishopInvoiceService
     shop_invoices = DigishopInvoiceService(ctx)
-    tasks.append(asyncio.create_task(shop_invoices.poll_loop()))
+    tasks.append(ctx.ops.launch("digishop", shop_invoices.poll_loop()))
     from creator.unsubscribe_webhooks import attach, send_as_child
 
     async def notify_strict(uid: int, text: str) -> None:
@@ -116,6 +118,7 @@ async def run() -> None:
            notify_owner_strict=notify_strict)
     if cfg.webhook_listen_port:
         unsub_runner = await ctx.unsub.start(cfg.webhook_listen_host, cfg.webhook_listen_port)
+        ctx.ops.listener_started("unsubscribe_webhook")
     from creator.boostly import BoostlyService
     from creator.boostly_tasks import events_loop as boostly_events_loop
     from creator.boostly_tasks import start_proxy as start_boostly_proxy
@@ -130,27 +133,32 @@ async def run() -> None:
         owner_id=cfg.approver or (next(iter(cfg.admin_ids), 0) if cfg.admin_ids else 0),
     )
     log.info("MGRAM hub ensure: %s", hub_status)
-    mgram_proxy_runner = await start_proxy(cfg, db)
-    sponsor_proxy_runner = await start_sponsor_proxy(cfg, db)
+    mgram_proxy_runner = await start_proxy(cfg, db, ctx.ops)
+    ctx.ops.listener_started("mgram")
+    sponsor_proxy_runner = await start_sponsor_proxy(cfg, db, ctx.ops)
+    ctx.ops.listener_started("sponsor")
     ctx.boostly = BoostlyService(ctx)
     boostly_proxy_runner = await start_boostly_proxy(cfg, db)
-    tasks.append(asyncio.create_task(boostly_events_loop(cfg, db)))
+    ctx.ops.listener_started("boostly")
+    tasks.append(ctx.ops.launch("boostly", boostly_events_loop(cfg, db, ctx.ops)))
     from creator.integrations import ensure_services, wait_and_sync
     ensure_services(ctx)
     for network in ("tgrass", "piarflow"):
-        tasks.append(asyncio.create_task(wait_and_sync(ctx, network)))
+        tasks.append(ctx.ops.launch(network, wait_and_sync(ctx, network)))
     dp = build_dispatcher(ctx)
     await bot.set_my_commands([BotCommand(command="start", description="Главное меню")])
     started = await sup.start_all()
-    tasks.append(asyncio.create_task(ctx.runtime_loop()))
+    tasks.append(ctx.ops.launch("runtime", ctx.runtime_loop()))
     log.info("Конструктор @%s запущен, поднято дочерних ботов: %s", me.username, started)
-    billing = asyncio.create_task(billing_loop(ctx, notify))
+    billing = ctx.ops.launch("billing", billing_loop(ctx, notify))
+    tasks.append(asyncio.create_task(alert_loop(ctx, notify_strict), name="creator:ops-alerts"))
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
         billing.cancel()
         for t in tasks:
             t.cancel()
+        await asyncio.gather(billing, *tasks, return_exceptions=True)
         if webhook_runner:
             await webhook_runner.cleanup()
         if unsub_runner:

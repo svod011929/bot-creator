@@ -327,6 +327,7 @@ class LavePayService:
             try:
                 await self._resume(job["local_id"])
             except Exception:  # noqa: BLE001
+                self.ctx.ops.item_failed("lavepay")
                 log.exception("received invoice %s still pending", job["local_id"])
         await self.ctx.run_runtime_jobs()
         if self.client is None:
@@ -337,10 +338,12 @@ class LavePayService:
                 inv = await self.client.get_invoice(row["invoice_id"])
                 await self.apply(row, inv)
             except LavePayError as e:
+                self.ctx.ops.item_failed("lavepay")
                 log.warning("poll %s: %s", row["invoice_id"], e)
                 if e.code == "not_found":
                     self.ctx.db.lave_set_status(row["id"], "missing")
             except Exception:  # noqa: BLE001
+                self.ctx.ops.item_failed("lavepay")
                 log.exception("poll %s failed", row["invoice_id"])
             else:
                 # подстраховка: счёт давно истёк, а статус всё ещё active
@@ -350,10 +353,12 @@ class LavePayService:
 
     async def poll_loop(self, every: int = POLL_EVERY) -> None:
         while True:
-            try:
-                await self.poll_once()
-            except Exception:  # noqa: BLE001
-                log.exception("poll loop failed")
+            with self.ctx.ops.cycle("lavepay"):
+                try:
+                    await self.poll_once()
+                except Exception:  # noqa: BLE001
+                    self.ctx.ops.item_failed("lavepay")
+                    log.exception("poll loop failed")
             await asyncio.sleep(every)
 
     # ---------- вебхук ----------

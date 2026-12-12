@@ -63,6 +63,7 @@ class Supervisor:
         self._worker: asyncio.subprocess.Process | None = None
         self._worker_task: asyncio.Task | None = None
         self._shared_running: set[int] = set()
+        self._shared_status_at: float | None = None
         self._worker_sock = self.cfg.data_dir / "worker.sock"
         self._sync_task: asyncio.Task | None = None
         self._worker_lock = asyncio.Lock()
@@ -124,6 +125,19 @@ class Supervisor:
             return alive and bot_id in self._shared_running
         c = self.children.get(bot_id)
         return c is not None and c.proc.returncode is None
+
+    def live_bot_ids(self) -> set[int]:
+        """Local supervisor observation; in shared mode this is a cached task inventory."""
+        candidates = set(self.children) | self._shared_running
+        return {bot_id for bot_id in candidates if self.is_running(bot_id)}
+
+    def shared_status_age(self) -> int | None:
+        """Age of the last successful worker status reply, not of individual start commands."""
+        if not self.shared or self._worker is None or self._worker.returncode is not None:
+            return None
+        if self._shared_status_at is None:
+            return None
+        return max(0, int(time.monotonic() - self._shared_status_at))
 
     async def _notify(self, bot_id: int, text: str) -> None:
         b = self.db.one("SELECT owner_id FROM bots WHERE id=?", bot_id)
@@ -299,6 +313,7 @@ class Supervisor:
             self.cfg.data_dir.mkdir(parents=True, exist_ok=True)
             if self._worker_sock.exists():
                 self._worker_sock.unlink()
+            self._shared_status_at = None
             logf = self.cfg.data_dir / "worker.log"
             env = self.child_env()
             with open(logf, "ab") as out:
@@ -391,6 +406,7 @@ class Supervisor:
                 except ProcessLookupError:
                     pass
         self._shared_running.clear()
+        self._shared_status_at = None
 
     async def _watch_worker(self) -> None:
         if self._worker is None:
@@ -400,6 +416,7 @@ class Supervisor:
             return
         log.error("worker exited %s, restarting", code)
         self._shared_running.clear()
+        self._shared_status_at = None
         await asyncio.sleep(2)
         if self._stopping:
             return
@@ -430,6 +447,7 @@ class Supervisor:
                 await self._handle_shared_exit(bot_id, code)
         self._shared_running &= running
         self._shared_running |= running
+        self._shared_status_at = time.monotonic()
 
     async def _handle_shared_exit(self, bot_id: int, code: int) -> None:
         """Same policy as a child process exit: bad token, crash window, notify, restart."""

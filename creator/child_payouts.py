@@ -217,14 +217,17 @@ class ChildPayoutService:
                 try:
                     await self._process_bot(bot["id"])
                 except Exception:  # noqa: BLE001
+                    self.ctx.ops.item_failed("payouts")
                     log.exception("payout poll failed bot=%s", bot["id"])
 
     async def poll_loop(self, every: int = POLL_EVERY) -> None:
         while True:
-            try:
-                await self.poll_once()
-            except Exception:  # noqa: BLE001
-                log.exception("payout poll loop failed")
+            with self.ctx.ops.cycle("payouts"):
+                try:
+                    await self.poll_once()
+                except Exception:  # noqa: BLE001
+                    self.ctx.ops.item_failed("payouts")
+                    log.exception("payout poll loop failed")
             await asyncio.sleep(every)
 
     async def _process_bot(self, bot_id: int) -> None:

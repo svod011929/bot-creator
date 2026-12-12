@@ -588,26 +588,38 @@ async def poll_events_once(cfg, db) -> dict:
         await client.close()
 
 
-async def events_loop(cfg, db) -> None:
+async def events_loop(cfg, db, monitor=None) -> None:
     """Poll GET /v1/events every 30s so a user who never presses «Проверить» can still be credited."""
+    from creator.ops_monitor import OpsMonitor
+
+    monitor = monitor if monitor is not None else OpsMonitor()
     while True:
-        try:
-            result = await poll_events_once(cfg, db)
-            if result.get("fetched") or result.get("credited"):
-                log.info(
-                    "boostly events poll fetched=%s processed=%s credited=%s malformed=%s cursor=%s",
-                    result.get("fetched") or 0,
-                    result.get("processed") or 0,
-                    result.get("credited") or 0,
-                    result.get("malformed") or 0,
-                    result.get("cursor"),
-                )
-            elif not result.get("ok") and result.get("reason") not in {"not_configured"}:
-                log.warning("boostly events poll failed: %s", result.get("reason"))
-        except asyncio.CancelledError:
-            raise
-        except Exception:  # noqa: BLE001 — no key material in logs
-            log.exception("boostly events poll failed")
+        with monitor.cycle("boostly") as tick:
+            try:
+                result = await poll_events_once(cfg, db)
+                if result.get("ok"):
+                    monitor.provider_result("boostly", "ok")
+                elif result.get("reason") == "not_configured":
+                    tick.idle = True
+                else:
+                    tick.fail()
+                    monitor.provider_result("boostly", "error")
+                if result.get("fetched") or result.get("credited"):
+                    log.info(
+                        "boostly events poll fetched=%s processed=%s credited=%s cursor=%s",
+                        result.get("fetched") or 0,
+                        result.get("processed") or 0,
+                        result.get("credited") or 0,
+                        result.get("cursor"),
+                    )
+                elif not result.get("ok") and result.get("reason") not in {"not_configured"}:
+                    log.warning("boostly events poll failed: %s", result.get("reason"))
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 — no key material in logs
+                tick.fail()
+                monitor.provider_result("boostly", "error")
+                log.exception("boostly events poll failed")
         await asyncio.sleep(EVENT_POLL_SECONDS)
 
 

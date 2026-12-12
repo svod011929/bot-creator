@@ -28,6 +28,7 @@ from creator.admin_overview import (
 from creator.boostly_rewards import malformed_count, poll_health, review_page
 from creator.boostly_rewards import summary as boostly_reward_summary
 from creator.config import MONEY_KEYS, PRICE_KEYS
+from creator.diagnostics import fleet, issues, runtime_queue, sockets
 from creator.finance_center import current_month
 from creator.handlers.access import private_admin
 from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, status_icon
@@ -68,7 +69,8 @@ router.callback_query.filter(IsAdmin())
 def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
     """Submenus of the creator admin panel; every former top-level button lives in one group."""
     groups = {
-        "people": [[btn("👤 Пользователи", "a:users"), btn("🤖 Боты", "a:bots")],
+        "people": [[btn("🗂 CRM и каталог ботов", "crm:home", ButtonStyle.PRIMARY)],
+                   [btn("👤 Пользователи", "a:users"), btn("🤖 Боты", "a:bots")],
                    [btn("🎯 Требуют внимания", "a:attention"), btn("⚠️ Проблемные", "a:problems")],
                    [btn("🔎 Найти бота", "a:botfind")]],
         "bc": [[btn("📢 Рассылка по конструктору", "a:bc")], [btn("📢 Рассылка по ботам", "a:bcb")],
@@ -79,7 +81,8 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                    [btn("🛡 Обязательства", "a:obligations"), btn("🧾 Сравнение с выписками", "a:evidence")],
                    [btn("🔎 Сверка Boostly", "a:blreview:0")],
                    [btn("💳 LavePay", "a:lave:0")]],
-        "tools": [[btn("📜 Журнал", "a:alog:0"), btn("📡 Источники ОП", "src:home")],
+        "tools": [[btn("🩺 Диагностика", "a:diag", ButtonStyle.PRIMARY)],
+                   [btn("📜 Журнал", "a:alog:0"), btn("📡 Источники ОП", "src:home")],
                    [btn("💡 Идеи пользователей", "a:ideas")],
                    [btn("🏆 Конкурсы", "contest:view")],
                    [btn("🚀 Заявки Boostly", "a:bl:list")],
@@ -93,7 +96,8 @@ def _group_rows(ctx: Ctx | None, uid: int | None) -> dict[str, list[list]]:
                      [btn("📞 Контакты поддержки", "a:set:contacts")],
                      [btn("🔑 Ключи интеграций", "ik:home")]],
     }
-    integ = [[btn("📊 Монетизация и заявки", "a:monetization:7", ButtonStyle.PRIMARY)],
+    integ = [[btn("🩺 Состояние интеграций", "a:diag:providers")],
+             [btn("📊 Монетизация и заявки", "a:monetization:7", ButtonStyle.PRIMARY)],
              [btn("🎚 Приём новых заявок", "cf:scope:all")]]
     if ctx is not None and ctx.tgrass is not None:
         integ.append([btn("💸 TGrass", "a:tg")])
@@ -174,7 +178,8 @@ def _attention_view(ctx: Ctx, page: int = 0, flt: str = "all"):
 
 def panel_kb(ctx: Ctx | None = None, uid: int | None = None):
     groups = _group_rows(ctx, uid)
-    rows = [[btn("📊 Статистика", "a:stats", ButtonStyle.PRIMARY),
+    rows = [[btn("🩺 Диагностика", "a:diag", ButtonStyle.PRIMARY)],
+            [btn("📊 Статистика", "a:stats", ButtonStyle.PRIMARY),
              btn("🎯 Внимание", "a:attention")],
             [btn(GROUP_TITLES["people"], "a:g:people"), btn(GROUP_TITLES["bc"], "a:g:bc")],
             [btn(GROUP_TITLES["fin"], "a:g:fin"), btn(GROUP_TITLES["tools"], "a:g:tools")],
@@ -194,22 +199,17 @@ def group_kb(ctx: Ctx | None, uid: int | None, key: str):
 
 
 def panel_text(ctx: Ctx) -> str:
-    """Recorded counts only (no money aggregates); recorded status is not a live Telegram check."""
-    q = ctx.db.scalar
-    users = q("SELECT COUNT(*) FROM users") or 0
-    banned = q("SELECT COUNT(*) FROM users WHERE banned=1") or 0
-    bots = q("SELECT COUNT(*) FROM bots WHERE deleted=0") or 0
-    running = q("SELECT COUNT(*) FROM bots WHERE deleted=0 AND status='running'") or 0
-    errors = q("SELECT COUNT(*) FROM bots WHERE deleted=0 AND status='error'") or 0
-    deleted = q("SELECT COUNT(*) FROM bots WHERE deleted=1") or 0
-    alive = sum(1 for i in list(ctx.sup.children) if ctx.sup.is_running(i))
-    shops = q("SELECT COUNT(*) FROM owner_lavepay_shops") or 0
+    """Local dashboard: recorded status is deliberately distinct from live supervisor observation."""
+    data = fleet(ctx.db, ctx.sup)
+    queue = runtime_queue(ctx.db)
+    problems = issues(ctx.ops.snapshot(), sockets(ctx.cfg, ctx.ops), queue)
     return screen(
-        "Админ-панель",
-        f"Пользователей: {users} (забаненных {banned})",
-        f"ботов {bots} · running {running} · error {errors} · удалённых {deleted}",
-        f"Процессов: {alive} · магазинов LavePay: {shops}",
-        details_lines=["Это записанный статус и процессы супервизора, не проверка ответа Telegram."],
+        "Админ-панель · управление",
+        f"Ботов: <b>{data.total}</b> · по супервизору: <b>{data.live}</b> · в БД running: {data.recorded_running}",
+        f"Ошибки: {data.errors} · ждут запуска: {len(data.missing)} · очередь: {queue.pending}",
+        f"Локальные признаки проблем: {len(problems)} · пользователей: {data.users}",
+        details_lines=[f"Забанены: {data.banned} · остановлены: {data.stopped} · удалены: {data.deleted}",
+                       f"Магазинов LavePay: {data.shops}. Не проверка ответа Telegram."], expandable=True,
     )
 
 
@@ -742,11 +742,11 @@ def user_card(ctx: Ctx, uid: int, bot_page: int = 0):
     u = ctx.db.user(uid)
     if not u:
         return None, None
-    bots = ctx.db.user_bots(uid)
-    total_bots = len(bots)
+    total_bots = ctx.db.scalar("SELECT COUNT(*) FROM bots WHERE owner_id=? AND deleted=0", uid) or 0
     pages = max(1, -(-total_bots // PAGE)) if total_bots else 1
     bot_page = max(0, min(bot_page, pages - 1))
-    slice_ = bots[bot_page * PAGE:(bot_page + 1) * PAGE]
+    slice_ = ctx.db.all("SELECT id FROM bots WHERE owner_id=? AND deleted=0 ORDER BY id LIMIT ? OFFSET ?",
+                        uid, PAGE, bot_page * PAGE)
     ids = ", ".join(str(b["id"]) for b in slice_) or "—"
     created = time.strftime("%Y-%m-%d", time.localtime(u["created_at"])) if u["created_at"] else "—"
     text = (f"👤 <b>{html.escape(u['full_name'] or '')}</b> "
@@ -766,6 +766,7 @@ def user_card(ctx: Ctx, uid: int, bot_page: int = 0):
         [btn("✅ Разбанить" if u["banned"] else "🚫 Забанить", f"a:uban:{uid}",
              ButtonStyle.SUCCESS if u["banned"] else ButtonStyle.DANGER)],
         [btn("📜 История операций", f"a:uhist:{uid}:0")],
+        [btn("🗂 CRM клиента", f"crm:client:{uid}")],
     ]
     if not reserved(ctx.cfg, uid):
         rows.append([btn("🔐 Права сотрудника", f"a:staff:edit:{uid}")])
@@ -872,11 +873,12 @@ async def user_history(cb: CallbackQuery, ctx: Ctx) -> None:
     if not u:
         await cb.answer("Не найден", show_alert=True)
         return
-    rows = ctx.db.history(uid, limit=50)
+    total = ctx.db.scalar("SELECT COUNT(*) FROM transactions WHERE user_id=?", uid) or 0
     PAGEH = 8
-    pages = max(1, -(-len(rows) // PAGEH))
+    pages = max(1, -(-total // PAGEH))
     page = max(0, min(page, pages - 1))
-    slice_ = rows[page * PAGEH:(page + 1) * PAGEH]
+    slice_ = ctx.db.all("SELECT * FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT ? OFFSET ?",
+                        uid, PAGEH, page * PAGEH)
     lines = [f"📜 <b>История операций</b> · <code>{uid}</code> · стр. {page + 1}/{pages}"]
     for r in slice_:
         when = time.strftime("%m-%d %H:%M", time.localtime(r["created_at"]))
@@ -976,7 +978,8 @@ async def bots(cb: CallbackQuery, ctx: Ctx) -> None:
           ([btn("➡️", _page_cb(page + 1))] if page < pages - 1 else [])
     kb += [nav] if nav else []
     kb += bot_filter_rows(lambda f: btn(BOT_FILTER_LABEL[f], f"a:bots:0:{f}"))
-    kb += [[btn("🔎 Найти бота", "a:botfind")], [btn("⬅️ Назад", "a:main")]]
+    kb += [[btn("🔎 Найти бота", "a:botfind"), btn("🗂 Расширенный каталог", "crm:open:bots")],
+           [btn("⬅️ Назад", "a:main")]]
     label = BOT_FILTER_LABEL.get(flt, flt)
     await cb.message.edit_text(
         f"🤖 <b>Боты</b> · {label} · страница {page + 1}/{pages}, всего {total}",
@@ -1474,7 +1477,7 @@ def bot_view(ctx: Ctx, bot_id: int, action: str):
         [btn("▶️ Запустить", f"a:bot:{bot_id}:start"), btn("⏹ Остановить", f"a:bot:{bot_id}:stop")],
         [btn("🗑 Удалить", f"a:bot:{bot_id}:delask")] if action != "delask"
         else [btn("⚠️ Точно удалить", f"a:bot:{bot_id}:del")],
-        [btn("👤 Владелец", f"a:user:{b['owner_id']}")],
+        [btn("👤 Владелец", f"a:user:{b['owner_id']}"), btn("🗂 CRM", f"crm:client:{b['owner_id']}")],
         [btn("📊 Начисления сетей", f"a:netfin:{current_month()}:{bot_id}")],
     ]
     if getattr(ctx, "unsub", None):
@@ -1528,9 +1531,10 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.message.edit_text(view[0], reply_markup=view[1])
     await cb.answer()
 
-LOG_FILTERS = ("all", "ban", "balance", "bot", "price", "broadcast", "finance", "access", "config")
+LOG_FILTERS = ("all", "ban", "balance", "bot", "price", "broadcast", "finance", "access", "config", "crm", "ops")
 LOG_LABELS = {"all": "все", "ban": "бан", "balance": "баланс", "bot": "боты", "price": "цены",
-              "broadcast": "рассылки", "finance": "сверка", "access": "доступ", "config": "настройки"}
+              "broadcast": "рассылки", "finance": "сверка", "access": "доступ", "config": "настройки", "crm": "CRM",
+              "ops": "диагностика"}
 
 
 def _log_where(flt: str) -> str:
@@ -1543,6 +1547,8 @@ def _log_where(flt: str) -> str:
         "finance": "WHERE action IN ('finance_cash','finance_import')",
         "access": "WHERE action='staff_access'",
         "config": "WHERE action='platform_config'",
+        "crm": "WHERE action IN ('crm_stage','crm_orders','crm_note')",
+        "ops": "WHERE action='ops_alerts'",
     }.get(flt, "")
 
 
@@ -1574,7 +1580,8 @@ async def admin_log(cb: CallbackQuery, ctx: Ctx) -> None:
     if page < pages - 1:
         nav.append(btn("➡️", f"a:alog:{page + 1}:{flt}"))
     filters = [btn(lbl, f"a:alog:0:{key}") for key, lbl in LOG_LABELS.items()]
-    kb = ikb(*([nav] if nav else []), filters[:3], filters[3:6], filters[6:], [btn("⬅️ Назад", "a:main")])
+    kb = ikb(*([nav] if nav else []), filters[:3], filters[3:6], filters[6:9], filters[9:],
+             [btn("⬅️ Назад", "a:main")])
     await cb.message.edit_text("\n".join(lines), reply_markup=kb)
     await cb.answer()
 

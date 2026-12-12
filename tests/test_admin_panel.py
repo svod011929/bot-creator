@@ -105,8 +105,8 @@ async def test_overview_counts_recorded_status_without_money(env):  # noqa: F811
     seed_bots(ctx, 1, status="error")
     await feed(msg_update(ADMIN, "/admin"))
     text = session.texts()[-1]
-    assert "ботов 4" in text and "running 3" in text and "error 1" in text
-    assert "записанный статус" in text and "₽" not in text
+    assert "Ботов: <b>4</b>" in text and "в БД running: 3" in text and "Ошибки: 1" in text
+    assert "Не проверка ответа Telegram" in text and "₽" not in text
 
 
 async def test_bot_list_paging_is_bounded(env):  # noqa: F811

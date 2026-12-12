@@ -57,20 +57,20 @@ async def _edit_screen(cb: CallbackQuery, text: str, reply_markup: InlineKeyboar
     return False
 
 
-def templates_kb(ctx: Ctx | None = None):
+def templates_kb(ctx: Ctx | None = None, uid: int | None = None):
     """Template buttons. With ctx, templates without a price set by the owner are hidden (not on sale)."""
-    infos = [t for t in templates.all_infos() if ctx is None or ctx.template_on_sale(t.key)]
+    infos = [t for t in templates.all_infos() if ctx is None or ctx.template_on_sale(t.key, uid)]
     return ikb(*[[btn(t.button, f"tpl:{t.key}")] for t in infos]) if infos else ikb([btn("🔄 Обновить", "create")])
 
 
 @router.message(F.text == BTN_CREATE)
 async def choose(message: Message, ctx: Ctx) -> None:
     try:
-        text = comparison_text(ctx)
+        text = comparison_text(ctx, message.from_user.id)
     except RENDER_ERRORS:
         await message.answer(CONDITIONS_UNAVAILABLE)
         return
-    await message.answer(text, reply_markup=templates_kb(ctx))
+    await message.answer(text, reply_markup=templates_kb(ctx, message.from_user.id))
 
 
 @router.callback_query(F.data == "create")
@@ -79,11 +79,11 @@ async def choose_cb(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
     if snapshot is None:
         return
     try:
-        text = comparison_text(ctx)
+        text = comparison_text(ctx, cb.from_user.id)
     except RENDER_ERRORS:
         await cb.answer(CONDITIONS_UNAVAILABLE, show_alert=True)
         return
-    if not await _edit_screen(cb, text, templates_kb(ctx)):
+    if not await _edit_screen(cb, text, templates_kb(ctx, cb.from_user.id)):
         return
     if not await _selection_unchanged(cb, state, snapshot):
         return
@@ -101,7 +101,7 @@ async def template_selected(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> N
         await cb.answer("Шаблон не найден. Откройте «Создать бота» заново.", show_alert=True)
         return
     try:
-        on_sale = ctx.template_on_sale(key)
+        on_sale = ctx.template_on_sale(key, cb.from_user.id)
     except RENDER_ERRORS:
         await cb.answer(CONDITIONS_UNAVAILABLE, show_alert=True)
         return
@@ -155,7 +155,7 @@ async def token_received(message: Message, state: FSMContext, ctx: Ctx) -> None:
     try:
         # Admit a new draft and read its displayed price in the same transaction.
         with ctx.db.tx():
-            if key in templates.TEMPLATE_MODULES and ctx.template_on_sale(key):
+            if key in templates.TEMPLATE_MODULES and ctx.template_on_sale(key, message.from_user.id):
                 t = templates.info(key)
                 price = ctx.template_price(key)
                 draft_id = ctx.db.create_draft(message.from_user.id, key, token, username, title)
