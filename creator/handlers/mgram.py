@@ -8,6 +8,7 @@ from aiogram.types import CallbackQuery
 
 from creator.keyboards import btn, ikb
 from creator.mgram_factory import MgramError, MgramFactory
+from creator.platform_config import PAUSED, allowed
 from creator.services import Ctx
 from creator.tgrass import child_users_count
 
@@ -67,6 +68,9 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
             [btn("🔄 Обновить статус", f"b:{bot_id}:mgram")],
             [btn("⬅️ Назад", f"b:{bot_id}:open")],
         )
+    elif not allowed(ctx.db, "mgram", b["template"]):
+        text = f"📢 <b>Заработок на рассылках · бот ID {bot_id}</b>\n\n{PAUSED}"
+        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
     else:
         if users < MIN_USERS:
             text = (
@@ -103,6 +107,12 @@ async def mgram_register(cb: CallbackQuery, ctx: Ctx) -> None:
     if not b or b["owner_id"] != cb.from_user.id or b["deleted"]:
         await cb.answer("Бот не найден", show_alert=True)
         return
+    if ctx.db.mgram_get(bot_id):
+        await cb.answer("Бот уже подключён", show_alert=True)
+        return
+    if not allowed(ctx.db, "mgram", b["template"]):
+        await cb.answer(PAUSED, show_alert=True)
+        return
     factory = _factory(ctx)
     if not factory or not factory.enabled:
         await cb.answer("Сервис не подключён", show_alert=True)
@@ -118,6 +128,17 @@ async def mgram_register(cb: CallbackQuery, ctx: Ctx) -> None:
 
     await cb.answer("Подключаю…")
     try:
+        # The policy is rechecked after the Telegram await, immediately before dispatch.
+        b = ctx.db.bot(bot_id)
+        if not b or b["owner_id"] != cb.from_user.id:
+            await cb.message.answer("Бот не найден")
+            return
+        if ctx.db.mgram_get(bot_id):
+            await cb.message.answer("Бот уже подключён")
+            return
+        if not allowed(ctx.db, "mgram", b["template"]):
+            await cb.message.answer(PAUSED)
+            return
         result = await factory.register_bot(b["token"], owner_id=b["owner_id"])
         data = result.get("data") or result
         ctx.db.mgram_save(

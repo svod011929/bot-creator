@@ -17,7 +17,7 @@ BTN_CABINET = "💼 Мой кабинет"
 BTN_PARTNERS = "👥 Партнёры"
 BTN_RESALE = "🛒 Перепродажа"
 BTN_INFO = "📰 Информация"
-BTN_ADMIN = "🛠 Админ-панель"  # shown only to configured admins; access is re-checked server-side
+BTN_ADMIN = "🛠 Админ-панель"  # shown to configured admins and active delegated staff; rights re-checked server-side
 BTN_CONTENT = "📚 Контент ботов"
 MENU_BUTTONS = {BTN_CREATE, BTN_MY, BTN_CABINET, BTN_PARTNERS, BTN_RESALE, BTN_INFO}
 

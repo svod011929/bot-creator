@@ -10,8 +10,10 @@ from aiogram.types import CallbackQuery, Message
 
 from creator.boostly import BoostlyError
 from creator.boostly_rewards import summary
+from creator.handlers.access import private_admin
 from creator.keyboards import btn, ikb
 from creator.money import rub
+from creator.platform_config import PAUSED, PolicyError, allowed, submit_application
 from creator.services import Ctx
 from creator.tgrass import child_users_count
 
@@ -71,6 +73,10 @@ async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
             f"Пользователей: {users}"
         )
         kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
+    elif not allowed(ctx.db, "boostly", b["template"]):
+        status = STATUS.get(row["status"], "статус неизвестен") if row else "заявка не записана"
+        text = f"🚀 <b>Boostly · бот ID {bot_id}</b>\n\nСтатус: {status}\n\n{PAUSED}"
+        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
     elif row and row["status"] == "disabled":
         text = (
             f"🚀 <b>Boostly · бот ID {bot_id}</b>\n\n"
@@ -104,12 +110,20 @@ async def apply(cb: CallbackQuery, ctx: Ctx) -> None:
     if not b:
         await cb.answer("Бот не найден", show_alert=True)
         return
+    if not allowed(ctx.db, "boostly", b["template"]):
+        await cb.answer(PAUSED, show_alert=True)
+        return
     users = child_users_count(ctx.sup.bot_dir(bot_id))
     need = int(ctx.price("BOOSTLY_MIN_USERS"))
     if users < need:
         await cb.answer(f"Нужно минимум {need} пользователей в боте, сейчас {users}.", show_alert=True)
         return
-    if not ctx.db.boostly_apply(bot_id, cb.from_user.id, users):
+    try:
+        accepted = submit_application(ctx.db, "boostly", bot_id, cb.from_user.id, users)
+    except PolicyError as exc:
+        await cb.answer(str(exc), show_alert=True)
+        return
+    if not accepted:
         await cb.answer("Заявка уже подана или бот подключён", show_alert=True)
         return
     await cb.answer("Заявка отправлена")
@@ -137,7 +151,7 @@ async def apply(cb: CallbackQuery, ctx: Ctx) -> None:
 
 @router.callback_query(F.data.startswith("a:bl:ok:"))
 async def admin_ok(cb: CallbackQuery, ctx: Ctx) -> None:
-    if not ctx.is_admin(cb.from_user.id):
+    if not private_admin(cb, ctx):
         await cb.answer("Нет доступа", show_alert=True)
         return
     bot_id = int(cb.data.split(":")[-1])
@@ -176,7 +190,7 @@ async def admin_ok(cb: CallbackQuery, ctx: Ctx) -> None:
 
 @router.callback_query(F.data.startswith("a:bl:no:"))
 async def admin_no(cb: CallbackQuery, ctx: Ctx) -> None:
-    if not ctx.is_admin(cb.from_user.id):
+    if not private_admin(cb, ctx):
         await cb.answer("Нет доступа", show_alert=True)
         return
     bot_id = int(cb.data.split(":")[-1])
@@ -196,7 +210,7 @@ async def admin_no(cb: CallbackQuery, ctx: Ctx) -> None:
 
 @router.callback_query(F.data == "a:bl:list")
 async def admin_list(cb: CallbackQuery, ctx: Ctx) -> None:
-    if not ctx.is_admin(cb.from_user.id):
+    if not private_admin(cb, ctx):
         await cb.answer("Нет доступа", show_alert=True)
         return
     rows = ctx.db.all(

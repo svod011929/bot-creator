@@ -55,3 +55,13 @@ class Withdraw(StatesGroup):
 class OwnerPayout(StatesGroup):
     api_key = State()
     coin_rate = State()
+
+
+class StaffAccess(StatesGroup):
+    target = State()
+    draft = State()
+    lookup = State()
+
+
+class PlatformConfig(StatesGroup):
+    confirm = State()

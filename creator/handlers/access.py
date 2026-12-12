@@ -6,9 +6,14 @@ from aiogram.types import CallbackQuery, Message
 from creator.services import Ctx
 
 
-def private_admin(event, ctx: Ctx) -> bool:
-    """Current ADMIN_IDS member acting in their own private chat. Button visibility is never trusted."""
+def own_private_chat(event) -> bool:
+    """Reject groups, forwarded/inline callbacks and other users’ private chats."""
     user = getattr(event, "from_user", None)
     message = event.message if isinstance(event, CallbackQuery) else event
     return (user is not None and isinstance(message, Message) and message.chat.type == "private"
-            and message.chat.id == user.id and ctx.is_admin(user.id))
+            and message.chat.id == user.id)
+
+
+def private_admin(event, ctx: Ctx) -> bool:
+    """Full admin only. Delegated permissions never satisfy this check."""
+    return own_private_chat(event) and ctx.is_admin(event.from_user.id)

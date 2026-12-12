@@ -18,6 +18,7 @@ from aiogram.filters import Filter
 from aiogram.types import CallbackQuery, Message, TelegramObject
 
 from creator.config import support_url
+from creator.handlers.access import private_admin
 from creator.keyboards import btn, ikb, url_btn
 from creator.services import Ctx
 
@@ -186,7 +187,7 @@ class AdminForward(Filter):
 
     async def __call__(self, message: Message, ctx: Ctx) -> bool:
         user = message.from_user
-        return bool(message.forward_origin and user and ctx.is_admin(user.id))
+        return bool(message.forward_origin and user and private_admin(message, ctx))
 
 
 @router.message(AdminForward())

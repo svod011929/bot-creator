@@ -98,6 +98,8 @@ def comparison_text(ctx: Ctx) -> str:
         price = _nonnegative(ctx.template_price(key))
         cost = "бесплатно" if price == 0 else html.escape(rub(price))
         blocks.append(f"<b>{html.escape(templates.info(key).title)}</b>\n{description}\nСоздание: {cost}")
+    if len(blocks) == 1:
+        return "Новые заказы временно недоступны. Уже созданные боты доступны в разделе «Мои боты»."
     blocks.extend((_hosting_text(ctx), COMPARISON_FOOTER))
     return _bounded("\n\n".join(blocks))
 

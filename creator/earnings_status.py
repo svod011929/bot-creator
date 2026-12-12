@@ -11,6 +11,7 @@ from child import templates
 from creator.db import day_start
 from creator.keyboards import btn, ikb
 from creator.money import rub
+from creator.platform_config import PAUSED, allowed
 from creator.tgrass import child_users_for_card
 
 STATUS = {
@@ -73,6 +74,7 @@ def owner_screen(ctx, b, network: str):
     enabled = getattr(ctx, service) is not None
     row = _record(ctx, bot_id, network)
     status = _field(row, "status")
+    accepting = allowed(ctx.db, service, b["template"])
     lines = [f"💸 <b>Доп заработок {title} — бот ID {bot_id}</b>",
              "Сеть включена в креаторе." if enabled else "Сеть выключена в креаторе. Обратитесь к администратору.",
              f"В учёте: {record_status(row)}."]
@@ -87,7 +89,7 @@ def owner_screen(ctx, b, network: str):
                 "rejected": "Заявка отклонена. Уточните условия у администратора перед повторной подачей.",
                 "disabled": "Подключение отключено администратором. Уточните причину у него."}
     lines.append(guidance.get(status, "Уточните состояние у администратора.") if isinstance(status, str)
-                 else "Можно подать заявку при выполнении текущих условий." if row is None
+                 else ("Можно подать заявку при выполнении текущих условий." if accepting else PAUSED) if row is None
                  else "Уточните состояние у администратора.")
     if enabled:
         try:
@@ -105,7 +107,10 @@ def owner_screen(ctx, b, network: str):
     lines += ["Для нового подключения: сначала factory; при ошибке регистрации — автоматический relay. Выбирать режим не нужно.",
               DISCLAIMER, "Начисления креатора — в рублях. Гарантированного дохода нет."]
     rows = []
-    if enabled and status not in ("pending", "approved"):
+    if enabled and status not in ("pending", "approved") and not accepting:
+        if PAUSED not in lines:
+            lines.append(PAUSED)
+    elif enabled and status not in ("pending", "approved"):
         rows.append([btn("📝 Подать заявку", f"b:{bot_id}:{'tgapply' if network == 'tgr' else 'pfapply'}")])
     rows.append([admin_contact_btn(ctx)])
     other = ctx.piarflow if network == "tgr" else ctx.tgrass

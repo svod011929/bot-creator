@@ -13,6 +13,7 @@ from creator.db import day_start
 from creator.handlers.access import private_admin
 from creator.keyboards import btn, ikb, url_btn
 from creator.money import rub
+from creator.platform_config import PAUSED, PolicyError, allowed, submit_application
 from creator.services import Ctx
 from creator.tgrass import TGrassError
 
@@ -67,12 +68,20 @@ async def owner_apply(cb: CallbackQuery, ctx: Ctx, b, mode: str | None = None) -
     if mode is not None and mode not in ("relay", "factory"):
         await cb.answer("Устаревшая кнопка. Откройте «💸 Доп заработок» снова.", show_alert=True)
         return
+    if not allowed(ctx.db, "tgrass", b["template"]):
+        await cb.answer(PAUSED, show_alert=True)
+        return
     svc = ctx.tgrass
     users, need = svc.users(b["id"]), svc.min_users()
     if users < need:
         await cb.answer(f"Нужно минимум {need} пользователей в боте, сейчас {users}.", show_alert=True)
         return
-    if not ctx.db.tgrass_apply(b["id"], cb.from_user.id, users, mode="factory"):
+    try:
+        accepted = submit_application(ctx.db, "tgrass", b["id"], cb.from_user.id, users)
+    except PolicyError as exc:
+        await cb.answer(str(exc), show_alert=True)
+        return
+    if not accepted:
         await cb.answer("Заявка уже подана или бот уже подключён.", show_alert=True)
         return
     await cb.answer("✅ Заявка отправлена администратору", show_alert=True)

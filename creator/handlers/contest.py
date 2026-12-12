@@ -6,6 +6,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from creator.contest import leaderboard_text
+from creator.handlers.access import private_admin
 from creator.keyboards import btn, cancel_kb, ikb
 from creator.services import Ctx
 from creator.states import Admin
@@ -27,14 +28,14 @@ def contest_kb(is_admin: bool = False) -> object:
 @router.callback_query(F.data == "contest:view")
 async def view(cb: CallbackQuery, ctx: Ctx) -> None:
     text = leaderboard_text(ctx, cb.from_user.id)
-    is_admin = ctx.is_admin(cb.from_user.id)
+    is_admin = private_admin(cb, ctx)
     await show(cb, text, contest_kb(is_admin))
     await cb.answer()
 
 
 @router.callback_query(F.data == "a:contest:new")
 async def new_start(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
-    if not ctx.is_admin(cb.from_user.id):
+    if not private_admin(cb, ctx):
         await cb.answer("Нет доступа", show_alert=True)
         return
     await state.set_state(Admin.contest)
@@ -45,7 +46,7 @@ async def new_start(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
 
 @router.message(Admin.contest, F.text)
 async def new_input(message: Message, state: FSMContext, ctx: Ctx) -> None:
-    if not ctx.is_admin(message.from_user.id):
+    if not private_admin(message, ctx):
         await state.clear()
         return
     data = await state.get_data()
@@ -85,7 +86,7 @@ async def new_input(message: Message, state: FSMContext, ctx: Ctx) -> None:
 
 @router.callback_query(F.data == "a:contest:end")
 async def end(cb: CallbackQuery, ctx: Ctx) -> None:
-    if not ctx.is_admin(cb.from_user.id):
+    if not private_admin(cb, ctx):
         await cb.answer("Нет доступа", show_alert=True)
         return
     c = ctx.db.contest_active()
