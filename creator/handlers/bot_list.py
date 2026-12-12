@@ -10,7 +10,7 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from creator.bot_list import STATUSES, cached, data, fresh, normalize_query, remember, render
+from creator.bot_list import STATUSES, cached, data, fresh, normalize_query, picker, remember, render
 from creator.bot_setup import TOKEN_LIKE, bot_url
 from creator.keyboards import bot_card_kb, btn, ikb
 from creator.services import Ctx
@@ -19,12 +19,16 @@ from creator.states import BotList
 router = Router(name="bot_list")
 EXPORT_CHUNK = 3500  # символов текста в одном сообщении экспорта (без учёта <pre>)
 EXPORT_MAX_PAGES = 100  # страницы 0..100, т.е. до 101 страницы за один экспорт
-REQUEST = re.compile(r"bl:([0-9a-f]{8}):(search|back|reset|export|p:-?[0-9]{1,19}|f:(?:all|running|stopped|restarting|error))")
+REQUEST = re.compile(
+    r"bl:([0-9a-f]{8}):(search|back|reset|export|tpl|p:-?[0-9]{1,19}|"
+    r"f:(?:all|running|stopped|restarting|error)|"
+    r"t:(?:all|clicker|refbot|starbot|microtasks|digishop))"
+)
 OPEN = re.compile(r"b:([1-9][0-9]{0,18}):open")
 STALE = "Список или действие устарели. Откройте «Мои боты» заново."
 ACTIVE = "Завершите текущую настройку или нажмите /cancel."
-PROMPT = ("Пришлите ID бота или часть username (можно с @). Число — точный ID. "
-          "Токен не нужен. До 32 символов username.")
+PROMPT = ("Пришлите ID бота, часть username или название (можно с @). Число — точный ID. "
+          "Токен не нужен. До 32 символов.")
 
 
 def private(target) -> bool:
@@ -119,6 +123,9 @@ async def callbacks(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
             if current is not None and current.nonce == view.nonce:
                 await state.set_state(BotList.search)
                 await state.set_data({"list_nonce": view.nonce})
+    elif action == "tpl":
+        text, markup = picker(view)
+        await send(cb, text, markup)
     elif action == "export":
         # Экспорт с учётом текущего поиска и фильтра
         from creator.bot_list import page as list_page
@@ -171,11 +178,13 @@ async def callbacks(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
         return
     else:
         if action == "reset":
-            view = replace(view, query="", status="all", page=0)
+            view = replace(view, query="", status="all", template="all", page=0)
         elif action.startswith("p:"):
             view = replace(view, page=int(action[2:]))
         elif action.startswith("f:"):
             view = replace(view, status=action[2:], page=0)
+        elif action.startswith("t:"):
+            view = replace(view, template=action[2:], page=0)
         await display(cb, state, ctx, view, before)
     await cb.answer()
 
@@ -193,7 +202,7 @@ async def search_value(message: Message, state: FSMContext, ctx: Ctx):
     try:
         query = normalize_query(message.text)
     except ValueError:
-        await send(message, "Введите корректный ID или часть username. Токен не нужен.",
+        await send(message, "Введите корректный ID, часть username или название. Токен не нужен.",
                    ikb([btn("Назад к списку", data(view, "back"))]))
         return
     await display(message, state, ctx, replace(view, query=query, page=0), before)

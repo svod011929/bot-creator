@@ -123,3 +123,12 @@ async def test_card_shows_hosting_ended_warning(listing):
     texts = [m.text for m in w.session.requests if isinstance(m, (EditMessageText, SendMessage))]
     assert "⚠️ Хостинг закончился" in texts[-1]
     assert "Мало пользователей" not in texts[-1]
+
+
+async def test_export_honors_template_filter(listing):
+    w = listing
+    await w.feed(msg_update(OWNER, "🤖 Мои боты"))
+    await w.feed(cb_update(OWNER, _button(w, ":tpl")))
+    await w.feed(cb_update(OWNER, _button(w, ":t:refbot")))
+    rows = _rows(await _export(w))
+    assert len(rows) == 7 and all(r.split(";")[2] == "refbot" for r in rows)
