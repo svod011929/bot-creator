@@ -14,9 +14,11 @@ from creator.tgrass import child_users_for_card
 
 STATUSES = {"all": "Все", "running": "Запущен", "stopped": "Остановлен",
             "restarting": "Перезапускается", "error": "Ошибка"}
+TEMPLATES = {"all": "Все шаблоны", "clicker": "Кликер", "refbot": "Реферальный",
+             "starbot": "Звёздный", "microtasks": "Микрозадачи", "digishop": "Магазин"}
 SIZE, TTL, CACHE_LIMIT = 10, 900, 128
 NONCE = re.compile(r"[0-9a-f]{8}")
-QUERY = re.compile(r"[A-Za-z0-9_]{1,32}")
+QUERY = re.compile(r"[A-Za-z0-9_А-Яа-яЁё\- ]{1,32}")
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,7 @@ class View:
     nonce: str
     query: str = ""
     status: str = "all"
+    template: str = "all"
     page: int = 0
     expires: float = 0
 
@@ -35,19 +38,20 @@ def fresh() -> View:
 def normalize_query(raw: str) -> str:
     if not isinstance(raw, str) or len(raw) > 33:
         raise ValueError("Invalid search")
-    query = raw.strip().removeprefix("@")
+    query = " ".join(raw.strip().removeprefix("@").split())
     if not QUERY.fullmatch(query):
         raise ValueError("Invalid search")
     if query.isascii() and query.isdigit():
         if len(query) > 19 or not 0 < int(query) <= 2 ** 63 - 1:
             raise ValueError("Invalid ID")
         return str(int(query))
-    return query.lower()
+    return query.casefold()
 
 
 def valid(view) -> bool:
     if (not isinstance(view, View) or not isinstance(view.nonce, str) or not NONCE.fullmatch(view.nonce)
             or not isinstance(view.query, str) or not isinstance(view.status, str) or view.status not in STATUSES
+            or not isinstance(view.template, str) or view.template not in TEMPLATES
             or type(view.page) is not int or view.page < 0 or type(view.expires) not in (float, int)
             or not time.monotonic() < view.expires <= time.monotonic() + TTL):
         return False
@@ -73,25 +77,52 @@ def remember(ctx, uid: int, view: View) -> None:
 
 
 def page(db, uid: int, view: View):
-    if view.status not in STATUSES or type(view.page) is not int:
+    if view.status not in STATUSES or view.template not in TEMPLATES or type(view.page) is not int:
         raise ValueError("Invalid list")
     where, args = "owner_id=? AND deleted=0", [uid]
     if view.status != "all":
         where += " AND status=?"
         args.append(view.status)
+    if view.template != "all":
+        where += " AND template=?"
+        args.append(view.template)
+    text_query = ""
     if view.query:
         query = normalize_query(view.query)
         if query.isdigit():
             where += " AND id=?"
             args.append(int(query))
         else:
-            where += " AND LOWER(username) LIKE ? ESCAPE '\\'"
-            args.append("%" + query.replace("\\", "\\\\").replace("_", "\\_").replace("%", "\\%") + "%")
+            text_query = query
+    if text_query:
+        # SQLite LOWER/LIKE не понимают кириллицу, поэтому текст сверяем в Python (только боты владельца).
+        found = [row for row in db.all("SELECT id,template,username,status,title FROM bots WHERE " + where
+                                        + " ORDER BY id", *args)
+                 if text_query in str(row["username"] or "").casefold()
+                 or text_query in str(row["title"] or "").casefold()]
+        total = len(found)
+        view = replace(view, page=min(max(0, view.page), max(0, (total - 1) // SIZE)))
+        rows = found[view.page * SIZE:(view.page + 1) * SIZE]
+        return rows, total, view
     total = db.one("SELECT COUNT(*) AS n FROM bots WHERE " + where, *args)["n"]
     view = replace(view, page=min(max(0, view.page), max(0, (total - 1) // SIZE)))
     rows = db.all("SELECT id,template,username,status FROM bots WHERE " + where
                   + " ORDER BY id LIMIT ? OFFSET ?", *args, SIZE, view.page * SIZE)
     return rows, total, view
+
+
+def template_label(view: View) -> str:
+    current = "Все" if view.template == "all" else TEMPLATES[view.template]
+    return ("✅ " if view.template != "all" else "") + f"🧩 Шаблон: {current}"
+
+
+def picker(view: View):
+    """Компактное подменю выбора шаблона (статус, поиск и страница не меняются до выбора)."""
+    buttons = [btn(("✅ " if key == view.template else "") + label, data(view, "t:" + key))
+               for key, label in TEMPLATES.items()]
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([btn("Назад к списку", data(view, "back"))])
+    return "🧩 <b>Выберите шаблон</b>\nФильтр применится к списку, поиску и экспорту.", ikb(*rows)
 
 
 def data(view: View, action: str) -> str:
@@ -103,7 +134,7 @@ def render(ctx, uid: int, view: View):
     lines = [
         f"🤖 <b>Ваши боты</b> ({total})",
         f"Страница {view.page + 1} из {max(1, (total + SIZE - 1) // SIZE)}",
-        f"Статус: {STATUSES[view.status]} · Поиск: {'вкл' if view.query else 'выкл'}",
+        f"Статус: {STATUSES[view.status]} · Шаблон: {TEMPLATES[view.template]} · Поиск: {'вкл' if view.query else 'выкл'}",
     ]
     # Компактный список; детали в expandable blockquote
     details = []
@@ -123,7 +154,7 @@ def render(ctx, uid: int, view: View):
         buttons.append([btn(label, f"b:{row['id']}:open")])
         details.append(f"ID {row['id']} · {html.escape(name)} · {users_s} 👤 · {title}")
     if not rows:
-        if not view.query and view.status == "all":
+        if not view.query and view.status == "all" and view.template == "all":
             lines.append("У вас пока нет ботов.")
             lines.append("Нажмите кнопку ниже или «🔨 Создать бота» в меню.")
             buttons.append([btn("🔨 Создать первого бота", "create")])
@@ -140,9 +171,11 @@ def render(ctx, uid: int, view: View):
         nav.append(btn("Следующая ➡️", data(view, f"p:{view.page + 1}")))
     if nav:
         buttons.append(nav)
-    # Фильтры компактнее
-    filters = [btn(label, data(view, "f:" + key)) for key, label in STATUSES.items()]
+    # Фильтры компактнее: активный помечен ✅, шаблон выбирается в подменю
+    filters = [btn(("✅ " if key == view.status else "") + label, data(view, "f:" + key))
+               for key, label in STATUSES.items()]
     buttons.extend(filters[i:i + 2] for i in range(0, len(filters), 2))
+    buttons.append([btn(template_label(view), data(view, "tpl"))])
     buttons.extend(([btn("🔎 Поиск", data(view, "search"))],
                      [btn("📤 Экспорт", data(view, "export")), btn("Сбросить поиск и фильтр", data(view, "reset"))]))
     return "\n".join(lines), ikb(*buttons), view
