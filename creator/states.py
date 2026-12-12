@@ -71,3 +71,11 @@ class CRM(StatesGroup):
     catalog = State()
     search = State()
     confirm = State()
+
+
+class Economics(StatesGroup):
+    scenario = State()
+
+
+class DesignInput(StatesGroup):
+    active = State()

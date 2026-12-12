@@ -10,7 +10,7 @@ from aiogram.types import CallbackQuery, Message
 
 from creator.boostly import BoostlyError
 from creator.boostly_rewards import summary
-from creator.handlers.access import private_admin
+from creator.handlers.access import own_private_chat, private_admin
 from creator.keyboards import btn, ikb
 from creator.money import rub
 from creator.platform_config import PAUSED, PolicyError, allowed, submit_application
@@ -23,7 +23,7 @@ router = Router(name="boostly")
 
 STATUS = {
     "pending": "⏳ заявка на рассмотрении",
-    "approved": "✅ подключён (трансляция через конструктор)",
+    "approved": "✅ одобрение записано (трансляция через конструктор)",
     "rejected": "❌ заявка отклонена",
     "disabled": "⛔ отключён администратором",
 }
@@ -63,20 +63,21 @@ async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
             f"Отменено: {rewards.cancelled} · на проверке: {rewards.review}\n\n"
             "Начисление после оплаты сетью и не ранее 3 дней с подтверждения. "
             "При более длительном удержании — позже. Старые начисления не пересчитаны.\n\n"
-            "Задания приходят от площадки через конструктор. Ключ площадки в бота не передаётся."
+            "Событие оплаты означает оплату внутри сети, а не перевод на банковский счёт. "
+            "Задания поступают через конструктор; доступность сети этим экраном не проверяется."
         )
-        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
+        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")])
     elif row and row["status"] == "pending":
         text = (
             f"🚀 <b>Boostly · бот ID {bot_id}</b>\n\n"
             f"Статус: {STATUS['pending']}\n"
             f"Пользователей: {users}"
         )
-        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
+        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")])
     elif not allowed(ctx.db, "boostly", b["template"]):
         status = STATUS.get(row["status"], "статус неизвестен") if row else "заявка не записана"
         text = f"🚀 <b>Boostly · бот ID {bot_id}</b>\n\nСтатус: {status}\n\n{PAUSED}"
-        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:open")])
+        kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")])
     elif row and row["status"] == "disabled":
         text = (
             f"🚀 <b>Boostly · бот ID {bot_id}</b>\n\n"
@@ -85,7 +86,7 @@ async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
         )
         kb = ikb(
             [btn("📝 Подать заявку снова", f"b:{bot_id}:blapply")],
-            [btn("⬅️ Назад", f"b:{bot_id}:open")],
+            [btn("⬅️ Назад", f"b:{bot_id}:g:earn")],
         )
     else:
         extra = f"Минимум пользователей: {need}. " if need > 0 else ""
@@ -97,7 +98,7 @@ async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
         )
         kb = ikb(
             [btn("📝 Подать заявку", f"b:{bot_id}:blapply")],
-            [btn("⬅️ Назад", f"b:{bot_id}:open")],
+            [btn("⬅️ Назад", f"b:{bot_id}:g:earn")],
         )
     await cb.message.edit_text(text, reply_markup=kb)
     await cb.answer()
@@ -105,6 +106,9 @@ async def screen(cb: CallbackQuery, ctx: Ctx) -> None:
 
 @router.callback_query(F.data.regexp(r"^b:\d+:blapply$"))
 async def apply(cb: CallbackQuery, ctx: Ctx) -> None:
+    if not own_private_chat(cb):
+        await cb.answer("Откройте личный чат с конструктором", show_alert=True)
+        return
     bot_id = int(cb.data.split(":")[1])
     b = _bot_of(ctx, bot_id, cb.from_user.id)
     if not b:
@@ -131,7 +135,7 @@ async def apply(cb: CallbackQuery, ctx: Ctx) -> None:
         await cb.message.edit_text(
             f"📝 Заявка на Boostly для бота ID {bot_id} отправлена.\n"
             "Администратор рассмотрит её.",
-            reply_markup=ikb([btn("⬅️ Назад", f"b:{bot_id}:open")]),
+            reply_markup=ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")]),
         )
     except TelegramBadRequest:
         pass

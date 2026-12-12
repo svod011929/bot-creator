@@ -56,6 +56,7 @@ def cabinet_kb(uid: int | None = None):
         [btn("➕ Пополнить баланс", "cab:topup", style="primary")],
         [btn("💸 Вывести заработанное", "cab:wd")],
         [btn("📜 История операций", "cab:history"), btn("📄 Мои заявки на вывод", "cab:wdl:0")],
+        [btn("📈 Монетизация", "mon:home:30", style="primary")],
         [btn("🚀 Продвижение", "cab:promo"), btn("👥 Партнёры", "home:partners")],
     ]
     if uid is not None:

@@ -92,6 +92,7 @@ def ensure_schema(db: DB) -> None:
         c.execute("CREATE INDEX IF NOT EXISTS ix_finance_cash_history ON finance_cash_revisions(month,id DESC)")
         for table in ("tgrass_ops", "pf_ops", "boostly_ops", "unsubscribe_penalties"):
             c.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_finance_date ON {table}(created_at)")
+            c.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_owner_date ON {table}(owner_id,created_at,bot_id)")
         c.execute("CREATE INDEX IF NOT EXISTS ix_boostly_rewards_paid ON boostly_rewards(paid_at)")
 
 

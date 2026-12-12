@@ -42,7 +42,7 @@ async def open_stats(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         await cb.answer(ACTIVE, show_alert=True)
         return
     data = await asyncio.to_thread(read, ctx.sup.bot_dir(bot_id) / "bot.db")
-    op = await asyncio.to_thread(op_income, ctx.db, bot_id)
+    op = await asyncio.to_thread(op_income, ctx.db, bot_id, owner_id=uid)
     latest = _owned(ctx, bot_id, uid)
     if latest is None or latest["token"] != row["token"]:
         await cb.answer(UNAVAILABLE, show_alert=True)

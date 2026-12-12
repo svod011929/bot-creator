@@ -27,7 +27,7 @@ from aiogram.types import (
     TelegramObject,
 )
 
-from child import templates
+from child import design, templates
 from child.boostly import BTN_TASKS as BTN_BOOSTLY
 from child.boostly import CHECK_CB as BL_CHECK_CB
 from child.boostly import TASKS_CHECK_CB as BL_TASKS_CHECK_CB
@@ -249,7 +249,9 @@ class ChildApp:
         return f"\n\n<i>🤖 Бот создан в @{creator}</i>" if valid_username(creator) else ""
 
     def menu(self, uid: int) -> ReplyKeyboardMarkup:
-        rows = [list(r) for r in self.template.menu_rows(self)]
+        base = self.template.menu_rows(self)
+        doc = design.runtime_document(self.dir, self.info.key, base)
+        rows = design.menu_rows(base, doc["current"])
         rows.append([BTN_PROFILE, BTN_WITHDRAW])
         if self.boostly is not None:
             rows.append([BTN_BOOSTLY])
@@ -460,6 +462,59 @@ def build_core_router(app: ChildApp) -> Router:
         if hasattr(app.template, "pause_forms"):
             app.template.pause_forms(app, uid)
         await send_home(message, app, uid)
+
+    def public_sections():
+        base = app.template.menu_rows(app)
+        return design.runtime_document(app.dir, app.info.key, base)
+
+    def sections_screen(doc):
+        pages = doc["current"]["pages"]
+        return (
+            "📚 <b>Разделы</b>\nВыберите информационную страницу.",
+            ui_ikb(*[[ui_btn(page["title"], f"dpage:{doc['revision']}:{index}")]
+                     for index, page in enumerate(pages) if page]),
+        )
+
+    @r.message(F.text == design.BTN_PAGES)
+    async def sections(message: Message, state: FSMContext) -> None:
+        uid = message.from_user.id
+        if not private_chat(message.chat.type, message.chat.id, uid):
+            await message.answer("Откройте личный чат с ботом.")
+            return
+        if await state.get_state() is not None:
+            await message.answer("Сначала завершите текущую форму или вернитесь на /menu.")
+            return
+        if app.db.user(uid) is None:
+            await message.answer("Нажмите /start")
+            return
+        doc = public_sections()
+        if not doc["current"]["enabled"]:
+            await message.answer("Разделы сейчас недоступны. Обновите меню: /menu.")
+            return
+        await show(message, *sections_screen(doc))
+
+    @r.callback_query(F.data.startswith("dpage:"))
+    async def section_page(cb: CallbackQuery, state: FSMContext) -> None:
+        if not isinstance(cb.message, Message) or not private_chat(cb.message.chat.type, cb.message.chat.id, cb.from_user.id):
+            await cb.answer("Откройте личный чат с ботом.", show_alert=True)
+            return
+        if await state.get_state() is not None or app.db.user(cb.from_user.id) is None:
+            await cb.answer("Завершите текущую форму или откройте /menu.", show_alert=True)
+            return
+        doc = public_sections()
+        parts = cb.data.split(":")
+        if len(parts) != 3 or parts[1] != doc["revision"] or not doc["current"]["enabled"]:
+            await cb.answer("Раздел изменился. Откройте его заново через меню.", show_alert=True)
+            return
+        if parts[2] == "back":
+            await show(cb, *sections_screen(doc))
+        elif parts[2] in {str(i) for i in range(design.PAGE_COUNT)} and doc["current"]["pages"][int(parts[2])]:
+            page = doc["current"]["pages"][int(parts[2])]
+            await show(cb, design.page_text(page), ui_ikb([ui_btn("⬅️ Разделы", f"dpage:{doc['revision']}:back")]))
+        else:
+            await cb.answer("Раздел недоступен.", show_alert=True)
+            return
+        await cb.answer()
 
     @r.callback_query(F.data == "chk_sub")
     async def check_sub(cb: CallbackQuery) -> None:

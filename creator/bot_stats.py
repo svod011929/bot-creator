@@ -52,7 +52,7 @@ def read(path: Path, now: int | None = None) -> dict | str:
         conn.close()
 
 
-def op_income(db, bot_id: int, now_ts: int | None = None) -> dict:
+def op_income(db, bot_id: int, now_ts: int | None = None, *, owner_id: int | None = None) -> dict:
     """Доход с ОП (TGrass + PiarFlow + Boostly) из базы конструктора. Возвращает число заданий и копейки."""
     from creator.db import day_start
 
@@ -63,7 +63,7 @@ def op_income(db, bot_id: int, now_ts: int | None = None) -> dict:
     def _sum(since: int) -> tuple[int, int]:
         def _one(fn) -> tuple[int, int]:
             try:
-                count, kop = fn(bot_id, since)
+                count, kop = fn(bot_id, since) if owner_id is None else fn(bot_id, since, owner_id)
                 return int(count), int(kop)
             except (TypeError, ValueError, ArithmeticError, AttributeError):
                 return 0, 0

@@ -68,7 +68,7 @@ def sections(*, approver: bool = False, tgrass: bool = False, piarflow: bool = F
             (Link("🔄 Сверка запуска", "a:diag:fleet"),),
         )),
         "fin": Section("💰 Финансы", "Оборот, обязательства, поступления и тарифы. Не смешивайте баланс и прибыль.", (
-            (Link("📊 Финансовая сводка", "a:economy:7", True),),
+            (Link("📊 Финансовая сводка", "a:economy:7", True), Link("🧮 Экономика", "eco:home")),
             (Link("💰 Поступления", "a:cash"), Link("🧾 Выписки", "a:evidence")),
             (Link("🛡 Обязательства", "a:obligations"), Link("📊 Начисления", "a:netfin")),
             (Link("💳 LavePay", "a:lave:0"), Link("💰 Тарифы", "a:prices")),
@@ -97,11 +97,11 @@ def sections(*, approver: bool = False, tgrass: bool = False, piarflow: bool = F
             (Link("🧹 Настройки очистки", "a:set:cleanup"), Link("👥 Команда и права", "a:staff:0")),
         )),
         "integ": Section("📈 Монетизация", "Заявки и доходы сетей, условия подключения, источники и состояние API.", (
-            (Link("📊 Монетизация и заявки", "a:monetization:7", True),),
+            (Link("📊 Монетизация и заявки", "a:monetization:7", True), Link("🧮 Экономика", "eco:home")),
             (Link("🔎 Сверка Boostly", "a:blreview:0"), Link("📊 Начисления", "a:netfin")),
             (Link("🔌 Подключения сетей", "a:g:providers"), Link("🎚 Приём заявок", "cf:scope:all")),
             (Link("📡 Источники ОП", "src:home"), Link("🔑 Ключи", "ik:home")),
-            (Link("🩺 Состояние интеграций", "a:diag:providers"),),
+            (Link("🩺 Состояние API", "a:diag:providers"), Link("🎚 Условия сетей", "a:mon:terms")),
         )),
         "providers": Section("🔌 Подключения сетей", "Управление заявками и подключениями. MGRAM — статус в диагностике.",
                              provider_rows),

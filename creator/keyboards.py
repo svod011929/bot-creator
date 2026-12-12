@@ -123,6 +123,7 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
             [btn("🎨 Оформление", presentation_callback(i, "home"), ButtonStyle.PRIMARY),
              btn("📈 Активность", activity_request(i), ButtonStyle.PRIMARY)],
         ]
+        rows.append([btn("🧩 Конструктор меню · 5A", f"dsg:{i}:open", ButtonStyle.PRIMARY)])
         if b["template"] in {"refbot", "starbot", "clicker"}:
             rows.append([btn("📚 Контент", callback(b, "home"))])
         rows.append([btn("⬅️ К карточке", f"b:{i}:open")])
