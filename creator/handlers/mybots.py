@@ -19,6 +19,7 @@ from creator.services import Ctx
 from creator.states import BotEdit
 from creator.tgrass import child_users_for_card
 from creator.ui import screen
+from creator.workspace import hosting_notice, safe_label
 
 router = Router(name="mybots")
 
@@ -54,12 +55,14 @@ def card_text(ctx: Ctx, b) -> str:
     except (TypeError, ValueError, ArithmeticError, AttributeError):
         op_day = op_week = "н/д"
 
-    status = STATUS_TEXT.get(b["status"], b["status"])
-    username = html.escape(b["username"] or "—")
+    status = STATUS_TEXT.get(b["status"], "⚪ Статус неизвестен")
+    username = safe_label(b["username"], secret=b.get("token", "") if isinstance(b, dict) else b["token"])
     main = [
         f"🤖 <b>Бот #{b['id']}</b>",
         f"{status} · @{username}",
-        f"Шаблон: {t.button}",
+        f"Шаблон: {html.escape(t.button)}",
+        f"💳 Хостинг: <b>{rub(b['hosting_balance'])}</b> ({_hosting_left_label(b['hosting_balance'], day)})",
+        f"👑 VIP: {'да' if b['vip'] else 'нет'}",
     ]
     if b["sale_price"] is not None:
         main.append(f"🛒 На продаже за {rub(b['sale_price'])}")
@@ -68,11 +71,10 @@ def card_text(ctx: Ctx, b) -> str:
         f"Пользователи: {users_s} (активных {active_s})",
         f"Доход ОП: сегодня {op_day} · 7д {op_week}",
         f"Диск: {disk}",
-        f"Хостинг: {rub(b['hosting_balance'])} ({_hosting_left_label(b['hosting_balance'], day)})",
-        f"VIP: {'да' if b['vip'] else 'нет'}",
     ]
-    if b["hosting_balance"] <= 0:
-        details.append("⚠️ Хостинг закончился")
+    notice = hosting_notice(b["hosting_balance"], day)
+    if notice:
+        main.append(notice)
     tools = ["оформление"]
     if b["template"] in {"clicker", "refbot", "starbot"}:
         tools.append("контент")
@@ -90,9 +92,8 @@ def card_text(ctx: Ctx, b) -> str:
     if ctx.piarflow is not None:
         details.append(_network_status_line("PiarFlow", ctx.db.pf(b["id"])))
     if b["last_error"] and b["status"] != "running":
-        # не светим потенциальные секреты из чужих систем — только уже сохранённый last_error процесса
-        err = html.escape(str(b["last_error"])[:300])
-        details.append(f"⚠️ {err}")
+        # Raw process errors may contain arbitrary credentials, not just the bot token.
+        details.append("⚠️ Зафиксирована ошибка запуска. Если она повторяется, обратитесь в поддержку.")
 
     text = "\n".join(main)
     if details:

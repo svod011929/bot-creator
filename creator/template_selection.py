@@ -8,6 +8,7 @@ from child import templates
 from creator.keyboards import btn, ikb, url_btn
 from creator.money import rub
 from creator.services import Ctx
+from creator.workspace import CATALOG_PITCH, catalog_copy
 
 CONDITIONS_UNAVAILABLE = "Условия временно недоступны. Откройте выбор шаблона позже."
 DEMO_BOTS = {
@@ -17,10 +18,6 @@ DEMO_BOTS = {
     "microtasks": "DDDMicroTasksBot",
     "digishop": "DDDShopBot",
 }
-COMPARISON_HEADING = (
-    "Выберите шаблон бота. Сравните возможности и стоимость, затем нажмите нужный вариант — "
-    "откроется описание с инструкцией по токену"
-)
 DESCRIPTIONS = {
     "clicker": (
         "Кликер с экспедициями, миссиями, навыками, коллекцией, событиями и рейтингом игрового опыта.\n"
@@ -49,17 +46,12 @@ DESCRIPTIONS = {
         "Файлы не продаются."
     ),
 }
-COMPARISON_FOOTER = (
-    "У всех шаблонов есть профиль и заявки на ручную выплату. "
-    "Единица баланса внутри бота настраивается владельцем. "
-    "Создание и хостинг оплачиваются в рублях. Гарантированного дохода нет."
-)
 TOKEN_INSTRUCTION = (
     "📝 <b>Как получить токен:</b>\n"
     "1. Откройте @BotFather и отправьте /newbot\n"
     "2. Придумайте имя и username бота\n"
     "3. Скопируйте токен вида <code>123456789:AA...</code> и пришлите сюда\n\n"
-    "⚠️ Токен — это ключ от бота, никому кроме конструктора его не отправляйте."
+    "⚠️ Токен — это ключ от бота, отправляйте его только в личный чат конструктора."
 )
 
 
@@ -84,24 +76,16 @@ def _hosting_text(ctx: Ctx) -> str:
 
 def _bounded(text: str) -> str:
     # Only these fixed tags are emitted; dynamic markup is escaped before insertion.
-    visible = html.unescape(re.sub(r"</?(?:b|code)>", "", text))
+    visible = html.unescape(re.sub(r"</?(?:b|code|blockquote(?: expandable)?)>", "", text))
     if len(visible.encode("utf-16-le")) // 2 > 4096:
         raise ValueError("Display conditions too long")
     return text
 
 
 def comparison_text(ctx: Ctx, uid: int | None = None) -> str:
-    blocks = [COMPARISON_HEADING]
-    for key, description in DESCRIPTIONS.items():
-        if not ctx.template_on_sale(key, uid):
-            continue  # price not set by the owner yet: the template is not offered
-        price = _nonnegative(ctx.template_price(key))
-        cost = "бесплатно" if price == 0 else html.escape(rub(price))
-        blocks.append(f"<b>{html.escape(templates.info(key).title)}</b>\n{description}\nСоздание: {cost}")
-    if len(blocks) == 1:
-        return "Новые заказы временно недоступны. Уже созданные боты доступны в разделе «Мои боты»."
-    blocks.extend((_hosting_text(ctx), COMPARISON_FOOTER))
-    return _bounded("\n\n".join(blocks))
+    offers = [(key, templates.info(key).title, _nonnegative(ctx.template_price(key)))
+              for key in CATALOG_PITCH if ctx.template_on_sale(key, uid)]
+    return _bounded(catalog_copy(offers, _hosting_text(ctx) if offers else ""))
 
 
 def detail_text(ctx: Ctx, key: str) -> str:
@@ -114,9 +98,11 @@ def detail_text(ctx: Ctx, key: str) -> str:
             "Посмотрите готовый пример перед созданием своего бота.\n\n"
         )
     return _bounded(
-        f"{html.escape(t.emoji)} <b>{html.escape(t.title)}</b>\n\n{html.escape(t.description)}\n\n"
+        f"{html.escape(t.emoji)} <b>{html.escape(t.title)}</b>\nШаг 2/3 · Подключите бота\n\n"
+        f"{html.escape(t.description)}\n\n"
         f"{demo}"
-        f"💰 Стоимость: <b>{html.escape(rub(price))}</b>\n{_hosting_text(ctx)}\n\n{TOKEN_INSTRUCTION}"
+        f"💰 Стоимость: <b>{html.escape(rub(price))}</b>\n{_hosting_text(ctx)}\n\n"
+        f"<blockquote expandable>{html.escape(DESCRIPTIONS[key])}</blockquote>\n\n{TOKEN_INSTRUCTION}"
     )
 
 
@@ -124,5 +110,6 @@ def detail_kb(key: str):
     rows = []
     if DEMO_BOTS.get(key):
         rows.append([url_btn("👀 Открыть демо", "https://t.me/" + DEMO_BOTS[key])])
-    rows.append([btn("⬅️ Назад", "create")])
+    rows.append([url_btn("🤖 Открыть BotFather", "https://t.me/BotFather")])
+    rows.append([btn("⬅️ К шаблонам", "create")])
     return ikb(*rows)

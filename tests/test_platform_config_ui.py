@@ -137,7 +137,7 @@ async def test_pause_blocks_stale_template_wizard_and_balance_order(env):  # noq
     set_policy(ctx, "orders.all", 0)
     await feed(msg_update(OWNER, "🔨 Создать бота"))
     assert "Новые заказы временно недоступны" in latest(session).text
-    assert paths(session) == ["create"]
+    assert paths(session) == ["create", "home:main"]
 
 
 async def test_preexisting_invoice_honoured_after_pause(lenv):  # noqa: F811

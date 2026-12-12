@@ -150,9 +150,11 @@ def render(ctx, uid: int, view: View):
         status_icon = STATUS_ICON.get(row["status"], "⚪")
         # Короткая метка на кнопке для компактности
         short_title = title[:10] + "…" if len(title) > 12 else title
-        label = f"{status_icon} ID {row['id']} · {users_s} 👤 · {short_title}"
+        short_name = name if len(name) <= 23 else name[:22] + "…"
+        identity = f"ID {row['id']}" if name == "—" else short_name
+        label = f"{status_icon} {identity} · {users_s} 👤 · {short_title}"
         buttons.append([btn(label, f"b:{row['id']}:open")])
-        details.append(f"ID {row['id']} · {html.escape(name)} · {users_s} 👤 · {title}")
+        details.append(f"ID {row['id']} · {html.escape(name)} · {users_s} 👤 · {html.escape(title)}")
     if not rows:
         if not view.query and view.status == "all" and view.template == "all":
             lines.append("У вас пока нет ботов.")
@@ -163,6 +165,7 @@ def render(ctx, uid: int, view: View):
             lines.append("Попробуйте сбросить фильтр или изменить поиск.")
     if details:
         from creator.ui import details as ui_details
+        lines.append("Выберите бота по имени. ID и шаблоны — в списке ниже.")
         lines.append(ui_details(*details, expandable=True))
     nav = []
     if view.page:
@@ -178,4 +181,5 @@ def render(ctx, uid: int, view: View):
     buttons.append([btn(template_label(view), data(view, "tpl"))])
     buttons.extend(([btn("🔎 Поиск", data(view, "search"))],
                      [btn("📤 Экспорт", data(view, "export")), btn("Сбросить поиск и фильтр", data(view, "reset"))]))
+    buttons.append([btn("🏠 Главная", "home:main")])
     return "\n".join(lines), ikb(*buttons), view

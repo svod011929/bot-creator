@@ -86,7 +86,7 @@ def info_kb(ctx: Ctx):
         buttons.append(url_btn("👑 Администратор", admin_url))
     else:
         buttons.append(btn("👑 Администратор", "info:admin"))
-    return with_nav(grid(buttons, 2))
+    return ikb(*grid(buttons, 2), [btn("🏠 Главная", "home:main")])
 
 
 def help_kb(ctx: Ctx):

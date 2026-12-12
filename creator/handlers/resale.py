@@ -44,6 +44,7 @@ def market(ctx: Ctx, uid: int, flt: str = "all", number: int = 0):
     if nav:
         rows.append(nav)
     rows.append([btn("📤 Продать своего бота", "rs:mine")])
+    rows.append([btn("🏠 Главная", "home:main")])
     return text, ikb(*rows)
 
 
