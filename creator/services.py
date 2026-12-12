@@ -53,6 +53,7 @@ class Ctx:
     key_inputs: dict = field(default_factory=dict, repr=False)  # integration-key candidates, never FSM/DB
     subscription_checks: dict = field(default_factory=dict)
     bot_lists: dict = field(default_factory=dict)  # bounded ephemeral owner list views, no bot rows/credentials
+    admin_bot_selections: dict[int, set[int]] = field(default_factory=dict, repr=False)
     _runtime_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
     @property
