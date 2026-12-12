@@ -109,6 +109,103 @@ def child_users_count(bot_dir: Path) -> int:
     return 0 if n is None else n
 
 
+def _child_ro(bot_dir: Path) -> sqlite3.Connection | None:
+    """Read-only connection to a child bot.db; None if the file does not exist. Never creates or migrates."""
+    path = bot_dir / "bot.db"
+    if not path.exists():
+        return None
+    return sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+
+
+def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')}
+
+
+def child_last_activity(bot_dir: Path) -> int | None:
+    """Latest known child activity (unix ts) without creating or migrating its DB.
+
+    Looks at users.created_at, users.last_daily, engagement_activity.first_at, engagement_events.first_at.
+    None if bot.db is missing/unreadable or has no activity data.
+    """
+    try:
+        conn = _child_ro(bot_dir)
+        if conn is None:
+            return None
+        try:
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            values = []
+            if "users" in tables:
+                cols = _table_columns(conn, "users")
+                if "created_at" in cols:
+                    values.append(conn.execute("SELECT MAX(created_at) FROM users").fetchone()[0])
+                if "last_daily" in cols:
+                    values.append(conn.execute("SELECT MAX(last_daily) FROM users").fetchone()[0])
+            if "engagement_activity" in tables:
+                values.append(conn.execute("SELECT MAX(first_at) FROM engagement_activity").fetchone()[0])
+            if "engagement_events" in tables:
+                values.append(conn.execute("SELECT MAX(first_at) FROM engagement_events").fetchone()[0])
+            values = [int(v) for v in values if v is not None and int(v) > 0]
+            return max(values) if values else None
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError, ValueError, TypeError):
+        return None
+
+
+def child_has_pending_withdrawals(bot_dir: Path) -> bool | None:
+    """True if a child has pending withdrawals; False if none (or no bot.db / table yet); None if unreadable."""
+    try:
+        conn = _child_ro(bot_dir)
+        if conn is None:
+            return False
+        try:
+            if "status" not in _table_columns(conn, "withdrawals"):
+                return False
+            return bool(conn.execute("SELECT 1 FROM withdrawals WHERE status='pending' LIMIT 1").fetchone())
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError):
+        return None
+
+
+def child_has_unfinished_payouts(bot_dir: Path) -> bool | None:
+    """True if payout_jobs has queued/submitted/failed jobs; False if none or no table; None if unreadable."""
+    try:
+        conn = _child_ro(bot_dir)
+        if conn is None:
+            return False
+        try:
+            if "status" not in _table_columns(conn, "payout_jobs"):
+                return False
+            return bool(conn.execute(
+                "SELECT 1 FROM payout_jobs WHERE status IN ('queued','submitted','failed') LIMIT 1"
+            ).fetchone())
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError):
+        return None
+
+
+def child_has_user_balances(bot_dir: Path) -> bool | None:
+    """True if any child user has balance > 0; False if none (or no bot.db / users table yet); None if unreadable
+    or the balance column is missing."""
+    try:
+        conn = _child_ro(bot_dir)
+        if conn is None:
+            return False
+        try:
+            cols = _table_columns(conn, "users")
+            if not cols:
+                return False
+            if "balance" not in cols:
+                return None
+            return bool(conn.execute("SELECT 1 FROM users WHERE balance>0 LIMIT 1").fetchone())
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError):
+        return None
+
+
 def read_child_done(bot_dir: Path, after_id: int, limit: int = 500) -> list[tuple[int, int, int, int, int]]:
     """Новые засчитанные ОП из bot.db: (id, user_id, offer_id, fake, created_at)."""
     path = bot_dir / "bot.db"
