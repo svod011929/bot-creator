@@ -13,6 +13,7 @@ import html
 import logging
 
 from aiogram import F, Router
+from aiogram.enums import ButtonStyle
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
@@ -23,6 +24,7 @@ from child.lavepay_signup import lavepay_signup_link
 from child.templates import Setting, TemplateInfo
 from child.ui import btn, grid, ikb, screen, show, url_btn
 from child.withdrawals import is_owner
+from child.workspace import private_chat
 
 log = logging.getLogger("digishop")
 
@@ -139,7 +141,9 @@ def catalog_view(app, page: int):
     nav = _nav("ds:c", page, pages)
     if nav:
         kb_rows.append(nav)
-    text = screen("🛒 Каталог", *lines, details_lines=[f"Страница {page + 1} из {pages}"] if pages > 1 else None)
+    text = screen("🛒 Каталог", f"Страница {page + 1} из {pages} · Выберите товар", *lines,
+                  details_lines=["Цена указана в карточке. После подтверждения оплаты товар выдаётся в личном чате."],
+                  expandable=True)
     return text, ikb(*kb_rows)
 
 
@@ -152,7 +156,7 @@ def product_view(app, pid: int, page: int = 0):
         main.insert(0, html.escape(p["description"]))
     details = ["После подтверждения оплаты бот пришлёт товар текстом в этот чат."]
     text = screen(html.escape(p["title"]), *main, details_lines=details)
-    kb = ikb([btn("💳 Купить", f"ds:buy:{p['id']}")], [btn("⬅️ Каталог", f"ds:c:{page}")])
+    kb = ikb([btn("💳 Купить", f"ds:buy:{p['id']}", ButtonStyle.PRIMARY)], [btn("⬅️ Каталог", f"ds:c:{page}")])
     return text, kb
 
 
@@ -212,7 +216,8 @@ def my_orders_view(app, uid: int, page: int):
     nav = _nav("ds:my", page, pages)
     if nav:
         kb_rows.append(nav)
-    return screen("📦 Мои покупки", *lines), ikb(*kb_rows)
+    kb_rows.append([btn("🛒 Каталог", "ds:c:0")])
+    return screen("📦 Мои покупки", f"Страница {page + 1} из {pages}", *lines), ikb(*kb_rows)
 
 
 async def check_order(app, uid: int, oid: int) -> tuple[str, object, str | None]:
@@ -310,6 +315,19 @@ def _int_parts(data: str, count: int) -> list[int] | None:
 
 # ---------- routers ----------
 
+async def private_action(event: Message | CallbackQuery) -> bool:
+    """Purchases, paid content and owner forms must stay in the actor's private chat."""
+    message = event.message if isinstance(event, CallbackQuery) else event
+    actor = event.from_user
+    if actor is not None and isinstance(message, Message) and private_chat(message.chat.type, message.chat.id, actor.id):
+        return True
+    if isinstance(event, CallbackQuery):
+        await event.answer("Откройте личный чат с ботом.", show_alert=True)
+    else:
+        await event.answer("Откройте личный чат с ботом.")
+    return False
+
+
 def build_router(app):
     r = Router(name="digishop")
 
@@ -338,6 +356,8 @@ def build_router(app):
 
     @r.callback_query(F.data.startswith("ds:buy:"))
     async def buy(cb: CallbackQuery):
+        if not await private_action(cb):
+            return
         nums = _int_parts(cb.data, 1)
         if not nums:
             await cb.answer("Кнопка устарела.", show_alert=True)
@@ -352,6 +372,8 @@ def build_router(app):
 
     @r.callback_query(F.data.startswith("ds:o:"))
     async def check(cb: CallbackQuery):
+        if not await private_action(cb):
+            return
         nums = _int_parts(cb.data, 1)
         if not nums:
             await cb.answer("Кнопка устарела.", show_alert=True)
@@ -369,6 +391,8 @@ def build_router(app):
 
     @r.callback_query(F.data.startswith("ds:v:"))
     async def view_content(cb: CallbackQuery):
+        if not await private_action(cb):
+            return
         nums = _int_parts(cb.data, 1)
         content = store.delivered_content(app.db, nums[0], cb.from_user.id) if nums else None
         if content is None:
@@ -379,12 +403,16 @@ def build_router(app):
 
     @r.message(F.text == BTN_MY_ORDERS)
     async def my_orders(message: Message, state: FSMContext):
+        if not await private_action(message):
+            return
         await state.clear()
         text, kb = my_orders_view(app, message.from_user.id, 0)
         await show(message, text, kb)
 
     @r.callback_query(F.data.startswith("ds:my:"))
     async def my_orders_page(cb: CallbackQuery):
+        if not await private_action(cb):
+            return
         nums = _int_parts(cb.data, 1)
         text, kb = my_orders_view(app, cb.from_user.id, nums[0] if nums else 0)
         await show(cb, text, kb)
@@ -404,6 +432,8 @@ def build_admin_router(app):
         if not owner(cb.from_user.id):
             await cb.answer()
             return
+        if not await private_action(cb):
+            return
         await state.clear()
         nums = _int_parts(cb.data, 1)
         text, kb = admin_list_view(app, nums[0] if nums else 0)
@@ -414,6 +444,8 @@ def build_admin_router(app):
     async def admin_product(cb: CallbackQuery):
         if not owner(cb.from_user.id):
             await cb.answer()
+            return
+        if not await private_action(cb):
             return
         nums = _int_parts(cb.data, 2)
         text, kb = admin_product_view(app, *nums) if nums else (None, None)
@@ -427,6 +459,8 @@ def build_admin_router(app):
     async def admin_toggle(cb: CallbackQuery):
         if not owner(cb.from_user.id):
             await cb.answer()
+            return
+        if not await private_action(cb):
             return
         nums = _int_parts(cb.data, 2)
         p = store.product(app.db, nums[0], active_only=False) if nums else None
@@ -445,6 +479,8 @@ def build_admin_router(app):
         if not owner(cb.from_user.id):
             await cb.answer()
             return
+        if not await private_action(cb):
+            return
         await state.set_state(AddProduct.title)
         await cb.message.answer(f"Название товара, до {store.TITLE_MAX} символов. /cancel для отмены.")
         await cb.answer()
@@ -453,7 +489,7 @@ def build_admin_router(app):
 
     @r.message(AddProduct.title, form_text)
     async def add_title(message: Message, state: FSMContext):
-        if not owner(message.from_user.id):
+        if not owner(message.from_user.id) or not await private_action(message):
             return
         title = message.text.strip()
         if not title or len(title) > store.TITLE_MAX:
@@ -465,7 +501,7 @@ def build_admin_router(app):
 
     @r.message(AddProduct.description, form_text)
     async def add_description(message: Message, state: FSMContext):
-        if not owner(message.from_user.id):
+        if not owner(message.from_user.id) or not await private_action(message):
             return
         raw = message.text.strip()
         desc = "" if raw == "-" else raw[:store.DESCRIPTION_MAX]
@@ -475,7 +511,7 @@ def build_admin_router(app):
 
     @r.message(AddProduct.price, form_text)
     async def add_price(message: Message, state: FSMContext):
-        if not owner(message.from_user.id):
+        if not owner(message.from_user.id) or not await private_action(message):
             return
         try:
             cents = store.parse_price(message.text)
@@ -491,7 +527,7 @@ def build_admin_router(app):
 
     @r.message(AddProduct.content, form_text)
     async def add_content(message: Message, state: FSMContext):
-        if not owner(message.from_user.id):
+        if not owner(message.from_user.id) or not await private_action(message):
             return
         content = message.text.strip()
         if not content or len(content) > store.CONTENT_MAX:

@@ -218,7 +218,7 @@ async def admin_list(cb: CallbackQuery, ctx: Ctx) -> None:
         "WHERE t.status='pending' AND b.deleted=0 ORDER BY t.applied_at"
     )
     if not rows:
-        await cb.message.edit_text("Нет заявок на Boostly.", reply_markup=ikb([btn("⬅️ Назад", "a:main")]))
+        await cb.message.edit_text("Нет заявок на Boostly.", reply_markup=ikb([btn("⬅️ Подключения", "a:g:providers")]))
         await cb.answer()
         return
     lines = ["🚀 <b>Заявки Boostly</b>\n"]
@@ -229,6 +229,6 @@ async def admin_list(cb: CallbackQuery, ctx: Ctx) -> None:
             btn(f"✅ Одобрить {r['bot_id']}", f"a:bl:ok:{r['bot_id']}"),
             btn(f"❌ Отклонить {r['bot_id']}", f"a:bl:no:{r['bot_id']}"),
         ])
-    kb.append([btn("⬅️ Назад", "a:main")])
+    kb.append([btn("⬅️ Подключения", "a:g:providers")])
     await cb.message.edit_text("\n".join(lines), reply_markup=ikb(*kb))
     await cb.answer()

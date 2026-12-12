@@ -188,7 +188,7 @@ async def pf_main(cb: CallbackQuery, ctx: Ctx) -> None:
     await _edit(cb, text, ikb([btn(f"⏳ Заявки ({len(pending)})", "a:pfl:pending")],
                               [btn(f"✅ Подключённые ({len(approved)})", "a:pfl:approved")],
                               [btn(f"⛔ Отключённые ({len(disabled)})", "a:pfl:disabled")] if disabled else [],
-                              [btn("⬅️ Назад", "a:main")]))
+                              [btn("⬅️ Подключения", "a:g:providers")]))
     await cb.answer()
 
 

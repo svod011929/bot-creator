@@ -86,7 +86,7 @@ def _manage_view(ctx: Ctx, number: int):
         status = _status(row, ctx, stamp)
         rows.append([btn(f"{uid} · {_username(row['username'])} · {status}", f"a:staff:edit:{uid}")])
     rows += [_nav("a:staff", page), [btn("📜 Журнал доступа", "a:alog:0:access")],
-             [btn("⬅️ Настройки", "a:g:settings")]]
+             [btn("🏠 Панель", "a:main")]]
     return screen("👥 Команда и права", *lines,
                   details_lines=["Делегированные права только на чтение.", "Роли можно сочетать и ограничивать по времени."],
                   expandable=True), ikb(*rows)

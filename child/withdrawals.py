@@ -15,7 +15,7 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.filters import Filter
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from child.core import ChildApp, admin_kb, safe_send, send_profile
+from child.core import ChildApp, admin_home_text, admin_kb, safe_send, send_profile
 from child.db import fmt
 from child.files import read_config
 
@@ -186,7 +186,7 @@ def build_history_router(app: ChildApp) -> Router:
                     return
                 await cb.answer()
                 if is_owner(app, cb.from_user.id):
-                    await render(cb, '⚙️ <b>Панель владельца</b>', admin_kb(app).inline_keyboard)
+                    await render(cb, admin_home_text(app), admin_kb(app).inline_keyboard)
                 return
             if cb.data == 'adm:wd':
                 scope, page, action = 'pending', 0, 'list'

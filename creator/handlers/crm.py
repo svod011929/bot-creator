@@ -79,7 +79,7 @@ def _home():
                   details_lines=["CRM-статус — внутренняя отметка, не блокировка и не тариф.",
                                  "Настройки существующих ботов и принятые платежи сохраняются."], expandable=True), ikb(
         [btn("👥 Клиенты", "crm:open:clients", ButtonStyle.PRIMARY), btn("🤖 Боты", "crm:open:bots")],
-        [btn("📜 Журнал CRM", "a:alog:0:crm"), btn("⬅️ Люди и боты", "a:g:people")])
+        [btn("📜 Журнал CRM", "a:alog:0:crm"), btn("🏠 Панель", "a:main")])
 
 
 def _catalog_view(ctx: Ctx, view: Catalog, page: int):
@@ -116,7 +116,11 @@ def _catalog_view(ctx: Ctx, view: Catalog, page: int):
     rows += [[btn(f"{FIELD_LABELS[key]}: {options[getattr(view, key)]}", f"crm:fields:{view.nonce}:{key}")]
              for key, options in fields.items()]
     rows.append([btn("🔎 Поиск", f"crm:search:{view.nonce}"), btn("Сброс фильтров", f"crm:reset:{view.nonce}")])
-    rows.append([btn("⬅️ К клиенту", f"crm:client:{view.owner}")] if view.owner else [btn("⬅️ CRM", "crm:home")])
+    if view.owner:
+        rows.append([btn("⬅️ К клиенту", f"crm:client:{view.owner}"), btn("🏠 Панель", "a:main")])
+    else:
+        label = "⬅️ Клиенты" if view.kind == "clients" else "⬅️ Боты"
+        rows.append([btn(label, f"a:g:{view.kind}"), btn("🏠 Панель", "a:main")])
     lines = [f"Всего: {data.total} · стр. {data.page + 1}/{data.pages}"]
     if view.owner:
         lines.append(f"Владелец: <code>{view.owner}</code>")

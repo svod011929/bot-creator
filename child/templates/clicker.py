@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 
 from aiogram import F, Router
+from aiogram.enums import ButtonStyle
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
@@ -16,7 +17,9 @@ from child.clicker_game import ClickerGame
 from child.db import fmt
 from child.money import to_minor
 from child.templates import Setting, TemplateInfo
+from child.ui import btn, copy_btn, ikb, screen
 from child.withdrawals import is_owner
+from child.workspace import invite_text, plain, private_chat, referral_link
 
 INFO = TemplateInfo(
     key="clicker",
@@ -95,11 +98,13 @@ def build_router(app) -> Router:
 
     def tap_view(u) -> tuple[str, InlineKeyboardMarkup]:
         power = click_power(app, u["level"])
-        text = (f"💰 Баланс: <b>{fmt(u['balance'])} {app.currency}</b>\n"
-                f"⚡ Сила клика: {power}\n👆 Кликов: {u['clicks']}")
-        kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text=f"👆 ТАП (+{power})", callback_data="tap")
-        ]])
+        text = screen(
+            "👆 Кликер",
+            f"💰 Баланс: <b>{fmt(u['balance'])} {plain(app.currency, 80)}</b>",
+            f"⚡ Сила клика: {power} · Уровень: {u['level']}",
+            f"👆 Кликов: {u['clicks']}",
+        )
+        kb = ikb([btn(f"👆 ТАП (+{power})", "tap", ButtonStyle.SUCCESS)])
         return text, kb
 
     @r.message(F.text == BTN_CLICK)
@@ -141,9 +146,9 @@ def build_router(app) -> Router:
             return text + "\n\n🏁 Максимальный уровень! Навыки приключения развиваются отдельно за XP.", kb
         cost = upgrade_cost(app, lvl)
         text += f"\nСледующий уровень: +{click_power(app, lvl + 1) - click_power(app, lvl)} к клику"
-        kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text=f"Улучшить за {cost} {app.currency}", callback_data="upg")
-        ], [InlineKeyboardButton(text="🌿 Выбрать навык за XP", callback_data="adv:skills")]])
+        text += f"\nСтоимость: {cost} {plain(app.currency, 80)} · Баланс: {fmt(u['balance'])}"
+        kb = ikb([btn(f"Улучшить за {cost} {str(app.currency)[:20]}", "upg", ButtonStyle.PRIMARY)],
+                 [btn("🌿 Выбрать навык за XP", "adv:skills")])
         return text, kb
 
     @r.message(F.text == BTN_UPGRADE)
@@ -180,11 +185,14 @@ def build_router(app) -> Router:
     @r.message(F.text == BTN_INVITE)
     async def invite(message: Message) -> None:
         uid = message.from_user.id
-        await message.answer(
-            f"👥 Приглашайте друзей и получайте <b>{fmt(to_minor(app.s['ref_reward']))} {app.currency}</b> за каждого!\n\n"
-            f"Приглашено: {app.db.referrals(uid)}\n🔗 {app.ref_link(uid)}",
-            disable_web_page_preview=True,
-        )
+        if not private_chat(message.chat.type, message.chat.id, uid):
+            await message.answer("Откройте личный чат с ботом, чтобы получить ссылку.")
+            return
+        link = referral_link(app.username, uid)
+        reward = to_minor(app.s.get("ref_reward", 0) or 0)
+        text = invite_text(reward, app.currency, app.db.referrals(uid), link)
+        kb = ikb([copy_btn("🔗 Копировать ссылку", link)]) if link else None
+        await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
     r.include_router(adventure_router(app))
     r.include_router(events_router(app))

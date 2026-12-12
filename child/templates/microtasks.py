@@ -16,8 +16,9 @@ from child.db import fmt, now
 from child.mgram_proxy import check_completion, fetch_pending_result
 from child.money import as_minor, to_minor
 from child.templates import Setting, TemplateInfo
-from child.ui import btn, ikb, screen, show
+from child.ui import btn, copy_btn, ikb, screen, show
 from child.withdrawals import is_owner
+from child.workspace import invite_text, local_submission_counts, private_chat, referral_link
 
 INFO = TemplateInfo(
     key="microtasks",
@@ -65,6 +66,14 @@ class TaskCreate(StatesGroup):
 
 class SubmitProof(StatesGroup):
     waiting = State()
+
+
+def profile_extra(app, uid: int) -> str:
+    counts = local_submission_counts(app.db, uid)
+    return (
+        "\n\n📋 <b>Мои задания · локальные</b>\n"
+        f"На проверке: {counts['pending']} · одобрено: {counts['approved']} · отклонено: {counts['rejected']}"
+    )
 
 
 def admin_stats_extra(app) -> str:
@@ -446,6 +455,9 @@ def build_router(app) -> Router:
 
     @r.message(F.text == BTN_MY)
     async def my_submissions(message: Message) -> None:
+        if not private_chat(message.chat.type, message.chat.id, message.from_user.id):
+            await message.answer("Откройте личный чат с ботом, чтобы посмотреть свои задания.")
+            return
         rows = app.db.all(
             "SELECT s.*, t.title FROM micro_submissions s "
             "JOIN micro_tasks t ON t.id=s.task_id WHERE s.user_id=? ORDER BY s.id DESC LIMIT 15",
@@ -454,11 +466,11 @@ def build_router(app) -> Router:
         if not rows:
             await message.answer(screen("Мои задания", "У вас пока нет заявок."))
             return
-        status_emoji = {"pending": "⏳", "approved": "✅", "rejected": "❌"}
+        status_labels = {"pending": "⏳ На проверке", "approved": "✅ Одобрено", "rejected": "❌ Отклонено"}
         lines = []
         for s in rows:
-            mark = status_emoji.get(s["status"], "•")
-            line = f"{mark} {html.escape(s['title'])} — {s['status']}"
+            mark = status_labels.get(s["status"], "Статус неизвестен")
+            line = f"{mark} · {html.escape(s['title'])}"
             if s["comment"]:
                 line += f"\n  Комментарий: {html.escape(s['comment'])}"
             lines.append(line)
@@ -479,13 +491,15 @@ def build_router(app) -> Router:
 
     @r.message(F.text == BTN_INVITE)
     async def invite(message: Message) -> None:
-        me = await message.bot.get_me()
-        link = f"https://t.me/{me.username}?start={message.from_user.id}"
-        reward = to_minor(app.s.get("ref_reward") or 0)
-        await message.answer(
-            f"Приглашайте друзей по ссылке:\n<code>{link}</code>\n\n"
-            f"Награда за друга: {fmt(reward)} {app.s['currency']}"
-        )
+        uid = message.from_user.id
+        if not private_chat(message.chat.type, message.chat.id, uid):
+            await message.answer("Откройте личный чат с ботом, чтобы получить ссылку.")
+            return
+        link = referral_link(app.username, uid)
+        reward = to_minor(app.s.get("ref_reward", 0) or 0)
+        text = invite_text(reward, app.currency, app.db.referrals(uid), link)
+        kb = ikb([copy_btn("🔗 Копировать ссылку", link)]) if link else None
+        await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
     return r
 

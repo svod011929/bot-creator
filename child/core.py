@@ -44,13 +44,25 @@ from child.tgrass import CHECK_CB as TG_CHECK_CB
 from child.tgrass import TEXT as TG_TEXT
 from child.tgrass import TGrassGate
 from child.ui import btn as ui_btn
-from child.ui import grid, screen, show, with_nav
+from child.ui import copy_btn, grid, screen, show, with_nav
 from child.ui import ikb as ui_ikb
+from child.workspace import (
+    BTN_HOME,
+    home_text,
+    owner_text,
+    plain,
+    private_chat,
+    profile_lines,
+    profile_snapshot,
+    referral_link,
+    valid_username,
+)
 
 log = logging.getLogger("child")
 
 USER_BOT_COMMANDS = [
-    BotCommand(command="start", description="Главное меню"),
+    BotCommand(command="start", description="Запустить бота"),
+    BotCommand(command="menu", description="Главная"),
     BotCommand(command="profile", description="Профиль"),
     BotCommand(command="withdraw", description="Вывод"),
 ]
@@ -234,15 +246,14 @@ class ChildApp:
         if self.cfg.get("vip"):
             return ""
         creator = self.cfg.get("creator_username")
-        return f"\n\n<i>🤖 Бот создан в @{creator}</i>" if creator else ""
+        return f"\n\n<i>🤖 Бот создан в @{creator}</i>" if valid_username(creator) else ""
 
     def menu(self, uid: int) -> ReplyKeyboardMarkup:
         rows = [list(r) for r in self.template.menu_rows(self)]
         rows.append([BTN_PROFILE, BTN_WITHDRAW])
         if self.boostly is not None:
             rows.append([BTN_BOOSTLY])
-        if self.is_owner(uid):
-            rows.append([BTN_ADMIN])
+        rows.append([BTN_HOME, BTN_ADMIN] if self.is_owner(uid) else [BTN_HOME])
         return ReplyKeyboardMarkup(
             keyboard=[[KeyboardButton(text=t) for t in row] for row in rows], resize_keyboard=True
         )
@@ -346,28 +357,41 @@ async def safe_send(bot: Bot, chat_id: int, text: str, **kw: Any) -> bool:
 
 
 async def send_profile(message: Message, app: ChildApp, uid: int) -> None:
-    from child.ui import screen, show
-    from child.withdrawals import history_entry
-
-    u = app.db.user(uid)
-    if not u:
+    if not private_chat(message.chat.type, message.chat.id, uid):
+        await message.answer("Откройте личный чат с ботом, чтобы посмотреть профиль.")
+        return
+    profile = profile_snapshot(app.db, uid)
+    if profile is None:
         await message.answer("Нажмите /start")
         return
-    main = [
-        f"🆔 ID: <code>{u['id']}</code>",
-        f"💰 Баланс: <b>{fmt(u['balance'])} {app.currency}</b>",
-        f"👥 Приглашено: {app.db.referrals(u['id'])}",
-    ]
-    det = [f"🔗 Ваша ссылка:\n{app.ref_link(u['id'])}"]
+    link = referral_link(app.username, uid)
+    det = [f"🔗 Ваша ссылка:\n{link}"] if link else []
     if app.info.key == "starbot":
         det.append(
             "Это внутренний баланс бота, а не баланс Telegram Stars. "
             "Условия реальных наград и ручных выплат уточняйте у владельца бота."
         )
-    text = screen("Профиль", *main, details_lines=det, expandable=True)
+    text = screen("👤 Профиль", *profile_lines(profile, app.currency), details_lines=det, expandable=True)
     if hasattr(app.template, "profile_extra"):
         text += app.template.profile_extra(app, uid)
-    await show(message, text, history_entry())
+    rows = [[ui_btn("📜 Мои заявки", "wh:list:mine:0")], [copy_btn("📋 ID", str(uid))]]
+    if link:
+        rows[-1].append(copy_btn("🔗 Моя ссылка", link))
+    await show(message, text, ui_ikb(*rows))
+
+
+async def send_home(message: Message, app: ChildApp, uid: int) -> None:
+    """Only a private, matching chat receives the personalized home screen."""
+    if private_chat(message.chat.type, message.chat.id, uid):
+        user = app.db.user(uid)
+        if user is None:
+            await message.answer("Нажмите /start")
+            return
+        text = home_text(app.info.key, app.s.get("welcome", "Добро пожаловать!"), user["balance"], app.currency,
+                         footer=app.footer())
+    else:
+        text = plain(app.s.get("welcome", "Добро пожаловать!"), 3500) + app.footer()
+    await message.answer(text, reply_markup=app.menu(uid), disable_web_page_preview=True)
 
 
 def build_core_router(app: ChildApp) -> Router:
@@ -383,8 +407,7 @@ def build_core_router(app: ChildApp) -> Router:
         if hasattr(app.template, "on_access_confirmed"):
             app.template.on_access_confirmed(app, uid)
         private_observation(app, message, uid, "access")
-        text = html.escape(str(app.s.get("welcome", "Добро пожаловать!"))) + app.footer()
-        await message.answer(text, reply_markup=app.menu(uid))
+        await send_home(message, app, uid)
         if message.chat.type == "private" and message.chat.id == uid:
             from child.presentation import runtime_guide
 
@@ -421,6 +444,22 @@ def build_core_router(app: ChildApp) -> Router:
             return
         result = await app.gate_result(message.bot, u.id)
         await enter_after_check(message, u.id, result)
+
+    @r.message(Command("menu"))
+    @r.message(F.text == BTN_HOME)
+    async def menu(message: Message, state: FSMContext) -> None:
+        uid = message.from_user.id
+        if not private_chat(message.chat.type, message.chat.id, uid):
+            await message.answer("Откройте личный чат с ботом для доступа к меню.")
+            return
+        if app.db.user(uid) is None:
+            await message.answer("Нажмите /start")
+            return
+        # Explicit navigation, not a proof, setting value or withdrawal destination.
+        await state.clear()
+        if hasattr(app.template, "pause_forms"):
+            app.template.pause_forms(app, uid)
+        await send_home(message, app, uid)
 
     @r.callback_query(F.data == "chk_sub")
     async def check_sub(cb: CallbackQuery) -> None:
@@ -582,6 +621,12 @@ async def subscription_redirect(message: Message, app: ChildApp):
     await message.answer(text, reply_markup=markup)
 
 
+def admin_home_text(app: ChildApp) -> str:
+    row = app.db.one("SELECT (SELECT COUNT(*) FROM users) AS users, "
+                     "(SELECT COUNT(*) FROM withdrawals WHERE status='pending') AS pending")
+    return owner_text(app.info.key, row["users"], row["pending"])
+
+
 def admin_kb(app: ChildApp) -> InlineKeyboardMarkup:
     """Корень админки владельца: четыре группы второго уровня."""
     buttons = [
@@ -662,10 +707,12 @@ def build_admin_router(app: ChildApp) -> Router:
     @r.message(Command("admin"))
     @r.message(F.text == BTN_ADMIN)
     async def admin(message: Message, state: FSMContext) -> None:
+        if not private_chat(message.chat.type, message.chat.id, message.from_user.id):
+            return
         await state.clear()
         if message.chat.type == "private" and hasattr(app.template, "pause_forms"):
             app.template.pause_forms(app, message.from_user.id)
-        await show(message, screen("Панель владельца"), admin_kb(app))
+        await show(message, admin_home_text(app), admin_kb(app))
 
     @r.callback_query(F.data == "adm:stats")
     async def stats(cb: CallbackQuery) -> None:
@@ -695,7 +742,10 @@ def build_admin_router(app: ChildApp) -> Router:
 
     @r.callback_query(F.data == "adm:main")
     async def admin_main(cb: CallbackQuery) -> None:
-        await show(cb, screen("Панель владельца"), admin_kb(app))
+        if not isinstance(cb.message, Message) or not private_chat(cb.message.chat.type, cb.message.chat.id, cb.from_user.id):
+            await cb.answer("Откройте личный чат с ботом.", show_alert=True)
+            return
+        await show(cb, admin_home_text(app), admin_kb(app))
         await cb.answer()
 
     @r.callback_query(F.data.startswith("adm:g:"))
@@ -905,7 +955,8 @@ def build_admin_router(app: ChildApp) -> Router:
         pages = max(1, -(-total // PAGE))
         page = max(0, min(page, pages - 1))
         slice_ = items[page * PAGE:(page + 1) * PAGE]
-        lines = [f"⚙️ <b>Настройки</b> · стр. {page + 1}/{pages}"]
+        lines = [f"⚙️ <b>Настройки · {page + 1}/{pages}</b>",
+                 "Выберите параметр, чтобы изменить его значение.", ""]
         rows = []
         for st in slice_:
             lines.append(f"• {st.label}: <code>{html.escape(st.show(app.s.get(st.key)))}</code>")

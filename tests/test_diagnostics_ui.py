@@ -35,15 +35,17 @@ async def test_panel_diagnostics_and_old_navigation(env):  # noqa: F811
     seed(ctx, desired=1, status="running", last_error=SECRET)
     await feed(msg_update(ADMIN, "/admin"))
     assert "Админ-панель" in latest(session).text
-    assert "a:diag" in paths(session) and "a:stats" in paths(session)
-    assert "a:g:people" in paths(session) and "a:g:integ" in paths(session)
+    assert "a:g:system" in paths(session) and "a:g:integ" in paths(session)
+    assert {"a:g:clients", "a:g:bots", "a:staff:0"} <= set(paths(session))
     assert "ждут запуска: 1" in latest(session).text
     await feed(cb_update(ADMIN, "a:diag"))
     assert "Центр диагностики" in latest(session).text
     assert "a:diag:jobs" in paths(session) and "a:diag:providers" in paths(session)
     assert "a:diag:fleet" in paths(session) and "a:diag:queue:0" in paths(session)
-    await feed(cb_update(ADMIN, "a:g:tools"))
-    assert "a:diag" in paths(session) and "a:cleanup" in paths(session)
+    await feed(cb_update(ADMIN, "a:g:system"))
+    assert "a:diag" in paths(session) and "a:stats" in paths(session)
+    await feed(cb_update(ADMIN, "a:g:maintenance"))
+    assert "a:cleanup" in paths(session)
     await feed(cb_update(ADMIN, "a:g:integ"))
     assert "a:diag:providers" in paths(session)
     assert all(SECRET not in text for text in session.texts())

@@ -219,7 +219,8 @@ async def test_reject_with_reason_and_admin_list(env):  # noqa: F811
     await wizard(ctx, feed, session)
     await feed(cb_update(OWNER, "cab:wdok"))
     await feed(msg_update(ADMIN, "/admin"))
-    assert ("💸 Заявки на вывод", "a:wd:0") in kb(session.of(SendMessage)[-1])
+    await feed(cb_update(ADMIN, "a:g:fin"))
+    assert ("💸 Заявки на вывод", "a:wd:0") in kb(session.of(EditMessageText)[-1])
     await feed(cb_update(ADMIN, "a:wd:0"))
     lst = session.of(EditMessageText)[-1]
     assert "••••1111" in lst.text and "4111111111111111" not in lst.text

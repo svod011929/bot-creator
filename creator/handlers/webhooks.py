@@ -81,5 +81,5 @@ async def show_hub(cb: CallbackQuery, ctx: Ctx) -> None:
         "Никому не пересылайте эти ссылки: кто их знает, сможет слать ложные отписки.",
     ]
     text = screen("Вебхуки трансляции спонсоров", *main, details_lines=det, expandable=True)
-    await ui_show(cb, text, ikb([btn("⬅️ В админ-панель", "a:main")]))
+    await ui_show(cb, text, ikb([btn("⬅️ Подключения", "a:g:providers")]))
     await cb.answer()

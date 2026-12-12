@@ -21,7 +21,7 @@ def contest_kb(is_admin: bool = False) -> object:
         rows.append([btn("➕ Создать конкурс", "a:contest:new")])
         rows.append([btn("🏁 Завершить текущий", "a:contest:end")])
     rows.append([btn("🔄 Обновить", "contest:view")])
-    rows.append([btn("⬅️ Назад", "a:main" if is_admin else "info:back")])
+    rows.append([btn("⬅️ Назад", "a:g:bc" if is_admin else "info:back")])
     return ikb(*rows)
 
 
@@ -40,7 +40,7 @@ async def new_start(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         return
     await state.set_state(Admin.contest)
     await state.update_data(contest_step="title")
-    await cb.message.answer("Название конкурса:", reply_markup=cancel_kb("a:main"))
+    await cb.message.answer("Название конкурса:", reply_markup=cancel_kb("a:g:bc"))
     await cb.answer()
 
 
@@ -94,5 +94,5 @@ async def end(cb: CallbackQuery, ctx: Ctx) -> None:
         await cb.answer("Нет активного конкурса", show_alert=True)
         return
     ctx.db.contest_end(c["id"])
-    await cb.message.edit_text("Конкурс завершён.", reply_markup=ikb([btn("⬅️ В панель", "a:main")]))
+    await cb.message.edit_text("Конкурс завершён.", reply_markup=ikb([btn("⬅️ Контент", "a:g:bc")]))
     await cb.answer()
