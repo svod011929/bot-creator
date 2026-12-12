@@ -29,6 +29,8 @@ class Admin(StatesGroup):
     bot_lookup = State()
     settings_input = State()
     contest = State()
+    cash_input = State()
+    cash_confirm = State()
 
 
 class BotList(StatesGroup):
