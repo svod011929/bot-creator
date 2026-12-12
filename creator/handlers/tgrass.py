@@ -182,7 +182,7 @@ async def tg_main(cb: CallbackQuery, ctx: Ctx) -> None:
     await _edit(cb, text, ikb([btn(f"⏳ Заявки ({len(pending)})", "a:tgl:pending")],
                               [btn(f"✅ Подключённые ({len(approved)})", "a:tgl:approved")],
                               [btn(f"⛔ Отключённые ({len(disabled)})", "a:tgl:disabled")] if disabled else [],
-                              [btn("⬅️ Назад", "a:main")]))
+                              [btn("⬅️ Подключения", "a:g:providers")]))
     await cb.answer()
 
 

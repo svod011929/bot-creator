@@ -6,7 +6,6 @@ import html
 from aiogram import F, Router
 from aiogram.types import Message
 
-from child.db import fmt
 from child.money import to_minor
 from child.referral_club import ReferralClub
 from child.referral_teams import ReferralTeams
@@ -15,7 +14,9 @@ from child.referral_teams_views import build_router as teams_router
 from child.referral_views import BTN_CLUB
 from child.referral_views import build_router as club_router
 from child.templates import Setting, TemplateInfo
+from child.ui import copy_btn, ikb
 from child.withdrawals import is_owner
+from child.workspace import invite_text, private_chat, referral_link
 
 INFO = TemplateInfo(
     key="refbot",
@@ -107,14 +108,16 @@ def build_router(app) -> Router:
 
     @r.message(F.text == BTN_INVITE)
     async def invite(message: Message) -> None:
-        pause_forms(app, message.from_user.id)
         uid = message.from_user.id
-        await message.answer(
-            f"👥 За каждого друга — <b>{fmt(to_minor(app.s['ref_reward']))} {app.currency}</b>\n\n"
-            f"Вы пригласили: {app.db.referrals(uid)}\n🔗 Ваша ссылка:\n{app.ref_link(uid)}\n\n"
-            "Для целей, заданий и клубных баллов откройте «🚀 Клуб» и создайте отдельную ссылку кампании.",
-            disable_web_page_preview=True,
-        )
+        if not private_chat(message.chat.type, message.chat.id, uid):
+            await message.answer("Откройте личный чат с ботом, чтобы получить ссылку.")
+            return
+        pause_forms(app, uid)
+        link = referral_link(app.username, uid)
+        reward = to_minor(app.s.get("ref_reward", 0) or 0)
+        text = invite_text(reward, app.currency, app.db.referrals(uid), link, club=True)
+        kb = ikb([copy_btn("🔗 Копировать ссылку", link)]) if link else None
+        await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
     @r.message(F.text == BTN_TOP)
     async def top(message: Message) -> None:

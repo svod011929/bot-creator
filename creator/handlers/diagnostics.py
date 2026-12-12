@@ -67,8 +67,8 @@ def home_view(ctx: Ctx):
                       btn("🔌 Интеграции", ROOT + ":providers")],
                      [btn("🤖 Сверка ботов", ROOT + ":fleet"), btn("📋 Очередь", ROOT + ":queue:0")],
                      [btn("🔔 Оповещения", ROOT + ":alerts"), btn("📜 Журнал", "a:alog:0:ops")],
-                     [btn("🛡 Финансовый контроль", "a:obligations")],
-                     [btn("🔄 Обновить", ROOT), btn("⬅️ В панель", "a:main")])
+                     [btn("🛡 Финансовый контроль", "a:obligations"), btn("🔄 Обновить", ROOT)],
+                     [btn("⬅️ Система", "a:g:system"), btn("🏠 Панель", "a:main")])
 
 
 def jobs_view(ctx: Ctx):

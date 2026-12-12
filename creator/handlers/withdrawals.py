@@ -247,7 +247,7 @@ async def admin_list(cb: CallbackQuery, ctx: Ctx) -> None:
     numbers = [btn(f"№{r['id']}", f"wdr:d:{r['id']}") for r in rows]
     await cb.message.edit_text("\n".join(lines), reply_markup=ikb(
         *[numbers[i:i + 5] for i in range(0, len(numbers), 5)], *_pager("a:wd", number, total),
-        [btn("⬅️ Панель", "a:main")]))
+        [btn("⬅️ Финансы", "a:g:fin")] if ctx.is_admin(cb.from_user.id) else [btn("⬅️ Панель", "a:main")]))
     await cb.answer()
 
 

@@ -106,7 +106,7 @@ async def test_overview_counts_recorded_status_without_money(env):  # noqa: F811
     await feed(msg_update(ADMIN, "/admin"))
     text = session.texts()[-1]
     assert "Ботов: <b>4</b>" in text and "в БД running: 3" in text and "Ошибки: 1" in text
-    assert "Не проверка ответа Telegram" in text and "₽" not in text
+    assert "По супервизору:" in text and "₽" not in text
 
 
 async def test_bot_list_paging_is_bounded(env):  # noqa: F811
@@ -364,7 +364,8 @@ async def test_admin_panel_has_submenus_with_all_buttons(env):  # noqa: F811
     ctx, feed, session = env
     from creator.handlers.admin import _group_rows, panel_kb
     top = [b.callback_data for r in panel_kb(ctx, ADMIN).inline_keyboard for b in r]
-    assert "a:users" not in top and "a:g:people" in top and "a:stats" in top
+    assert "a:users" not in top and {"a:g:clients", "a:g:bots", "a:g:system", "a:staff:0"} <= set(top)
+    assert "a:g:people" not in top and "a:g:tools" not in top
     inner = {b.callback_data for rows in _group_rows(ctx, ADMIN).values() for r in rows for b in r}
     needed = ("a:users", "a:bots", "a:botfind", "a:bc", "a:bcb", "a:news",
               "a:prices", "a:lave:0", "a:alog:0", "src:home", "a:ideas",
@@ -453,7 +454,7 @@ async def test_problems_screen_lists_only_error_bots_and_stays_short(env):  # no
     assert "всего в ошибке: 12" in m.text.lower()
     data = [d for _, d in inline(m)]
     assert f"a:bot:{ids[-1]}" in data and f"a:bot:{ok}" not in data
-    assert "a:problems:1" in data and "a:g:people" in data
+    assert "a:problems:1" in data and "a:g:bots" in data
     await feed(cb_update(ADMIN, "a:problems:1"))
     assert "a:problems:0" in [d for _, d in inline(session.of(EditMessageText)[-1])]
     await feed(cb_update(ADMIN, "a:problems:99"))
@@ -643,7 +644,7 @@ async def test_cleanup_without_candidates_has_no_delete_button(env):  # noqa: F8
     await feed(cb_update(ADMIN, "a:cleanup"))
     m = session.of(EditMessageText)[-1]
     assert "Кандидатов: 0" in m.text
-    assert [d for _, d in inline(m)] == ["a:g:tools"]
+    assert [d for _, d in inline(m)] == ["a:g:maintenance"]
     await feed(cb_update(ADMIN, "a:cleanup:yes:0"))
     assert "Удалено" not in session.of(EditMessageText)[-1].text
 
@@ -670,7 +671,7 @@ async def test_stats_shows_health_counters_and_links(env):  # noqa: F811
     assert "Статистика и здоровье" in m.text
     assert "⚠️ Ошибок: 2 · остановлено: 3 · хостинг ≤0: 5" in m.text
     data = [d for _, d in inline(m)]
-    assert data == ["a:problems", "a:cleanup", "a:main"]
+    assert data == ["a:problems", "a:cleanup", "a:g:system", "a:main"]
 
 
 async def test_attention_screen_combines_error_stopped_and_hosting_reasons(env):  # noqa: F811
@@ -751,7 +752,7 @@ async def test_attention_empty_state(env):  # noqa: F811
     assert "Проблем для внимания нет." in m.text and "Страница 1/1" in m.text
     assert not _attention_ids(m)
     data = [d for _, d in inline(m)]
-    assert "a:cleanup" in data and "a:problems" in data and "a:g:people" in data
+    assert "a:cleanup" in data and "a:problems" in data and "a:g:bots" in data
 
 
 async def test_attention_unreadable_bot_db_shows_unknown_users(env):  # noqa: F811

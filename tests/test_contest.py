@@ -52,7 +52,7 @@ async def test_admin_creates_and_ends_contest(env):  # noqa: F811
     buttons = _inline(session.of(EditMessageText)[-1])
     assert ("➕ Создать конкурс", "a:contest:new") in buttons
     assert ("🏁 Завершить текущий", "a:contest:end") in buttons
-    assert ("⬅️ Назад", "a:main") in buttons
+    assert ("⬅️ Назад", "a:g:bc") in buttons
 
     await feed(cb_update(ADMIN, "a:contest:end"))
     assert session.of(AnswerCallbackQuery)[-1].text == "Нет активного конкурса"

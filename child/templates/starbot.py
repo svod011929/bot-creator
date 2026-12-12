@@ -27,7 +27,9 @@ from child.star_tracks_views import build_router as tracks_router
 from child.star_views import BTN_JOURNEY, open_journey
 from child.star_views import build_router as journey_router
 from child.templates import Setting, TemplateInfo
+from child.ui import copy_btn, ikb
 from child.withdrawals import LiveOwnerFilter, is_owner
+from child.workspace import invite_text, private_chat, referral_link
 
 INFO = TemplateInfo(
     key="starbot",
@@ -159,13 +161,16 @@ def build_router(app) -> Router:
 
     @r.message(F.text == BTN_EARN)
     async def earn(message: Message) -> None:
-        pause_forms(app, message.from_user.id)
         uid = message.from_user.id
-        await message.answer(
-            f"⭐ Приглашайте друзей и получайте <b>{fmt(to_minor(app.s['ref_reward']))} {app.currency}</b> за каждого!\n\n"
-            f"Приглашено: {app.db.referrals(uid)}\n🔗 {app.ref_link(uid)}",
-            disable_web_page_preview=True,
-        )
+        if not private_chat(message.chat.type, message.chat.id, uid):
+            await message.answer("Откройте личный чат с ботом, чтобы получить ссылку.")
+            return
+        pause_forms(app, uid)
+        link = referral_link(app.username, uid)
+        reward = to_minor(app.s.get("ref_reward", 0) or 0)
+        text = invite_text(reward, app.currency, app.db.referrals(uid), link)
+        kb = ikb([copy_btn("🔗 Копировать ссылку", link)]) if link else None
+        await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
     @r.message(F.text == BTN_BONUS)
     async def bonus(message: Message) -> None:
