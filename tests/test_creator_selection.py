@@ -19,26 +19,25 @@ from tests.conftest import cb_update, msg_update
 
 OWNER = 100
 WELCOME = (
-    "👋 Добро пожаловать в конструктор ботов!\n\n"
-    "Создавайте и управляйте Telegram-ботами из готовых шаблонов — без программирования. "
-    "Мы хостим бота, вы настраиваете контент, оформление и выплаты.\n\n"
-    "🚀 Начните здесь:\n"
-    "• «🔨 Создать бота» — выберите шаблон и пришлите токен от @BotFather\n"
-    "• «🤖 Мои боты» — управление уже созданными\n"
-    "• «💼 Мой кабинет» — баланс, пополнение, история\n\n"
-    "❓ Нужна помощь? Отправьте /help или откройте «📰 Информация» → «❓ Помощь».\n\n"
-    "Кабинет, партнёры и перепродажа — кнопками меню ниже."
+    "👋 Добро пожаловать!\n\n"
+    "💼 Баланс конструктора: 0 ₽\n\n"
+    "Создайте своего первого Telegram-бота без программирования.\n\n"
+    "Три шага до запуска:\n1. Выберите шаблон\n2. Подключите токен от @BotFather\n3. Подтвердите заказ\n\n"
+    "После создания настройте оформление, контент и доступные способы заработка.\n\n"
+    "Выберите раздел в меню. Помощь — /help."
 )
+RETURNING = WELCOME.replace("👋 Добро пожаловать!", "🏠 Главная")
 UNAVAILABLE = "Условия временно недоступны. Откройте выбор шаблона позже."
 MENU = [
     ["🔨 Создать бота", "🤖 Мои боты"],
     ["💼 Мой кабинет", "👥 Партнёры"],
     ["🛒 Перепродажа", "📰 Информация"],
+    ["🏠 Главная"],
 ]
 
 
 def plain(text):
-    return html.unescape(re.sub(r"</?(?:b|code)>", "", text))
+    return html.unescape(re.sub(r"</?(?:b|code|blockquote(?: expandable)?)>", "", text))
 
 
 @pytest.fixture
@@ -62,12 +61,12 @@ async def selection(tmp_path, bot, session):
     db.close()
 
 
-async def test_welcome_exact_same_for_new_and_returning(selection):
+async def test_welcome_new_and_returning(selection):
     ctx, feed, session, state = selection
-    for _ in range(2):
+    for expected in (WELCOME, RETURNING):
         await feed(msg_update(OWNER, "/start"))
         message = session.of(SendMessage)[-1]
-        assert plain(message.text) == WELCOME
+        assert plain(message.text) == expected
         assert [[b.text for b in row] for row in message.reply_markup.keyboard] == MENU
         assert await state.get_state() is None
     assert ctx.db.scalar("SELECT COUNT(*) FROM users") == 1
@@ -78,30 +77,23 @@ async def test_comparison_copy_and_buttons(selection):
     await feed(msg_update(OWNER, "🔨 Создать бота"))
     message = session.of(SendMessage)[-1]
     text = plain(message.text)
-    assert text.startswith(
-        "Выберите шаблон бота. Сравните возможности и стоимость, затем нажмите нужный вариант — "
-        "откроется описание с инструкцией по токену"
-    )
+    assert text.startswith("🧩 Выберите шаблон бота · шаг 1/3")
     for copy in (
-        "Кликер с экспедициями, миссиями, навыками, коллекцией, событиями и рейтингом игрового опыта.",
-        "Меню: «Приключение», «События», «Кликать», «Улучшения», «Топ», «Пригласить».",
-        "Баланс по умолчанию — монеты; отдельный XP используется для развития игры и не выводится.",
-        "Клуб с кампаниями, заданиями, целями и подтверждёнными приглашениями.",
-        "Меню: «Клуб», «Команды», «Пригласить друзей», «Топ рефоводов», «О боте».",
-        "Баланс по умолчанию — рубли; клубные баллы отражают участие и не выводятся.",
-        "Маршрут дня, карточки знаний, память, серии активности, миссии и коллекция созвездий.",
-        "Меню: «Созвездия», «Маршруты», «Заработать звёзды», «Ежедневный бонус», «Задания», «Топ».",
-        "Внутренний баланс по умолчанию — звёзды; игровые искры учитываются отдельно и не выводятся.",
-        "У всех шаблонов есть профиль и заявки на ручную выплату. "
-        "Единица баланса внутри бота настраивается владельцем. "
-        "Создание и хостинг оплачиваются в рублях. Гарантированного дохода нет.",
+        "Игра с развитием, миссиями и событиями.",
+        "Клуб для приглашений, кампаний и команд.",
+        "Звёзды, задания, коллекции и маршруты дня.",
+        "Задания с проверкой и наградами.",
+        "Продажа ключей, ссылок и кодов доступа.",
+        "Создание и хостинг — в рублях. Гарантированного дохода нет.",
     ):
         assert copy in text
     buttons = [b for row in message.reply_markup.inline_keyboard for b in row]
     assert [b.text for b in buttons] == [
-        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин"]
+        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин", "🏠 Главная"
+    ]
     assert [b.callback_data for b in buttons] == [
-        "tpl:clicker", "tpl:refbot", "tpl:starbot", "tpl:microtasks", "tpl:digishop"]
+        "tpl:clicker", "tpl:refbot", "tpl:starbot", "tpl:microtasks", "tpl:digishop", "home:main"
+    ]
     assert text.index("Кликер бот") < text.index("Реф. бот") < text.index("Звёздный бот") < text.index("Задания + проверка")
     assert "@BotFather" not in text and "VIP" not in text
     assert len(text.encode("utf-16-le")) // 2 <= 4096
@@ -171,7 +163,8 @@ async def test_detail_has_current_conditions_and_existing_token_step(selection, 
     assert f"Демо: @{demos[key]}" in text
     assert message.reply_markup.inline_keyboard[0][0].text == "👀 Открыть демо"
     assert message.reply_markup.inline_keyboard[0][0].url == f"https://t.me/{demos[key]}"
-    assert message.reply_markup.inline_keyboard[1][0].callback_data == "create"
+    assert message.reply_markup.inline_keyboard[1][0].url == "https://t.me/BotFather"
+    assert message.reply_markup.inline_keyboard[-1][0].callback_data == "create"
     assert await state.get_state() == CreateBot.token.state
     assert await state.get_data() == {"template": key}
 
@@ -453,7 +446,7 @@ async def test_ban_and_admin_exception_remain(selection):
     ctx.db.upsert_user(777, "admin", "Admin")
     ctx.db.set_banned(777, True)
     await feed(msg_update(777, "/start"))
-    assert plain(session.texts()[-1]) == WELCOME
+    assert plain(session.texts()[-1]) == RETURNING
 
 
 @pytest.mark.parametrize("argument", ["sub_999", "sub_notanid"])
@@ -555,6 +548,7 @@ async def test_microtasks_detail_has_demo_and_costs_250(selection):
     assert "Демо: @DDDMicroTasksBot" in text
     assert message.reply_markup.inline_keyboard[0][0].text == "👀 Открыть демо"
     assert message.reply_markup.inline_keyboard[0][0].url == "https://t.me/DDDMicroTasksBot"
-    assert message.reply_markup.inline_keyboard[1][0].callback_data == "create"
+    assert message.reply_markup.inline_keyboard[1][0].url == "https://t.me/BotFather"
+    assert message.reply_markup.inline_keyboard[-1][0].callback_data == "create"
     assert await state.get_state() == CreateBot.token.state
     assert await state.get_data() == {"template": "microtasks"}

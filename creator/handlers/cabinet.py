@@ -2,17 +2,20 @@
 from __future__ import annotations
 
 import html
+import sqlite3
 import time
 
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from creator import ops_history, showcase
+from creator import ops_history, showcase, withdrawals
+from creator.handlers.access import own_private_chat
 from creator.keyboards import BTN_CABINET, BTN_PARTNERS
 from creator.money import rub
 from creator.services import Ctx
-from creator.ui import btn, grid, ikb, screen, show, with_nav
+from creator.ui import btn, copy_btn, grid, ikb, screen, show
+from creator.workspace import CABINET_UNAVAILABLE, PUBLIC_WELCOME, cabinet_funds, owner_summary, status_line
 
 router = Router(name="cabinet")
 
@@ -26,40 +29,64 @@ KIND_TEXT = {
 
 
 def cabinet_text(ctx: Ctx, uid: int) -> str:
-    u = ctx.db.user(uid)
-    bots = ctx.db.user_bots(uid)
-    running = sum(1 for b in bots if b["status"] == "running")
+    summary = owner_summary(ctx.db, uid)
+    if summary is None:
+        return CABINET_UNAVAILABLE
+    try:
+        a = withdrawals.available(ctx.db, uid)
+        referrals = ctx.db.referrals_count(uid)
+    except sqlite3.Error:
+        return CABINET_UNAVAILABLE
     return screen(
-        "Мой кабинет",
-        f"🆔 ID: <code>{uid}</code>",
-        f"📅 С нами с: {time.strftime('%d.%m.%Y', time.localtime(u['created_at']))}",
-        f"💰 Баланс: <b>{rub(u['balance'])}</b>",
-        f"🤖 Ботов: {len(bots)} (запущено {running})",
-        f"👥 Рефералов: {ctx.db.referrals_count(uid)}, заработано {rub(u['ref_earned'])}",
-        details_lines=["Пополните баланс, чтобы оплачивать хостинг ботов. История операций — ниже."],
+        "💼 Мой кабинет",
+        *cabinet_funds(a),
+        f"🤖 Ботов: {summary.total} · {status_line(summary)}",
+        details_lines=[
+            f"🆔 ID: <code>{uid}</code>",
+            f"📅 С нами с: {time.strftime('%d.%m.%Y', time.localtime(summary.created_at))}",
+            f"👥 Рефералов: {referrals}, заработано {rub(summary.ref_earned)}",
+            "Доступность заявки зависит от минимума вывода и уже открытых заявок.",
+        ],
+        expandable=True,
     )
 
 
-def cabinet_kb():
-    buttons = [
-        btn("➕ Пополнить баланс", "cab:topup", style="primary"),
-        btn("💸 Вывести заработанное", "cab:wd"),
-        btn("🚀 Продвижение", "cab:promo"),
-        btn("📄 Мои заявки на вывод", "cab:wdl:0"),
-        btn("📜 История операций", "cab:history"),
+def cabinet_kb(uid: int | None = None):
+    rows = [
+        [btn("➕ Пополнить баланс", "cab:topup", style="primary")],
+        [btn("💸 Вывести заработанное", "cab:wd")],
+        [btn("📜 История операций", "cab:history"), btn("📄 Мои заявки на вывод", "cab:wdl:0")],
+        [btn("🚀 Продвижение", "cab:promo"), btn("👥 Партнёры", "home:partners")],
     ]
-    return with_nav(grid(buttons, 2))
+    if uid is not None:
+        rows.append([copy_btn("📋 Скопировать ID", str(uid))])
+    rows.append([btn("🏠 Главная", "home:main")])
+    return ikb(*rows)
+
+
+def cabinet_view(ctx: Ctx, uid: int):
+    text = cabinet_text(ctx, uid)
+    if text == CABINET_UNAVAILABLE:
+        return text, ikb([btn("🔄 Обновить", "cab:main")], [btn("🏠 Главная", "home:main")])
+    return text, cabinet_kb(uid)
 
 
 @router.message(F.text == BTN_CABINET)
 async def cabinet(message: Message, ctx: Ctx) -> None:
-    await show(message, cabinet_text(ctx, message.from_user.id), cabinet_kb())
+    if not own_private_chat(message):
+        await message.answer(PUBLIC_WELCOME)
+        return
+    await show(message, *cabinet_view(ctx, message.from_user.id))
 
 
 @router.callback_query(F.data == "cab:main")
 async def cabinet_cb(cb: CallbackQuery, ctx: Ctx, state: FSMContext) -> None:
+    if not own_private_chat(cb):
+        await cb.answer("Откройте личный чат с ботом.", show_alert=True)
+        return
     await state.clear()
-    await show(cb, cabinet_text(ctx, cb.from_user.id), cabinet_kb())
+    ctx.discard_pending_secrets(cb.from_user.id)
+    await show(cb, *cabinet_view(ctx, cb.from_user.id))
     await cb.answer()
 
 
@@ -198,9 +225,7 @@ async def promo_stub(cb: CallbackQuery) -> None:
     await cb.answer()
 
 
-@router.message(F.text == BTN_PARTNERS)
-async def partners(message: Message, ctx: Ctx) -> None:
-    uid = message.from_user.id
+def partner_view(ctx: Ctx, uid: int):
     u = ctx.db.user(uid)
     link = f"https://t.me/{ctx.bot_username}?start=ref{uid}"
     s = showcase.partner_summary(ctx.db, uid)
@@ -209,7 +234,7 @@ async def partners(message: Message, ctx: Ctx) -> None:
                     f"Последнее: {ops_history.when(s['last'])}\n")
     else:
         accruals = "🧾 Начислений пока нет.\n"
-    await message.answer(
+    text = (
         "👥 <b>Партнёрская программа</b>\n\n"
         f"Приглашайте пользователей и получайте <b>{ctx.price('REF_PERCENT')}%</b> с каждой их оплаты "
         "— навсегда. Начисления приходят на баланс, им можно оплачивать ботов, "
@@ -218,7 +243,16 @@ async def partners(message: Message, ctx: Ctx) -> None:
         "хостинг или VIP — вы получите процент автоматически.\n\n"
         f"👤 Приглашено: {ctx.db.referrals_count(uid)}\n"
         f"💰 Заработано: {rub(u['ref_earned'])}\n{accruals}\n"
-        f"🔗 Ваша ссылка:\n<code>{link}</code>",
-        reply_markup=ikb([btn("📜 Партнёрские начисления", "cab:h:ref:0")]),
-        disable_web_page_preview=True,
+        f"🔗 Ваша ссылка:\n<code>{html.escape(link)}</code>"
     )
+    return text, ikb([copy_btn("📋 Скопировать ссылку", link)],
+                     [btn("📜 Партнёрские начисления", "cab:h:ref:0")],
+                     [btn("🏠 Главная", "home:main")])
+
+
+@router.message(F.text == BTN_PARTNERS)
+async def partners(message: Message, ctx: Ctx) -> None:
+    if not own_private_chat(message):
+        await message.answer(PUBLIC_WELCOME)
+        return
+    await show(message, *partner_view(ctx, message.from_user.id))

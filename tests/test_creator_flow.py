@@ -66,7 +66,10 @@ async def test_start_menu_and_referral(env):
     assert ctx.db.user(OWNER)["referrer_id"] == REFERRER
     start_msg = session.of(SendMessage)[0]
     kb = [b.text for row in start_msg.reply_markup.keyboard for b in row]
-    assert kb == ["🔨 Создать бота", "🤖 Мои боты", "💼 Мой кабинет", "👥 Партнёры", "🛒 Перепродажа", "📰 Информация"]
+    assert kb == [
+        "🔨 Создать бота", "🤖 Мои боты", "💼 Мой кабинет", "👥 Партнёры", "🛒 Перепродажа", "📰 Информация",
+        "🏠 Главная",
+    ]
     assert any(m.chat_id == REFERRER for m in session.of(SendMessage))
 
 
@@ -78,7 +81,7 @@ async def test_create_bot_rub_from_balance(env):
     choose = session.of(SendMessage)[-1]
     assert "Выберите шаблон" in choose.text
     assert [r[0].text for r in choose.reply_markup.inline_keyboard] == [
-        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин"]
+        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин", "🏠 Главная"]
 
     # неверный токен
     await feed(cb_update(OWNER, "tpl:clicker"))
@@ -130,11 +133,11 @@ async def test_my_bots_card_and_actions(env):
     session.clear()
     await feed(msg_update(OWNER, "🤖 Мои боты"))
     lst = session.of(SendMessage)[-1]
-    assert lst.reply_markup.inline_keyboard[0][0].text == f"🟢 ID {bot_id} · 0 👤 · Кликер бот"
+    assert lst.reply_markup.inline_keyboard[0][0].text == "🟢 @my_clicker_bot · 0 👤 · Кликер бот"
     await feed(cb_update(OWNER, f"b:{bot_id}:open"))
     card = session.texts()[-1]
     for part in ("🟢 Запущен", "@my_clicker_bot", "Шаблон: ⛏ Кликер бот", "Диск:",
-                 "Хостинг: 31,50 ₽ (≈7 дн.)"):
+                 "Хостинг: <b>31,50 ₽</b> (≈7 дн.)"):
         assert part in card
 
     # чужой пользователь не может управлять ботом
@@ -236,7 +239,7 @@ async def test_cabinet_partners_info(env):
     labels = [b.text for row in info.reply_markup.inline_keyboard for b in row]
     assert labels == [
         "💬 Чат", "📢 Канал", "🏆 Конкурс", "❓ Помощь", "📄 Документы",
-        "💡 Идеи и обратная связь", "⛔ Оповестить о проблеме", "👑 Администратор",
+        "💡 Идеи и обратная связь", "⛔ Оповестить о проблеме", "👑 Администратор", "🏠 Главная",
     ]
 
     session.clear()

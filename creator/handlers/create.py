@@ -1,22 +1,24 @@
 """🔨 Создать бота: шаблон → токен → оплата → запуск."""
 from __future__ import annotations
 
-import html
 import re
 import sqlite3
 
 from aiogram import F, Router
+from aiogram.enums import ButtonStyle
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
 from child import templates
 from creator.db import InsufficientFunds
+from creator.handlers.access import own_private_chat
 from creator.keyboards import BTN_CREATE, btn, cancel_kb, ikb
 from creator.money import rub
 from creator.services import Ctx
 from creator.states import CreateBot
 from creator.template_selection import CONDITIONS_UNAVAILABLE, comparison_text, detail_kb, detail_text
+from creator.workspace import PUBLIC_WELCOME, checkout_text
 
 router = Router(name="create")
 
@@ -28,6 +30,9 @@ EDIT_UNAVAILABLE = "Не удалось обновить экран. Откро�
 
 
 async def _selection_snapshot(cb: CallbackQuery, state: FSMContext) -> tuple[str | None, dict] | None:
+    if isinstance(cb.message, Message) and not own_private_chat(cb):
+        await cb.answer("Откройте личный чат с ботом.", show_alert=True)
+        return None
     current = await state.get_state()
     if current not in (None, CreateBot.token.state):
         await cb.answer(STALE_SELECTION, show_alert=True)
@@ -60,11 +65,17 @@ async def _edit_screen(cb: CallbackQuery, text: str, reply_markup: InlineKeyboar
 def templates_kb(ctx: Ctx | None = None, uid: int | None = None):
     """Template buttons. With ctx, templates without a price set by the owner are hidden (not on sale)."""
     infos = [t for t in templates.all_infos() if ctx is None or ctx.template_on_sale(t.key, uid)]
-    return ikb(*[[btn(t.button, f"tpl:{t.key}")] for t in infos]) if infos else ikb([btn("🔄 Обновить", "create")])
+    rows = [[btn(t.button, f"tpl:{t.key}", ButtonStyle.PRIMARY)] for t in infos]
+    if not rows:
+        rows.append([btn("🔄 Обновить", "create")])
+    return ikb(*rows, [btn("🏠 Главная", "home:main")])
 
 
 @router.message(F.text == BTN_CREATE)
 async def choose(message: Message, ctx: Ctx) -> None:
+    if not own_private_chat(message):
+        await message.answer(PUBLIC_WELCOME)
+        return
     try:
         text = comparison_text(ctx, message.from_user.id)
     except RENDER_ERRORS:
@@ -124,13 +135,21 @@ async def template_selected(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> N
 
 @router.message(CreateBot.token, F.text)
 async def token_received(message: Message, state: FSMContext, ctx: Ctx) -> None:
+    if not own_private_chat(message):
+        await message.answer("Отправляйте токен только в личный чат. Если он был опубликован, перевыпустите его в @BotFather.")
+        return
+    snapshot = await state.get_state(), await state.get_data()
+    if snapshot[0] != CreateBot.token.state:
+        return
     token = message.text.strip()
     # Токен — секрет: удаляем сообщение из чата
     try:
         await message.delete()
     except Exception:  # noqa: BLE001
         pass
-    if not TOKEN_RE.match(token):
+    if (await state.get_state(), await state.get_data()) != snapshot:
+        return
+    if not TOKEN_RE.fullmatch(token):
         await message.answer(
             "❌ Это не похоже на токен. Скопируйте его целиком из @BotFather "
             "(обычно начинается с цифр и двоеточия).",
@@ -140,8 +159,11 @@ async def token_received(message: Message, state: FSMContext, ctx: Ctx) -> None:
     if ctx.db.token_in_use(token):
         await message.answer("❌ Этот бот уже подключён к конструктору.", reply_markup=cancel_kb())
         return
-    checking = await message.answer("⏳ Проверяю токен…")
+    checking = await message.answer("⏳ Шаг 2/3 · Проверяю токен…")
     me = await ctx.validate_token(token)
+    if (await state.get_state(), await state.get_data()) != snapshot:
+        await checking.edit_text("Настройка изменилась. Откройте «Создать бота» заново.")
+        return
     if me is None:
         await checking.edit_text(
             "❌ Токен недействителен. Проверьте в @BotFather, что бот активен, и пришлите токен ещё раз.",
@@ -149,9 +171,8 @@ async def token_received(message: Message, state: FSMContext, ctx: Ctx) -> None:
         )
         return
     username, title = me
-    data = await state.get_data()
     await state.clear()
-    key = data.get("template", "clicker")
+    key = snapshot[1].get("template")
     try:
         # Admit a new draft and read its displayed price in the same transaction.
         with ctx.db.tx():
@@ -169,24 +190,29 @@ async def token_received(message: Message, state: FSMContext, ctx: Ctx) -> None:
     balance = ctx.db.user(message.from_user.id)["balance"]
     rows = []
     if ctx.lave is not None and ctx.lave.enabled and price > 0:
-        rows.append([btn(f"💳 Оплатить {rub(price)} (LavePay)", f"lp:c:{draft_id}")])
+        rows.append([btn(f"💳 Оплатить {rub(price)} (LavePay)", f"lp:c:{draft_id}", ButtonStyle.PRIMARY)])
     if balance >= price:
         label = "✅ Создать бесплатно" if price == 0 else f"💼 Оплатить с баланса ({rub(balance)})"
-        rows.append([btn(label, f"bal:create:{draft_id}")])
+        rows.append([btn(label, f"bal:create:{draft_id}", ButtonStyle.SUCCESS)])
     else:
-        rows.append([btn("➕ Пополнить баланс", "cab:topup")])
+        rows.append([btn("➕ Пополнить баланс", "cab:topup", ButtonStyle.PRIMARY)])
     rows.append([btn("❌ Отмена", "cancel")])
     await checking.edit_text(
-        f"✅ Токен принят!\n\n🤖 Бот: @{html.escape(username)} ({html.escape(title)})\n"
-        f"📦 Шаблон: {t.button}\n💰 К оплате: <b>{rub(price)}</b>\n\n"
-        "После оплаты бот будет автоматически запущен на нашем сервере.",
+        checkout_text(username, title, t.button, price, balance, token=token),
         reply_markup=ikb(*rows),
     )
 
 
 @router.callback_query(F.data.startswith("bal:create:"))
 async def balance_create(cb: CallbackQuery, ctx: Ctx) -> None:
-    draft_id = int(cb.data.rsplit(":", 1)[1])
+    if not own_private_chat(cb):
+        await cb.answer("Откройте личный чат с ботом.", show_alert=True)
+        return
+    raw = (cb.data or "").rsplit(":", 1)[-1]
+    if not raw.isascii() or not raw.isdigit() or len(raw) > 19 or not 0 < int(raw) <= 2 ** 63 - 1:
+        await cb.answer("Заказ недоступен. Откройте «Создать бота» заново.", show_alert=True)
+        return
+    draft_id = int(raw)
     try:
         bot_id = await ctx.create_bot_from_balance(cb.from_user.id, draft_id)
     except InsufficientFunds:

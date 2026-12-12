@@ -39,7 +39,7 @@ async def test_help_screen_with_links(env):  # noqa: F811
     ctx, feed, session = env
     ctx.cfg.chat_url, ctx.cfg.channel_url, ctx.cfg.admin_url = CHAT, CHANNEL, "https://t.me/DDDDEVELOPER"
     await feed(msg_update(OWNER, "/start"))
-    assert "«📰 Информация» → «❓ Помощь»" in session.of(SendMessage)[-1].text
+    assert "Помощь — /help" in session.of(SendMessage)[-1].text
     await feed(msg_update(OWNER, "📰 Информация"))
     assert ("❓ Помощь", "info:help") in kb(session.of(SendMessage)[-1])
     assert ("📄 Документы", "info:docs") in kb(session.of(SendMessage)[-1])

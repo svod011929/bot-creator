@@ -447,7 +447,7 @@ async def test_my_bots_list_shows_user_counts(listing):
     text = last(w)
     assert f"ID {w.ids[0]}" in text and "2 👤" in text
     labels = [b.text for row in keyboard(w) for b in row]
-    assert any(f"ID {w.ids[0]} · 2 👤" in t for t in labels)
+    assert any("2 👤" in t and f"ID {w.ids[0]}" not in t and "@" in t for t in labels)
 
 
 async def pick_template(w, key):

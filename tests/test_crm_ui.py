@@ -167,7 +167,7 @@ async def test_personal_pause_blocks_stale_create_and_balance_only_for_client(en
     await feed(msg_update(OWNER, TOKEN))
     assert ctx.db.scalar("SELECT COUNT(*) FROM drafts") == 0
     await feed(msg_update(OWNER, "🔨 Создать бота"))
-    assert paths(session) == ["create"]
+    assert paths(session) == ["create", "home:main"]
     await feed(cb_update(OWNER, "tpl:clicker"))
     assert "недоступен" in session.of(AnswerCallbackQuery)[-1].text
     await feed(msg_update(BUYER, "🔨 Создать бота"))
