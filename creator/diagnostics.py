@@ -19,17 +19,16 @@ ALERT_PERIOD = 60
 ALERT_REPEAT = 6 * 3600
 ALERT_RETRY = 300
 QUEUE_LIMIT = 300
-SOCKETS = {"sponsor": "sponsor_tasks.sock", "mgram": "mgram_tasks.sock", "boostly": "boostly_tasks.sock"}
+SOCKETS = {"sponsor": "sponsor_tasks.sock"}
 KEY_GROUPS = {
     "tgrass": ("tgrass_hub", "tgrass_factory"),
     "piarflow": ("piarflow_hub", "piarflow"),
-    "mgram": ("mgram_hub", "mgram_partner"),
-    "boostly": ("boostly_hub",),
+    "mgram": ("mgram_partner",),
 }
-PROVIDER_LABELS = {"tgrass": "TGrass", "piarflow": "PiarFlow", "mgram": "MGRAM", "boostly": "Boostly"}
+PROVIDER_LABELS = {"tgrass": "TGrass", "piarflow": "PiarFlow", "mgram": "MGRAM · рассылки"}
 KEY_LABELS = {
     "tgrass_hub": "хаб", "tgrass_factory": "фабрика", "piarflow_hub": "хаб", "piarflow": "аккаунт",
-    "mgram_hub": "хаб заданий", "mgram_partner": "Partner API", "boostly_hub": "хаб",
+    "mgram_partner": "Partner API",
     "lavepay": "API", "lavepay_wh": "секрет вебхука",
 }
 
@@ -141,7 +140,7 @@ def providers(db, cfg, monitor: OpsMonitor) -> tuple[Provider, ...]:
     counts = {
         "tgrass": db.scalar("SELECT COUNT(*) FROM tgrass_bots WHERE status='approved'"),
         "piarflow": db.scalar("SELECT COUNT(*) FROM pf_bots WHERE status='approved'"),
-        "boostly": db.scalar("SELECT COUNT(*) FROM boostly_bots WHERE status='approved'"),
+        "mgram": db.scalar("SELECT COUNT(*) FROM mgram_bots"),
     }
     return tuple(Provider(name, tuple((KEY_LABELS[key], key_state(cfg, key)) for key in keys),
                           counts.get(name), monitor.provider(name)) for name, keys in KEY_GROUPS.items())

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -35,9 +36,12 @@ async def test_billing_stops_unpaid_bot(tmp_path):
     await sup.shutdown()
 
 
-def test_dry_run_cli():
-    env = {"PATH": "/usr/bin:/bin", "BOT_TOKEN": "", "HOME": "/tmp"}
+def test_dry_run_cli(tmp_path):
+    env = {"PATH": "/usr/bin:/bin", "BOT_TOKEN": "", "HOME": str(tmp_path),
+           "PYTHONNOUSERSITE": "1",
+           "PYTHONPYCACHEPREFIX": os.environ.get("PYTHONPYCACHEPREFIX", str(tmp_path / "pycache"))}
+    # One isolated interpreter validates all six templates and keyboards.
     res = subprocess.run([sys.executable, "-m", "creator", "--dry-run"], cwd=ROOT, capture_output=True, text=True,
-                         env=env, timeout=120)
+                         env=env, timeout=600)
     assert res.returncode == 0, res.stderr
-    assert res.stdout.count("[ok] шаблон") == 5
+    assert res.stdout.count("[ok] шаблон") == 6

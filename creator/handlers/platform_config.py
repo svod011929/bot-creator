@@ -101,12 +101,12 @@ def _detail(ctx: Ctx, key: str):
             availability = "не удалось проверить"
         lines += [_price_line(ctx, templates.info(scope).price_key, "Цена создания"),
                   f"Новый заказ: {availability}"]
-    if feature in ("tgrass", "piarflow", "boostly"):
+    if feature in ("tgrass", "piarflow"):
         lines += [_price_line(ctx, feature.upper() + "_REWARD", "Награда владельцу"),
                   _price_line(ctx, feature.upper() + "_MIN_USERS", "Минимум пользователей", False),
                   "Служба в процессе: " + ("создана" if getattr(ctx, feature) is not None else "не создана")]
     if feature == "mgram":
-        lines.append("Только новые подключения к Partner API рассылок, не задания хаба MGRAM.")
+        lines.append("Новые подключения к Partner API рассылок.")
     rows = []
     actions = [("on", 1), ("off", 0), ("default", None)]
     rows += grid([btn(ACTIONS[action], f"cf:edit:{key}:{action}",
@@ -115,8 +115,8 @@ def _detail(ctx: Ctx, key: str):
     if item.revision:
         rows.append([btn("↩️ Восстановить предыдущее значение", f"cf:edit:{key}:undo")])
     rows.append([btn("📜 История", f"cf:hist:{key}:0")])
-    if feature in ("orders", "tgrass", "piarflow", "boostly"):
-        rows.append([btn("💰 Тарифы и пороги", "a:prices:boostly" if feature == "boostly" else "a:prices")])
+    if feature in ("orders", "tgrass", "piarflow"):
+        rows.append([btn("💰 Тарифы и пороги", "a:prices")])
     elif feature == "mgram":
         rows.append([btn("🔑 Настройки ключей", "ik:home")])
     elif feature == "ideas":

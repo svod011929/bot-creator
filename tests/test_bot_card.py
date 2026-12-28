@@ -87,10 +87,10 @@ async def test_card_shows_users_hosting_networks_and_grouped_kb(env):  # noqa: F
     rows = kb_rows(card)
     flat = kb_texts(card)
     # Корневая карточка теперь с группами, не плоская стена
-    assert "⚙️ Управление" in flat
+    assert "▶️ Управление" in flat
     assert "💳 Хостинг и VIP" in flat
-    assert any("🗑 Удалить" in r for r in rows)
-    assert any("🔁 Передать" in r for r in rows)
+    assert not any("🗑 Удалить" in r for r in rows)
+    assert not any("🔁 Передать" in r for r in rows)
     assert "🔄 Обновить" not in flat
     # Старт/стоп теперь в подменю «Управление»
     assert "🔄 Перезапустить" not in flat and "▶️ Запустить" not in flat and "⏹ Остановить" not in flat
@@ -150,14 +150,14 @@ def test_bot_card_kb_layout_unit():
     kb = bot_card_kb(b, for_sale=False, tgrass=True)
     rows = [[x.text for x in row] for row in kb.inline_keyboard]
     flat = [t for r in rows for t in r]
-    # Уровень 1 компактный: группы + опасные + назад
-    assert "⚙️ Управление" in flat
+    # Уровень 1 компактный: группы, закрепление и навигация
+    assert "▶️ Управление" in flat
     assert "💳 Хостинг и VIP" in flat
-    assert "🎨 Оформление и контент" in flat
+    assert "⚙️ Настроить" in flat
     assert "💰 Заработок" in flat
-    assert any("Передать" in t for t in flat)
-    assert any("🗑 Удалить" in t for t in flat)
-    assert rows[-1] == ["⬅️ Назад"]
+    assert not any("Передать" in t for t in flat)
+    assert not any("🗑 Удалить" in t for t in flat)
+    assert rows[-1] == ["← К списку", "🏠 Главная"]
     # Старые плоские кнопки больше не на корне
     assert "🔄 Перезапустить" not in flat
     assert "▶️ Запустить" not in flat
@@ -169,7 +169,7 @@ def test_bot_card_kb_layout_unit():
     assert "▶️ Запустить" not in manage_flat  # running
     earn = bot_card_group_kb(b, "earn", for_sale=False, tgrass=True)
     earn_flat = [x.text for row in earn.inline_keyboard for x in row]
-    assert "🚀 Boostly" in earn_flat
+    assert "🚀 Boostly" not in earn_flat
     assert "📢 Заработок на рассылках" in earn_flat
     assert "💳 LavePay выплаты" in earn_flat
     assert "💸 Доп заработок" in earn_flat

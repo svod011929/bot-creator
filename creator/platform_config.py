@@ -20,12 +20,11 @@ FEATURES = {
     "orders": "Новые заказы ботов",
     "tgrass": "Новые заявки TGrass",
     "piarflow": "Новые заявки PiarFlow",
-    "boostly": "Новые заявки Boostly",
     "mgram": "Новые подключения MGRAM (рассылки)",
 }
 _TEMPLATE_LABELS = {
-    "clicker": "Кликер", "refbot": "Реф. бот", "starbot": "Звёздный бот",
-    "microtasks": "Задания", "digishop": "Цифровой магазин",
+    "clicker": "Кликер", "refbot": "Реф. бот", "starbot": "RefStars",
+    "microtasks": "Задания", "digishop": "Цифровой магазин", "gram": "GRAM Арена",
 }
 TEMPLATES = {key: _TEMPLATE_LABELS.get(key, key) for key in TEMPLATE_MODULES}
 KEYS = frozenset({"ideas.all"} | {
@@ -160,7 +159,7 @@ def previous(db: DB, key: str, revision: int) -> int | None:
 
 def submit_application(db: DB, feature: str, bot_id: int, uid: int, users: int) -> bool:
     """Atomically admit a new local request with fresh ownership and policy checks."""
-    methods = {"tgrass": db.tgrass_apply, "piarflow": db.pf_apply, "boostly": db.boostly_apply}
+    methods = {"tgrass": db.tgrass_apply, "piarflow": db.pf_apply}
     if feature not in methods:
         raise PolicyError("Неизвестная сеть")
     with db.tx():

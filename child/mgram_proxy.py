@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass
 from typing import Any
 
 import aiohttp
+
+from child.money import to_minor
 
 log = logging.getLogger("child.mgram_proxy")
 
@@ -55,6 +58,7 @@ async def _post(cfg: dict[str, Any], path: str, body: dict) -> dict:
             async with sess.post(
                 f"http://localhost{path}",
                 json=body,
+                allow_redirects=False,
                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
             ) as resp:
                 try:
@@ -78,7 +82,7 @@ async def _post(cfg: dict[str, Any], path: str, body: dict) -> dict:
 async def fetch_pending_result(cfg: dict[str, Any], bot_id: int, user_id: int) -> ProxyList:
     data = await _post(cfg, "/tasks", {"bot_id": bot_id, "user_id": user_id})
     reason = str(data.get("reason") or ("ok" if data.get("ok") else "error"))
-    if not data.get("ok"):
+    if data.get("ok") is not True:
         return ProxyList([], reason)
     rows = data.get("tasks")
     if not isinstance(rows, list):
@@ -96,11 +100,17 @@ async def check_completion(cfg: dict[str, Any], bot_id: int, user_id: int, task_
     reason = str(data.get("reason") or ("ok" if data.get("ok") else "error"))
     if data.get("reason") == "timeout" or reason == "timeout":
         return ProxyCheck(False, None, "timeout")
-    if not data.get("ok") or not data.get("confirmed"):
+    if data.get("ok") is not True or data.get("confirmed") is not True:
         return ProxyCheck(False, None, reason if reason != "ok" else "pending")
+    if type(data.get("task_id")) is not int or data["task_id"] != task_id:
+        return ProxyCheck(False, None, "invalid_task")
     reward = data.get("reward")
+    if reward is None or reward == "":
+        return ProxyCheck(True, None, "completed")
     try:
-        amount = float(reward) if reward is not None and reward != "" else None
-    except (TypeError, ValueError):
-        amount = None
+        amount = float(reward)
+        if to_minor(reward) != to_minor(amount) or not math.isfinite(amount) or amount < 0:
+            raise ValueError("invalid reward")
+    except (TypeError, ValueError, OverflowError):
+        return ProxyCheck(False, None, "invalid_reward")
     return ProxyCheck(True, amount, "completed")

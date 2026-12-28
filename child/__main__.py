@@ -11,7 +11,7 @@ from pathlib import Path
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramNetworkError, TelegramServerError, TelegramUnauthorizedError
+from aiogram.exceptions import TelegramNetworkError, TelegramRetryAfter, TelegramServerError, TelegramUnauthorizedError
 from aiogram.fsm.storage.memory import MemoryStorage
 
 from child.core import (
@@ -26,6 +26,9 @@ from child.core import (
 )
 from child.engagement import ObservationScope
 from child.payout_flow import build_payout_router
+from child.premium_emoji import install_child, observe_owner
+from child.retention_ui import ReminderMiddleware
+from child.task_center_ui import build_router as build_task_center_router
 from child.withdrawals import build_history_router
 
 EXIT_BAD_TOKEN = 3
@@ -34,16 +37,27 @@ EXIT_BAD_TOKEN = 3
 def build_dispatcher(app: ChildApp) -> Dispatcher:
     dp = Dispatcher(storage=MemoryStorage())
     gate = GateMiddleware(app)
+    dp.message.outer_middleware(observe_owner)
+    dp.callback_query.outer_middleware(observe_owner)
     dp.message.outer_middleware(ObservationScope())
     dp.callback_query.outer_middleware(ObservationScope())
+    dp.message.outer_middleware(ReminderMiddleware(app))
+    dp.callback_query.outer_middleware(ReminderMiddleware(app))
+    if app.info.key == "starbot":
+        from child.rsplus import PaymentEvents
+        dp.message.outer_middleware(PaymentEvents(app))
     dp.message.outer_middleware(gate)
     dp.callback_query.outer_middleware(gate)
     dp.include_router(build_core_router(app))
+    dp.include_router(build_task_center_router(app))
     dp.include_router(build_payout_router(app))
     dp.include_router(build_history_router(app))
     dp.include_router(build_admin_router(app))
     if hasattr(app.template, "build_admin_router"):
         dp.include_router(app.template.build_admin_router(app))
+    if app.info.key not in ("starbot", "microtasks"):
+        from child.templates import starbot
+        dp.include_router(starbot.build_admin_router(app))
     dp.include_router(app.template.build_router(app))
     return dp
 
@@ -51,6 +65,7 @@ def build_dispatcher(app: ChildApp) -> Dispatcher:
 async def run(bot_dir: Path) -> int:
     app = ChildApp(bot_dir)
     bot = Bot(app.cfg["token"], default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    install_child(bot, app.dir)
     delay = 5
     while True:
         try:
@@ -60,16 +75,18 @@ async def run(bot_dir: Path) -> int:
             logging.error("Токен бота недействителен (отозван в BotFather?)")
             await bot.session.close()
             return EXIT_BAD_TOKEN
-        except (TelegramNetworkError, TelegramServerError) as e:
+        except TelegramRetryAfter as limit:
+            await asyncio.sleep(max(1, limit.retry_after))
+        except (TelegramNetworkError, TelegramServerError, asyncio.TimeoutError) as e:
             # Telegram недоступен — ждём сами, чтобы супервизор не счёл это падением
-            logging.warning("Telegram недоступен (%s), повтор через %s с", e, delay)
+            logging.warning("Telegram недоступен (%s), повтор через %s с", type(e).__name__, delay)
             await asyncio.sleep(delay)
             delay = min(delay * 2, 60)
     app.username = me.username or app.username
     dp = build_dispatcher(app)
     await install_bot_commands(bot, app)
     await apply_bot_settings(bot)
-    start_maintenance_tasks(app)
+    start_maintenance_tasks(app, bot=bot)
     logging.info("Бот @%s (шаблон %s) запущен", app.username, app.info.key)
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())

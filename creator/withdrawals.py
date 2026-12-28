@@ -18,9 +18,9 @@ from typing import Protocol
 
 from creator.db import DB, InsufficientFunds, now
 
-EARNED = ("ref", "resale_sell", "tgrass", "piarflow")
+EARNED = ("exchange_publisher", "exchange_reward", "ref", "resale_sell", "tgrass", "piarflow")
 PENALTIES = ("tgrass_penalty", "piarflow_penalty")
-SPENDING = ("create", "hosting", "vip", "resale_buy")
+SPENDING = ("exchange_reserve", "create", "hosting", "vip", "resale_buy")
 METHOD_TITLES = {"card": "Банковская карта", "sbp": "СБП (по номеру телефона)", "usdt_trc20": "USDT TRC-20"}
 METHOD_PROMPTS = {
     "card": "Отправьте номер карты (16–19 цифр).",
@@ -60,7 +60,8 @@ def _available(c: sqlite3.Connection, uid: int) -> Available:
     row = c.execute(
         f"SELECT COALESCE(SUM(CASE WHEN kind IN ({e}) AND amount>0 THEN amount END),0),"
         f" COALESCE(SUM(CASE WHEN kind IN ({p}) AND amount<0 THEN -amount END),0),"
-        f" COALESCE(SUM(CASE WHEN (kind IN ({s}) OR kind='admin') AND amount<0 THEN -amount END),0),"
+        f" COALESCE(SUM(CASE WHEN (kind IN ({s}) OR kind='admin') AND amount<0 THEN -amount "
+        "WHEN kind='exchange_refund' THEN -amount END),0),"
         " COALESCE(SUM(CASE WHEN kind='withdraw' THEN -amount WHEN kind='withdraw_refund' THEN -amount END),0)"
         " FROM transactions WHERE user_id=?", (*EARNED, *PENALTIES, *SPENDING, uid)).fetchone()
     bal = c.execute("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()

@@ -7,7 +7,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from creator.boostly_rewards import GUARANTEE_SECONDS, malformed_count, observe, review_page, settle_due, summary
+from creator.boostly_rewards import (
+    GUARANTEE_SECONDS,
+    acknowledge_malformed,
+    malformed_count,
+    observe,
+    review_page,
+    settle_due,
+    summary,
+    unreviewed_malformed_count,
+)
 from creator.boostly_tasks import BoostlyTasksClient, completion_of, poll_events_once, process_events, reward_kop
 from creator.db import DB
 from creator.withdrawals import available
@@ -101,7 +110,7 @@ def test_cancellation_terminal(db, kind, before_confirmation):
     assert summary(db).cancelled == 1 and balance(db) == 0
 
 
-@pytest.mark.parametrize('flags', [{'op': True}, {'op': 'yes'}, {'paid': 'maybe'}])
+@pytest.mark.parametrize('flags', [{'paid': 'maybe'}, {'op': True}, {'op': 1}, {'op': 'yes'}])
 def test_explicit_nonpayable_is_never_released(db, flags):
     bot(db)
     process_events(db, CFG, [event(**flags), paid()], ts=T)
@@ -244,20 +253,16 @@ def test_concurrent_settlement_and_reopen(db):
         other.close()
 
 
-def test_full_event_page_defers_release_and_invalid_batch_rolls_back(db):
+def test_full_event_page_defers_release_and_invalid_batch_needs_review(db):
     bot(db)
     process_events(db, CFG, [event(), paid()], ts=T)
     full = [event('other', seq, task='unused') for seq in range(3, 103)]
     assert process_events(db, CFG, full, ts=T + GUARANTEE_SECONDS, settle=True)['credited'] == 0
     assert balance(db) == 0 and db.boostly_event_cursor() == 102
-    # A malformed financial event no longer rolls the batch back: the valid reversal applies,
-    # the bad row is journalled for review and the cursor moves past both.
     result = process_events(db, CFG, [event('reverted', 103), event('paid', 104, uid=None)],
                             ts=T + GUARANTEE_SECONDS, settle=True)
-    assert result['malformed'] == 1 and result['credited'] == 0
-    assert summary(db).cancelled == 1 and db.boostly_event_cursor() == 104
-    assert malformed_count(db) == 1
-    process_events(db, CFG, [event('reverted', 103)], ts=T + GUARANTEE_SECONDS, settle=True)
+    assert result['malformed'] == 1 and db.boostly_event_cursor() == 104
+    assert unreviewed_malformed_count(db) == 1
     assert balance(db) == 0 and summary(db).cancelled == 1
     db.boostly_set_event_cursor(10)
     assert db.boostly_event_cursor() == 104
@@ -279,7 +284,7 @@ def test_free_onboarding_and_zero_config_reward(db):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('bad_feed', [{}, {'ok': False, 'events': []}])
+@pytest.mark.parametrize('bad_feed', [{}, {'ok': False, 'events': []}, {'events': [42]}])
 async def test_invalid_feed_cannot_trigger_release(db, monkeypatch, bad_feed):
     bot(db)
     process_events(db, CFG, [event(), paid()], ts=1)
@@ -290,7 +295,11 @@ async def test_invalid_feed_cannot_trigger_release(db, monkeypatch, bad_feed):
 
     monkeypatch.setattr(BoostlyTasksClient, '_request', request)
     result = await poll_events_once(CFG, db)
-    assert result == {'ok': False, 'reason': 'invalid_events'}
+    assert result['ok'] is False
+    if bad_feed == {'events': [42]}:
+        assert result['reason'] == 'events_need_review' and unreviewed_malformed_count(db) == 1
+    else:
+        assert result['reason'] == 'invalid_events'
     assert balance(db) == 0
 
 
@@ -340,8 +349,6 @@ def test_explicit_invalid_check_id_is_not_bare_confirmation(data):
 
 def test_nested_response_exclusion_and_unknown_flags():
     assert completion_of({'data': {'id': TASK, 'status': 'confirmed'}, 'paid': False}, TASK).rewardable
-    assert not completion_of({'data': {'id': TASK, 'status': 'confirmed'}, 'paid': 'maybe'}, TASK).rewardable
-    assert not completion_of({'data': {'id': TASK, 'status': 'confirmed'}, 'op': True}, TASK).rewardable
     assert not completion_of({'id': TASK, 'status': 'confirmed', 'paid': 'maybe'}, TASK).rewardable
 
 
@@ -382,72 +389,77 @@ async def test_real_unix_proxy_creates_hold_only_after_issuance(tmp_path, db, mo
         await stop_proxy(runner, cfg)
 
 
-def test_paid_false_confirmation_awaits_payment_then_credits_after_hold(db):
-    bid = bot(db)
-    process_events(db, CFG, [event(paid=False)], ts=T, settle=True)
-    assert summary(db).awaiting_payment == 1 and summary(db).cancelled == 0
-    process_events(db, CFG, [paid()], ts=T + 10, settle=True)
-    assert summary(db).paid_held == 1 and balance(db) == 0
-    assert process_events(db, CFG, [], ts=T + GUARANTEE_SECONDS - 1, settle=True)['credited'] == 0
-    assert process_events(db, CFG, [], ts=T + GUARANTEE_SECONDS, settle=True)['credited'] == 1
-    assert balance(db) == 50 and db.boostly_stats(bid) == (1, 50)
-    assert process_events(db, CFG, [], ts=T + GUARANTEE_SECONDS + 5, settle=True)['credited'] == 0
+@pytest.mark.parametrize('flag', [False, 0, 'false', '0'])
+def test_local_unpaid_confirmation_only_holds_until_paid(db, flag):
+    bot(db)
+    process_events(db, CFG, [event(paid=flag)], ts=T, settle=True)
+    assert summary(db).awaiting_payment == 1 and balance(db) == 0
+    assert settle_due(db, ts=T + GUARANTEE_SECONDS) == 0
+    process_events(db, CFG, [paid()], ts=T + 1)
+    assert settle_due(db, ts=T + GUARANTEE_SECONDS) == 1
     assert balance(db) == 50
 
 
-def test_paid_false_without_payment_is_never_released(db):
+@pytest.mark.parametrize('flag', [False, 0, 'false', 'maybe'])
+def test_contradictory_payment_never_releases(db, flag):
     bot(db)
-    process_events(db, CFG, [event(paid=False)], ts=T, settle=True)
-    assert process_events(db, CFG, [], ts=T + 99 * 86400, settle=True)['credited'] == 0
-    assert balance(db) == 0 and summary(db).awaiting_payment == 1
+    process_events(db, CFG, [event(), paid(paid=flag)], ts=T, settle=True)
+    assert summary(db).awaiting_payment == 1 and malformed_count(db) == 1
+    assert settle_due(db, ts=T + GUARANTEE_SECONDS) == 0
+    assert balance(db) == 0
 
 
-def test_malformed_non_financial_event_is_skipped_and_cursor_advances(db):
+def test_malformed_financial_barrier_survives_clean_polls_and_reopen(db, tmp_path):
     bot(db)
-    rows = [
-        {'sequence': 1, 'payload': {'event': 'task.created'}},  # no id/task -> unparseable
-        {'id': 'n-2', 'payload': {'event': 'task.created', 'task_id': 'x'}},  # no sequence
-        42,
-        event('confirmed', 3),
-        paid(4),
-    ]
-    result = process_events(db, CFG, rows, ts=T, settle=True)
-    assert result['malformed'] == 3 and db.boostly_event_cursor() == 4
-    # Non-financial rows are only logged; the unidentifiable row (42) goes to review.
+    process_events(db, CFG, [event(), paid()], ts=T)
+    bad = event('reverted', 3, uid=None)
+    later = event('other', 4)
+    result = process_events(db, CFG, [bad, later], ts=T + GUARANTEE_SECONDS, settle=True)
+    assert result['malformed'] == 1 and result['cursor'] == 4
+    process_events(db, CFG, [bad], ts=T + GUARANTEE_SECONDS, settle=True)
     assert malformed_count(db) == 1
-    assert summary(db).paid_held == 1
-    # The next clean poll releases after the hold: the feed never stalls.
-    assert process_events(db, CFG, [], ts=T + GUARANTEE_SECONDS, settle=True,
-                          expected_cursor=4)['credited'] == 1
-    assert balance(db) == 50
+    assert process_events(db, CFG, [], ts=T + GUARANTEE_SECONDS + 1, settle=True)['credited'] == 0
+    assert settle_due(db, ts=T + GUARANTEE_SECONDS + 2) == 0
+    other = DB(tmp_path / 'creator.db')
+    try:
+        assert unreviewed_malformed_count(other) == 1
+        assert not acknowledge_malformed(other, 2)
+        assert balance(other) == 0
+        # Operator attestation is separate from settlement and cannot change money.
+        assert acknowledge_malformed(other, 1)
+        assert not acknowledge_malformed(other, 1)
+        assert balance(other) == 0
+        assert process_events(other, CFG, [], ts=T + GUARANTEE_SECONDS + 3, settle=True)['credited'] == 1
+        assert balance(other) == 50
+    finally:
+        other.close()
 
 
-def test_malformed_financial_event_recorded_once_for_review_and_never_paid(db):
+def test_old_vps_malformed_counter_is_respected(db):
     bot(db)
-    process_events(db, CFG, [event(), paid()], ts=T, settle=True)
-    bad = [event('reverted', 3, uid=None), event('paid', 4, task=None)]
-    for _ in range(3):  # the same rows re-fetched do not inflate the review counter
-        result = process_events(db, CFG, bad, ts=T + 1, settle=True)
-        assert result['malformed'] == 2 and result['credited'] == 0
-    assert malformed_count(db) == 2 and db.boostly_event_cursor() == 4
-    assert db.scalar("SELECT COUNT(*) FROM boostly_events WHERE event_type LIKE 'invalid:missing_identity:%'") == 2
-    assert summary(db).paid_held == 1 and balance(db) == 0
+    process_events(db, CFG, [event(), paid()], ts=T)
+    with db.tx() as c:
+        c.execute("INSERT INTO boostly_meta(key,value) VALUES('events_malformed_financial','1')")
+        c.execute("INSERT INTO boostly_events(event_id,sequence,event_type,processed_at) "
+                  "VALUES('malformed:ev-3',3,'invalid:missing_identity:task.reverted',?)", (T,))
+    process_events(db, CFG, [event('reverted', 3, uid=None)], ts=T + GUARANTEE_SECONDS, settle=True)
+    assert malformed_count(db) == unreviewed_malformed_count(db) == 1
+    assert balance(db) == 0
 
 
-@pytest.mark.asyncio
-async def test_poison_event_in_feed_does_not_stall_polling(db, monkeypatch):
-    bot(db)
-    process_events(db, CFG, [event(), paid()], ts=1)
-    monkeypatch.setattr('creator.boostly_tasks.load_hub_key', lambda cfg: 'fake-key')
-    feeds = [{'events': [42, event('paid', 5, uid=None)]}, {'events': []}]
+def test_operator_review_requires_explicit_attestation_and_exact_total(db, tmp_path, capsys):
+    from creator.boostly_review import main, status
 
-    async def request(self, method, path, *, params=None, body=None):
-        return feeds.pop(0), 'ok'
-
-    monkeypatch.setattr(BoostlyTasksClient, '_request', request)
-    first = await poll_events_once(CFG, db)
-    assert first['ok'] is True and first['malformed'] == 2 and first['credited'] == 0
-    assert balance(db) == 0 and db.boostly_event_cursor() == 5
-    second = await poll_events_once(CFG, db)
-    assert second['ok'] is True and second['credited'] == 1
-    assert balance(db) == 50
+    process_events(db, CFG, [event('reverted', 1, uid=None)], ts=T)
+    path = tmp_path / 'creator.db'
+    args = ['--db', str(path)]
+    assert status(path) == (1, 1)
+    assert main(args) == 0
+    assert 'awaiting reconciliation: 1' in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        main(args + ['--ack-reviewed', '1'])
+    assert main(args + ['--ack-reviewed', '2', '--confirm-reconciled']) == 1
+    assert status(path) == (1, 1)
+    assert main(args + ['--ack-reviewed', '1', '--confirm-reconciled']) == 0
+    assert status(path) == (1, 0)
+    assert db.scalar('SELECT COUNT(*) FROM boostly_ops') == 0

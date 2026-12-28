@@ -1,0 +1,27 @@
+[Unit]
+Description=Bot Creator - конструктор Telegram-ботов
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=botcreator
+Group=botcreator
+WorkingDirectory=/opt/bot-creator
+ExecStart=/opt/bot-creator/.venv/bin/python -m creator
+Restart=always
+RestartSec=5
+# SIGTERM получает главный процесс, он сам аккуратно гасит дочерних ботов;
+# всё, что не завершилось за TimeoutStopSec, будет убито.
+KillMode=mixed
+TimeoutStopSec=40
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/bot-creator/data
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

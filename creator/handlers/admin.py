@@ -6,6 +6,7 @@ import hashlib
 import html
 import logging
 import re
+import secrets
 import time
 
 from aiogram import F, Router
@@ -16,6 +17,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from child import templates
+from creator import admin_desk as desk
 from creator import admin_navigation as navigation
 from creator import bot_broadcast as bcb
 from creator.admin_overview import (
@@ -26,19 +28,22 @@ from creator.admin_overview import (
     parse_attention_request,
     provider_summaries,
 )
-from creator.boostly_rewards import malformed_count, poll_health, review_page
+from creator.boostly_rewards import malformed_count, poll_health, review_page, unreviewed_malformed_count
 from creator.boostly_rewards import summary as boostly_reward_summary
 from creator.config import MONEY_KEYS, PRICE_KEYS
+from creator.db import RuntimeBusy
 from creator.diagnostics import fleet, issues, runtime_queue, sockets
 from creator.finance_center import current_month
 from creator.handlers.access import private_admin
-from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, status_icon
+from creator.keyboards import BTN_ADMIN, STATUS_TEXT, btn, cancel_kb, ikb, miniapp_btn, pager, status_icon
+from creator.miniapp import launch_url
 from creator.money import parse_rub, rub
 from creator.services import Ctx
 from creator.staff_access import reserved
 from creator.states import Admin
 from creator.tgrass import (
     child_has_pending_withdrawals,
+    child_has_reserves,
     child_has_unfinished_payouts,
     child_has_user_balances,
     child_last_activity,
@@ -77,6 +82,7 @@ def _sections(ctx: Ctx | None, uid: int | None) -> dict[str, navigation.Section]
         tgrass=ctx is not None and ctx.tgrass is not None,
         piarflow=ctx is not None and ctx.piarflow is not None,
         webhooks=bool(ctx is not None and getattr(ctx, "unsub", None)),
+        mgram=bool(ctx is not None and ctx.cfg.mgram_enabled),
     )
 
 
@@ -116,11 +122,7 @@ def _attention_view(ctx: Ctx, page: int = 0, flt: str = "all"):
     def page_cb(p):
         return f"a:attention:{p}" if flt == "all" else f"a:attention:{p}:{flt}"
 
-    nav = []
-    if data.page > 0:
-        nav.append(btn("⬅️", page_cb(data.page - 1)))
-    if data.page < data.pages - 1:
-        nav.append(btn("➡️", page_cb(data.page + 1)))
+    nav = pager(data.page, data.pages, page_cb)
     if nav:
         keyboard.append(nav)
     filters = [btn(("✅ " if key == flt else "") + label,
@@ -132,7 +134,7 @@ def _attention_view(ctx: Ctx, page: int = 0, flt: str = "all"):
     keyboard.append([btn("⬅️ Боты", "a:g:bots")])
     text = screen(
         "🎯 Требуют внимания",
-        f"Ботов: {data.total if flt == 'all' else data.filtered_total} · фильтр: {ATTENTION_LABELS[flt]}",
+        f"Ботов: {data.filtered_total} · фильтр: {ATTENTION_LABELS[flt]}",
         f"ошибки: {data.errors} · остановлены: {data.stopped} · хостинг: {data.hosting}",
         details_lines=lines,
         expandable=True,
@@ -141,32 +143,103 @@ def _attention_view(ctx: Ctx, page: int = 0, flt: str = "all"):
 
 
 def panel_kb(ctx: Ctx | None = None, uid: int | None = None):
-    return ikb(*_nav_rows(navigation.ROOT))
+    rows = _nav_rows(navigation.ROOT)
+    if ctx is not None and uid is not None and ctx.is_admin(uid):
+        items = desk.catalog(_sections(ctx, uid))
+        links = [items[k] for k in desk.favorites(ctx.db, uid, items)]
+        visible = {b.callback_data for row in rows for b in row}
+        extra = [btn(link.text, link.data) for link in links if link.data not in visible]
+        rows[-1:-1] = [extra[i:i + 2] for i in range(0, len(extra), 2)]
+    return ikb(*rows)
 
 
 def group_kb(ctx: Ctx | None, uid: int | None, key: str):
     section = _sections(ctx, uid).get(key)
     if section is None:
         return None
-    return ikb(*_nav_rows(section.rows + (navigation.footer(key),)))
+    rows = _nav_rows(section.rows + (navigation.footer(key),))
+    if key == "more" and ctx is not None and uid is not None and ctx.is_admin(uid):
+        url = launch_url(ctx.cfg, ctx.miniapp_ready)
+        if url:
+            rows.insert(-1, [miniapp_btn(url, admin=True)])
+    return ikb(*rows)
 
 
-def panel_text(ctx: Ctx) -> str:
+def panel_text(ctx: Ctx, uid: int | None = None) -> str:
     """Local dashboard, not a live check of Telegram or provider APIs."""
     data = fleet(ctx.db, ctx.sup)
     queue = runtime_queue(ctx.db)
     problems = issues(ctx.ops.snapshot(), sockets(ctx.cfg, ctx.ops), queue)
-    return screen(f"🛠 Админ-панель · меню {navigation.NAV_VERSION}",
-                  *navigation.dashboard_lines(data, queue, len(problems)))
+    lines=list(navigation.dashboard_lines(data, queue, len(problems)))
+    if uid is not None and ctx.is_admin(uid):
+        pending=desk.tasks(ctx,uid,snapshot=(data,queue,problems))
+        checks=[f"{t.label} · {t.count}" for t in pending
+                if t.dest.startswith(("ad:","a:wd:", "a:tgl:", "a:pfl:"))]
+        if checks:
+            lines.append("  ·  ".join(checks))
+    return screen(f"🛠 Админ-панель · меню {navigation.NAV_VERSION}", *lines)
+
+
+async def leave_form(ctx, uid, state):
+    ctx.discard_pending_secrets(uid)
+    ctx.deletion_prompts.pop(uid, None)
+    bcb.clear_payload(uid)
+    await state.clear()
+
+
+@router.callback_query(F.data == "a:sections")
+@router.callback_query(F.data.startswith("a:desk:"))
+async def shortcuts(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
+    uid = cb.from_user.id
+    items = desk.catalog(_sections(ctx, uid))
+    raw = "all" if cb.data == "a:sections" else cb.data[7:]
+    if raw in {"all","find","favs","queue"}:
+        await leave_form(ctx, uid, state)
+    elif await state.get_state():
+        return await cb.answer("Завершите ввод или откройте /admin.", show_alert=True)
+    if raw == "find":
+        await state.set_state(Admin.desk_search)
+        await show(cb, "🔎 <b>Поиск в админке</b>\nВведите задачу, например «комиссия» или «рассылка». "
+                   "Для поиска по ID или @username выберите, кого ищете.",
+                   ikb([btn("👤 Клиент","a:usearch"),btn("🤖 Бот","a:botfind")],
+                       [btn("Все функции","a:sections"),btn("⭐ Избранное","a:desk:favs")],
+                       [btn("← Отмена","a:main")]))
+    elif raw == "queue":
+        await show(cb, *desk.inbox(ctx, uid))
+    elif raw == "all":
+        await show(cb, *desk.results(ctx, uid, items, 0, ""))
+    elif raw == "favs" or raw.startswith("drop:"):
+        if raw != "favs" and not desk.pin(ctx.db,uid,items,raw[5:],False):
+            return await cb.answer("Раздел недоступен",show_alert=True)
+        await show(cb,*desk.pinned_view(ctx,uid,items))
+    elif m := re.fullmatch(r"page:([0-9]{1,3})",raw):
+        await show(cb,*desk.results(ctx,uid,items,int(m[1])))
+    elif m := re.fullmatch(r"(add|del):([0-9]{1,3}):([a-z0-9:_]+)",raw):
+        if not desk.pin(ctx.db,uid,items,m[3],m[1]=="add"):
+            return await cb.answer("Раздел недоступен или выбраны все четыре функции.",show_alert=True)
+        await show(cb,*desk.results(ctx,uid,items,int(m[2])))
+    else:
+        return await cb.answer("Кнопка устарела. Откройте /admin.",show_alert=True)
+    await cb.answer()
+
+
+@router.message(Admin.desk_search, F.text, ~F.text.startswith("/"))
+async def search_features(message: Message, state: FSMContext, ctx: Ctx):
+    uid=message.from_user.id
+    await state.clear()
+    await show(message,*desk.results(ctx,uid,desk.catalog(_sections(ctx,uid)),0,message.text))
+
+
+@router.callback_query(F.data == "a:page_info")
+async def page_info(cb: CallbackQuery):
+    await cb.answer("Текущая страница / всего страниц. Стрелки по краям ведут в начало и конец.")
 
 
 @router.message(Command("admin"))
 @router.message(F.text == BTN_ADMIN)
 async def panel(message: Message, state: FSMContext, ctx: Ctx) -> None:
-    ctx.discard_pending_secrets(message.from_user.id)
-    bcb.clear_payload(message.from_user.id)
-    await state.clear()
-    await show(message, panel_text(ctx), panel_kb(ctx, message.from_user.id))
+    await leave_form(ctx, message.from_user.id, state)
+    await show(message, panel_text(ctx,message.from_user.id), panel_kb(ctx, message.from_user.id))
 
 
 @router.callback_query(F.data.startswith("a:g:"))
@@ -177,23 +250,20 @@ async def panel_group(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         await cb.answer("Кнопка устарела", show_alert=True)
         return
     # Section navigation cancels unsent form data just like returning to the root.
-    ctx.discard_pending_secrets(cb.from_user.id)
-    bcb.clear_payload(cb.from_user.id)
-    await state.clear()
+    await leave_form(ctx, cb.from_user.id, state)
     kb = group_kb(ctx, cb.from_user.id, key)
     lines = [section.description]
     if key == "clients":
         lines.append("Ответ клиенту: <code>/reply ID текст</code>")
-    await show(cb, screen(f"Панель / {section.title}", *lines), kb)
+    parent = navigation.PARENTS[key][1] + " / " if key in navigation.PARENTS else ""
+    await show(cb, screen(f"Панель / {parent}{section.title}", *lines), kb)
     await cb.answer()
 
 
 @router.callback_query(F.data == "a:main")
 async def panel_cb(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
-    ctx.discard_pending_secrets(cb.from_user.id)
-    bcb.clear_payload(cb.from_user.id)
-    await state.clear()
-    await show(cb, panel_text(ctx), panel_kb(ctx, cb.from_user.id))
+    await leave_form(ctx, cb.from_user.id, state)
+    await show(cb, panel_text(ctx,cb.from_user.id), panel_kb(ctx, cb.from_user.id))
     await cb.answer()
 
 
@@ -300,7 +370,10 @@ async def monetization(cb: CallbackQuery, ctx: Ctx) -> None:
     if days is None:
         await cb.answer("Кнопка устарела", show_alert=True)
         return
-    lines = []
+    from creator.income_center import platform
+    n = platform(ctx.db, str(days) if days else "all")
+    lines = [f"<b>Сеть Креатора и ОП</b> · оплачено {n['count']} · оборот {n['total']}",
+             f"Исполнители {n['workers']} · площадки {n['publishers']} · комиссия {n['fees']}", ""]
     for item in provider_summaries(ctx.db, days):
         lines += [f"<b>{item.name}</b> · ожидают {item.pending} · одобрено {item.approved}",
                   f"Отклонено {item.rejected} · отключено {item.disabled}",
@@ -316,16 +389,16 @@ async def monetization(cb: CallbackQuery, ctx: Ctx) -> None:
     text += ("\n\n<i>Это записи конструктора, не баланс провайдера и не прибыль. История начислений включает удалённые боты. "
              "Отписки, удержания и комиссии не вычтены. Доступность сетей не проверяется.</i>")
     rows = [_period_buttons("monetization", days)]
+    if ctx.is_admin(cb.from_user.id):
+        rows.append([btn("Биржа", "ad:settings"), btn("Сеть и ОП", "net:admin")])
     links = []
     if ctx.tgrass is not None:
         links.append(btn("TGrass", "a:tg"))
     if ctx.piarflow is not None:
         links.append(btn("PiarFlow", "a:pf"))
-    links.append(btn("Boostly", "a:bl:list"))
     rows.append(links)
     rows += [[btn("📊 Начисления сетей", "a:netfin"), btn("💰 Сверка поступлений", "a:cash")],
-             [btn("🔎 Сверка Boostly", "a:blreview:0")],
-             [btn("⚙️ Настройки Boostly", "a:prices:boostly")],
+             [btn("🔎 Архив начислений Boostly", "a:blreview:0")],
              [btn("🔑 Ключи", "ik:home"), btn("📊 Финансы", f"a:economy:{days}")],
              [btn("⬅️ Монетизация", "a:g:integ")]]
     await show(cb, text, ikb(*rows))
@@ -361,7 +434,8 @@ async def boostly_review(cb: CallbackQuery, ctx: Ctx) -> None:
         f"Отменено: {data.cancelled} · требуют сверки: {data.review}",
         f"Опрос событий: {age(polled)} · очередь прочитана: {age(drained)}",
         f"Исторические дубли задач: {duplicates}",
-        f"Некорректные события на проверке: {malformed_count(ctx.db)}",
+        f"Некорректные события: {malformed_count(ctx.db)} · не сверены: {unreviewed_malformed_count(ctx.db)}",
+        "⚠️ Сеть отключена; старые удержания требуют сверки, автоматического начисления нет.",
         "", f"<b>Спорные операции · {page + 1}/{pages}</b>",
     ]
     for item in items:
@@ -371,7 +445,7 @@ async def boostly_review(cb: CallbackQuery, ctx: Ctx) -> None:
                   f"Пользователь: {item['tg_user_id']} · задание: <code>{html.escape(item['task_id'])}</code>"]
     if not items:
         lines.append("Спорных операций нет.")
-    text = screen("🔎 Сверка Boostly", *lines)
+    text = screen("🔎 Архив начислений Boostly", *lines)
     text += "\n\n<i>Только чтение. Спорные операции не начисляются автоматически. Старые начисления не списываются.</i>"
     nav = []
     if page > 0:
@@ -392,7 +466,8 @@ def show_price(key: str, value: int | None) -> str:
 
 
 PRICE_GROUPS = [
-    ("Шаблоны", ["PRICE_CLICKER", "PRICE_REFBOT", "PRICE_STARBOT", "PRICE_MICROTASKS", "PRICE_DIGISHOP"]),
+    ("Шаблоны", ["PRICE_CLICKER", "PRICE_REFBOT", "PRICE_STARBOT", "PRICE_MICROTASKS", "PRICE_DIGISHOP",
+                             "PRICE_GRAM"]),
     ("Хостинг и VIP", ["HOSTING_DAY_PRICE", "START_HOSTING_DAYS", "VIP_PRICE"]),
     ("Проценты", ["REF_PERCENT", "RESALE_FEE_PERCENT"]),
     ("LavePay", ["LAVE_USD_RUB"]),
@@ -402,37 +477,42 @@ PRICE_GROUPS = [
 ]
 
 
+def price_groups(ctx):
+    return [(title, [k for k in keys if k in PRICE_KEYS
+                     and (ctx.tgrass is not None or not k.startswith("TGRASS_"))
+                     and (ctx.piarflow is not None or not k.startswith("PIARFLOW_"))])
+            for title,keys in PRICE_GROUPS]
+
+
+def price_parent(key):
+    return next((f"a:tariff:{i}" for i,(_,keys) in enumerate(PRICE_GROUPS) if key in keys),"a:prices")
+
+
 @router.callback_query(F.data == "a:prices")
-async def prices(cb: CallbackQuery, ctx: Ctx) -> None:
-    rows = []
-    for title, keys in PRICE_GROUPS:
-        visible = [k for k in keys if k in PRICE_KEYS
-                   and (ctx.tgrass is not None or not k.startswith("TGRASS_"))
-                   and (ctx.piarflow is not None or not k.startswith("PIARFLOW_"))]
-        if not visible:
-            continue
-        rows.append([btn(f"— {title} —", "a:prices")])
-        for k in visible:
-            rows.append([btn(f"{PRICE_KEYS[k]}: {show_price(k, ctx.price_or_none(k))}", f"a:price:{k}")])
-    rows.append([btn("🚀 Boostly: награда и порог", "a:prices:boostly", ButtonStyle.PRIMARY)])
-    rows.append([btn("⬅️ Назад", "a:g:fin")])
-    await cb.message.edit_text(
-        "💰 <b>Цены и тарифы</b>\nНажмите на значение, чтобы изменить.",
-        reply_markup=ikb(*rows),
-        disable_web_page_preview=True,
-    )
+@router.callback_query(F.data.startswith("a:tariff:"))
+async def prices(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
+    groups=price_groups(ctx)
+    if cb.data == "a:prices":
+        links=[btn(title, f"a:tariff:{i}") for i,(title,keys) in enumerate(groups) if keys]
+        rows=[links[i:i+2] for i in range(0,len(links),2)]
+        rows.append([btn("← Финансы","a:g:fin"),btn("🏠 Панель","a:main")])
+        text="🏷 <b>Цены и тарифы</b>\nВыберите категорию, чтобы посмотреть или изменить цену."
+    else:
+        m=re.fullmatch(r"a:tariff:([0-9])",cb.data)
+        if not m or int(m[1])>=len(groups) or not groups[int(m[1])][1]:
+            return await cb.answer("Категория недоступна",show_alert=True)
+        title,keys=groups[int(m[1])]
+        rows=[[btn(f"{PRICE_KEYS[k]}: {show_price(k,ctx.price_or_none(k))}",f"a:price:{k}")] for k in keys]
+        rows.append([btn("← Все тарифы","a:prices"),btn("🏠 Панель","a:main")])
+        text=f"🏷 <b>Тарифы / {title}</b>\nНажмите на значение, чтобы изменить."
+    await leave_form(ctx,cb.from_user.id,state)
+    await show(cb,text,ikb(*rows))
     await cb.answer()
 
 
 @router.callback_query(F.data == "a:prices:boostly")
-async def boostly_prices(cb: CallbackQuery, ctx: Ctx) -> None:
-    keys = ("BOOSTLY_REWARD", "BOOSTLY_MIN_USERS")
-    rows = [[btn(f"{PRICE_KEYS[key]}: {show_price(key, ctx.price_or_none(key))}", f"a:price:{key}")] for key in keys]
-    rows += [[btn("⬅️ К ценам", "a:prices"), btn("📊 Монетизация", "a:monetization:7")]]
-    await show(cb, screen("🚀 Условия Boostly", "Награда владельцу и порог подачи заявки.",
-                          "Новые значения используются существующими правилами; прошлые начисления не пересчитываются."),
-               ikb(*rows))
-    await cb.answer()
+async def retired_prices(cb: CallbackQuery) -> None:
+    await cb.answer("Эта сеть отключена.", show_alert=True)
 
 
 @router.callback_query(F.data.startswith("a:price:"))
@@ -449,7 +529,7 @@ async def price_pick(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         f"💰 <b>{PRICE_KEYS[key]}</b>\n\n"
         f"Сейчас: <b>{current}</b>\n"
         f"Введите новое значение ({hint}):",
-        reply_markup=cancel_kb("a:prices"),
+        reply_markup=cancel_kb(price_parent(key)),
         disable_web_page_preview=True,
     )
     await cb.answer()
@@ -458,7 +538,11 @@ async def price_pick(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
 @router.message(Admin.price, F.text)
 async def price_set(message: Message, state: FSMContext, ctx: Ctx) -> None:
     raw = message.text.strip()
-    key = (await state.get_data())["key"]
+    key = (await state.get_data()).get("key")
+    if key not in PRICE_KEYS:
+        await state.clear()
+        await message.answer("Этот тариф больше недоступен.")
+        return
     if key in MONEY_KEYS:
         value = parse_rub(raw)
         if value is None:
@@ -473,10 +557,11 @@ async def price_set(message: Message, state: FSMContext, ctx: Ctx) -> None:
         await message.answer("Значение должно быть ≥ 1.")
         return
     await state.clear()
-    ctx.db.kv_set(f"price:{key}", str(value))
-    ctx.db.log_admin(message.from_user.id, "price", target=key, detail=f"new={value}")
+    with ctx.db.tx():
+        ctx.db.kv_set(f"price:{key}", str(value))
+        ctx.db.log_admin(message.from_user.id, "price", target=key, detail=f"new={value}")
     await message.answer(f"✅ {PRICE_KEYS[key]}: {show_price(key, value)}",
-                         reply_markup=ikb([btn("💰 К ценам", "a:prices")]))
+                         reply_markup=ikb([btn("← К тарифам", price_parent(key)),btn("🏠 Панель","a:main")]))
 
 
 @router.callback_query(F.data == "a:bc")
@@ -655,17 +740,11 @@ async def _show_user_list(cb: CallbackQuery, ctx: Ctx, page: int, flt: str, sear
         name = (r["username"] and f"@{r['username']}") or (r["full_name"] or str(r["id"]))
         kb_rows.append([btn(f"{mark} {name[:24]} · {rub(r['balance'])}", f"a:user:{r['id']}")])
         details.append(f"{mark} ID {r['id']} · {html.escape(name)} · {rub(r['balance'])}")
-    nav = []
-    if page > 0:
-        nav.append(btn("⬅️", f"a:ulist:{page - 1}:{flt}"))
-    if page < pages - 1:
-        nav.append(btn("➡️", f"a:ulist:{page + 1}:{flt}"))
+    nav = pager(page, pages, lambda n: f"a:ulist:{n}:{flt}")
     if nav:
         kb_rows.append(nav)
-    filters = [btn(FILTER_LABEL[f], f"a:ulist:0:{f}") for f in FILTERS]
-    kb_rows.append(filters[:2])
-    kb_rows.append(filters[2:])
-    kb_rows.append([btn("🔎 Поиск", "a:usearch"), btn("⬅️ Клиенты", "a:g:clients")])
+    kb_rows.append([btn("🔎 Поиск", "a:usearch"), btn("Фильтры",f"a:filter:users:{page}:{flt}")])
+    kb_rows.append([btn("⬅️ Клиенты", "a:g:clients"),btn("🏠 Панель","a:main")])
     main = [f"{FILTER_LABEL.get(flt, flt)} · стр. {page + 1}/{pages} · всего {total}"]
     if search:
         main.append(f"Поиск: <code>{html.escape(search)}</code>")
@@ -675,7 +754,7 @@ async def _show_user_list(cb: CallbackQuery, ctx: Ctx, page: int, flt: str, sear
         details_lines=details if details else ["Пусто"],
         expandable=True,
     )
-    await cb.message.edit_text(text, reply_markup=ikb(*kb_rows))
+    await show(cb, text, ikb(*kb_rows))
     await cb.answer()
 
 @router.callback_query(F.data.startswith("a:ulist:"))
@@ -716,21 +795,13 @@ def user_card(ctx: Ctx, uid: int, bot_page: int = 0):
         nav.append(btn("⬅️ боты", f"a:uc:{uid}:{bot_page - 1}"))
     if bot_page < pages - 1:
         nav.append(btn("➡️ боты", f"a:uc:{uid}:{bot_page + 1}"))
-    rows = [
-        [btn("💰 Изменить баланс", f"a:ubal:{uid}", ButtonStyle.PRIMARY)],
-        [btn("✅ Разбанить" if u["banned"] else "🚫 Забанить", f"a:uban:{uid}",
-             ButtonStyle.SUCCESS if u["banned"] else ButtonStyle.DANGER)],
-        [btn("📜 История операций", f"a:uhist:{uid}:0")],
-        [btn("🗂 CRM клиента", f"crm:client:{uid}")],
-    ]
-    if not reserved(ctx.cfg, uid):
-        rows.append([btn("🔐 Права сотрудника", f"a:staff:edit:{uid}")])
+    rows = [[btn("📜 Операции",f"a:uhist:{uid}:0"),btn("🗂 CRM клиента",f"crm:client:{uid}")],
+            [btn("⚙️ Управление",f"a:manage:user:{uid}")]]
     if links:
         rows.extend([links[i:i + 2] for i in range(0, len(links), 2)])
     if nav:
         rows.append(nav)
-    rows.append([btn("⬅️ К списку", "a:ulist:0:all")])
-    rows.append([btn("⬅️ В админку", "a:main")])
+    rows.append([btn("⬅️ К списку", "a:ulist:0:all"), btn("🏠 Панель", "a:main")])
     return text, ikb(*rows)
 
 
@@ -764,17 +835,58 @@ async def user_lookup(message: Message, state: FSMContext, ctx: Ctx) -> None:
     await state.clear()
 
 
+@router.callback_query(F.data.startswith("a:manage:"))
+async def manage(cb: CallbackQuery, ctx: Ctx):
+    match=re.fullmatch(r"a:manage:(user|bot):([1-9][0-9]{0,17})",cb.data)
+    if not match:
+        return await cb.answer("Кнопка устарела",show_alert=True)
+    uid=int(match[2])
+    ctx.deletion_prompts.pop(cb.from_user.id,None)
+    if match[1]=="user":
+        u=ctx.db.user(uid)
+        if not u:
+            return await cb.answer("Клиент не найден",show_alert=True)
+        text=f"👤 <b>Клиент {uid}</b> · {rub(u['balance'])}"
+        rows=[[btn("💰 Изменить баланс",f"a:ubal:{uid}",ButtonStyle.PRIMARY)]]
+        if not reserved(ctx.cfg,uid):
+            rows.append([btn("🔐 Права сотрудника",f"a:staff:edit:{uid}")])
+        rows.append([btn("✅ Разблокировать" if u["banned"] else "🚫 Заблокировать",f"a:uban:{uid}",
+                         ButtonStyle.SUCCESS if u["banned"] else ButtonStyle.DANGER)])
+        rows.append([btn("← К клиенту",f"a:user:{uid}"),btn("🏠 Панель","a:main")])
+    else:
+        row=ctx.db.bot(uid)
+        if not row:
+            return await cb.answer("Бот не найден",show_alert=True)
+        text=f"🤖 <b>Бот {uid}</b> · {STATUS_TEXT.get(row['status'],'Статус неизвестен')}"
+        rows=[[btn("▶️ Запустить",f"a:bot:{uid}:start"),btn("⏹ Остановить",f"a:bot:{uid}:stop")],
+              [btn("🗑 Удалить бота",f"a:bot:{uid}:delask",ButtonStyle.DANGER)],
+              [btn("← К боту",f"a:bot:{uid}"),btn("🏠 Панель","a:main")]]
+    await show(cb,text,ikb(*rows))
+    await cb.answer()
+
+
 @router.callback_query(F.data.startswith("a:uban:"))
 async def user_ban(cb: CallbackQuery, ctx: Ctx) -> None:
-    uid = int(cb.data.rsplit(":", 1)[1])
-    u = ctx.db.user(uid)
-    if u:
-        new_banned = not u["banned"]
-        ctx.db.set_banned(uid, new_banned)
-        ctx.db.log_admin(cb.from_user.id, "ban" if new_banned else "unban",
-                         target=str(uid), detail="banned" if new_banned else "unbanned")
-        text, kb = user_card(ctx, uid)
-        await cb.message.edit_text(text, reply_markup=kb)
+    m=re.fullmatch(r"a:uban:([1-9][0-9]{0,17})(?::([A-Za-z0-9_-]{12}))?",cb.data)
+    if not m or not (u:=ctx.db.user(int(m[1]))):
+        return await cb.answer("Клиент не найден",show_alert=True)
+    uid=int(m[1])
+    ids=[uid,int(u["banned"])]
+    if not m[2]:
+        token=_confirm_batch(ctx,cb.from_user.id,"account",ids)
+        verb="Разблокировать" if u["banned"] else "Заблокировать"
+        await show(cb,f"{verb} клиента <code>{uid}</code>?",
+                   ikb([btn("Да, "+verb.lower(),f"a:uban:{uid}:{token}",ButtonStyle.DANGER)],
+                       [btn("← Отмена",f"a:manage:user:{uid}")]))
+    elif _consume_batch(ctx,cb.from_user.id,"account",ids,m[2]):
+        new_banned=not u["banned"]
+        with ctx.db.tx():
+            ctx.db.set_banned(uid,new_banned)
+            ctx.db.log_admin(cb.from_user.id,"ban" if new_banned else "unban",
+                             target=str(uid),detail="banned" if new_banned else "unbanned")
+        await show(cb,*user_card(ctx,uid))
+    else:
+        return await cb.answer("Подтверждение устарело",show_alert=True)
     await cb.answer()
 
 
@@ -846,7 +958,7 @@ async def user_history(cb: CallbackQuery, ctx: Ctx) -> None:
     if page < pages - 1:
         nav.append(btn("➡️", f"a:uhist:{uid}:{page + 1}"))
     kb = ikb(*( [nav] if nav else [] ), [btn("⬅️ К карточке", f"a:user:{uid}")])
-    await cb.message.edit_text("\n".join(lines), reply_markup=kb)
+    await show(cb, "\n".join(lines), kb)
     await cb.answer()
 
 @router.callback_query(F.data == "a:user")
@@ -864,13 +976,13 @@ async def user_open(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.answer()
 
 
-TEMPLATE_FILTERS = ("clicker", "refbot", "starbot", "microtasks", "digishop")
+TEMPLATE_FILTERS = ("clicker", "refbot", "starbot", "microtasks", "digishop", "gram")
 STATUS_FILTERS = ("running", "stopped", "error", "deleted")
 BOT_FILTERS = ("all", *TEMPLATE_FILTERS, *STATUS_FILTERS)
 BOT_FILTER_LABEL = {
     "all": "все", "clicker": "кликер", "refbot": "реф", "starbot": "звезда", "microtasks": "задания",
-    "digishop": "магазин",
-    "running": "running", "stopped": "stopped", "error": "error", "deleted": "удалённые",
+    "digishop": "магазин", "gram": "GRAM",
+    "running": "запущены", "stopped": "остановлены", "error": "ошибки", "deleted": "удалённые",
 }
 
 
@@ -885,7 +997,23 @@ def bot_filter_rows(make) -> list[list]:
         if f in styles:
             b = b.model_copy(update={"style": styles[f]})
         status_btns.append(b)
-    return [kinds[:3], kinds[3:], status_btns]
+    return [kinds[:3], kinds[3:5], kinds[5:], status_btns[:2],status_btns[2:]]
+
+
+@router.callback_query(F.data.startswith("a:filter:"))
+async def filters(cb: CallbackQuery):
+    m=re.fullmatch(r"a:filter:(bots|users):([0-9]{1,6}):([a-z]+)",cb.data)
+    if not m or m[3] not in (BOT_FILTERS if m[1]=="bots" else FILTERS):
+        return await cb.answer("Кнопка устарела",show_alert=True)
+    if m[1]=="bots":
+        rows=bot_filter_rows(lambda f: btn(("✓ " if f==m[3] else "")+BOT_FILTER_LABEL[f],f"a:bots:0:{f}"))
+        back=f"a:bots:{m[2]}:{m[3]}"
+    else:
+        links=[btn(("✓ " if f==m[3] else "")+FILTER_LABEL[f],f"a:ulist:0:{f}") for f in FILTERS]
+        rows=[links[:2],links[2:]]
+        back=f"a:ulist:{m[2]}:{m[3]}"
+    await show(cb,"<b>Фильтры</b> · выберите один вариант",ikb(*rows,[btn("← К списку",back),btn("🏠 Панель","a:main")]))
+    await cb.answer()
 
 
 def _bot_where(flt: str) -> tuple[str, list]:
@@ -921,24 +1049,28 @@ async def bots(cb: CallbackQuery, ctx: Ctx) -> None:
     total = ctx.db.scalar(f"SELECT COUNT(*) FROM bots {where}", *args) or 0
     pages = max(1, -(-total // PAGE))
     page = min(page, pages - 1)
-    rows = ctx.db.all(f"SELECT * FROM bots {where} ORDER BY id DESC LIMIT ? OFFSET ?", *args, PAGE, page * PAGE)
+    rows = ctx.db.all(f"SELECT id,template,username,status FROM bots {where} ORDER BY id DESC LIMIT ? OFFSET ?",
+                      *args, PAGE, page * PAGE)
     def _bot_btn(b):
         label = (f"ID {b['id']} {status_icon(b['status'])} @{b['username']} "
                  f"· {_users_label(ctx, b['id'])} 👤 | {templates.info(b['template']).title}")
         return [btn(label, f"a:bot:{b['id']}")]
-    kb = [_bot_btn(b) for b in rows]
+    kb = [_bot_btn(b) for b in rows] if flt != "deleted" else []
     def _page_cb(p):
         return f"a:bots:{p}" if flt == "all" else f"a:bots:{p}:{flt}"
-    nav = ([btn("⬅️", _page_cb(page - 1))] if page > 0 else []) + \
-          ([btn("➡️", _page_cb(page + 1))] if page < pages - 1 else [])
+    nav = pager(page, pages, _page_cb)
     kb += [nav] if nav else []
-    kb += bot_filter_rows(lambda f: btn(BOT_FILTER_LABEL[f], f"a:bots:0:{f}"))
-    kb += [[btn("🔎 Найти бота", "a:botfind"), btn("🗂 Расширенный каталог", "crm:open:bots")],
-           [btn("⬅️ Боты", "a:g:bots")]]
+    kb += [[btn("🔎 Найти бота","a:botfind"),btn("Фильтры",f"a:filter:bots:{page}:{flt}")],
+           [btn("🗂 Фильтры CRM","crm:open:bots")],
+           [btn("⬅️ Боты","a:g:bots"),btn("🏠 Панель","a:main")]]
     label = BOT_FILTER_LABEL.get(flt, flt)
-    await cb.message.edit_text(
-        f"🤖 <b>Боты</b> · {label} · страница {page + 1}/{pages}, всего {total}",
-        reply_markup=ikb(*kb))
+    archive = ""
+    if flt == "deleted":
+        archive = "\n\n" + "\n".join(f"ID {b['id']} · @{html.escape(b['username'] or '—')} · "
+                                      f"{html.escape(b['template'])}" for b in rows)
+    await show(cb,
+        f"🤖 <b>Боты</b> · {label} · страница {page + 1}/{pages}, всего {total}{archive}",
+        ikb(*kb))
     await cb.answer()
 
 
@@ -1088,6 +1220,7 @@ async def problems(cb: CallbackQuery, ctx: Ctx) -> None:
     raw = (cb.data or "").split(":")
     admin_id = cb.from_user.id
     sub = raw[2] if len(raw) > 2 else ""
+    ctx.deletion_prompts.pop(admin_id, None)
     if sub == "select" and len(raw) >= 4 and raw[3].isdigit():
         page = _page_arg(raw, 4)
         _prune_selection(ctx, admin_id)
@@ -1205,6 +1338,17 @@ def _hosting_left(ctx: Ctx, ids: list[int]) -> tuple[int, int]:
     return n, total
 
 
+def _confirm_batch(ctx, uid, kind, ids):
+    token = secrets.token_urlsafe(9)
+    ctx.deletion_prompts[uid] = (kind, tuple(ids), token, time.monotonic() + 300)
+    return token
+
+
+def _consume_batch(ctx, uid, kind, ids, token):
+    pending = ctx.deletion_prompts.pop(uid, None)
+    return bool(pending and pending[:3] == (kind, tuple(ids), token) and time.monotonic() < pending[3])
+
+
 @router.callback_query(F.data.startswith("a:mass:"))
 async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
     """Массовые операции над error-ботами. Callback отвечается один раз, в начале."""
@@ -1227,10 +1371,7 @@ async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
     elif action in ("del_error_ask", "del_error_yes"):
         ids = _error_bot_ids(ctx)
         total = len(ids)
-        confirmed = None
-        if action == "del_error_yes" and len(parts) > 3 and parts[3].isdigit():
-            confirmed = int(parts[3])
-        if action == "del_error_ask" or confirmed != total:
+        if action == "del_error_ask" or not _consume_batch(ctx, admin_id, "errors", ids, parts[-1]):
             await cb.answer()
             if not total:
                 text, kb = _admin_problems_view(ctx, admin_id, 0, "Ботов в статусе error нет.")
@@ -1239,12 +1380,14 @@ async def mass_actions(cb: CallbackQuery, ctx: Ctx) -> None:
             lines = [f"⚠️ Удалить все боты в статусе error: {total}?",
                      "Это необратимо: боты исчезнут из списков, файлы уйдут в корзину на сервере."]
             paid_n, paid_sum = _hosting_left(ctx, ids)
+            lines.append("ID: " + ", ".join(map(str, ids[:30])) + (" …" if len(ids)>30 else ""))
             if paid_n:
                 lines.append(f"У {paid_n} из них есть остаток хостинга ({rub(paid_sum)}), он не возвращается.")
             if action == "del_error_yes":
-                lines.insert(0, "Список изменился, проверьте число.")
+                lines.insert(0, "Список изменился или подтверждение устарело. Проверьте состав.")
             await show(cb, "\n".join(lines), ikb(
-                [btn(f"✅ Да, удалить {total}", f"a:mass:del_error_yes:{total}", ButtonStyle.DANGER)],
+                [btn(f"✅ Да, удалить {total}", f"a:mass:del_error_yes:{_confirm_batch(ctx, admin_id, 'errors', ids)}",
+                     ButtonStyle.DANGER)],
                 [btn("⬅️ Отмена", "a:problems")],
             ))
             return
@@ -1311,7 +1454,10 @@ def _cleanup_candidates(ctx: Ctx, max_users: int | None = None, *, now_ts: int |
             continue
         if child_has_unfinished_payouts(bot_dir) is not False:
             continue
-        if child_has_user_balances(bot_dir) is not False:
+        if child_has_reserves(bot_dir) is not False or child_has_user_balances(bot_dir) is not False:
+            continue
+        if ctx.db.scalar("SELECT 1 FROM net_sources n JOIN ad_reports r ON r.id=n.report "
+                         "WHERE n.bot=? AND n.paid IS NULL AND r.status='pending' LIMIT 1", b["id"]):
             continue
         if respect_inactive:
             activity = child_last_activity(bot_dir)
@@ -1328,16 +1474,19 @@ def _cleanup_candidates(ctx: Ctx, max_users: int | None = None, *, now_ts: int |
 @router.callback_query(F.data == "a:cleanup")
 @router.callback_query(F.data.startswith("a:cleanup:"))
 async def cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
-    """Очистка: a:cleanup — предпросмотр, a:cleanup:ask — подтверждение, a:cleanup:yes:N — удаление."""
+    """Очистка: a:cleanup — предпросмотр, a:cleanup:ask — подтверждение, a:cleanup:yes:token — удаление."""
     parts = (cb.data or "").split(":")
     action = parts[2] if len(parts) > 2 else ""
     max_users = _cleanup_setting(ctx, "cleanup_max_users")
     candidates = _cleanup_candidates(ctx, max_users)
     total = len(candidates)
     batch = min(total, CLEANUP_LIMIT)
+    ids = [b["id"] for b, _ in candidates[:batch]]
+    uid = cb.from_user.id
+    if not action:
+        ctx.deletion_prompts.pop(uid, None)
     if action == "yes":
-        confirmed = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None
-        if confirmed == batch and batch:
+        if batch and _consume_batch(ctx, uid, "cleanup", ids, parts[-1]):
             await cb.answer("Удаляю…")
             ok, failed = await _apply_to_bots("cleanup", [b["id"] for b, _ in candidates[:batch]], ctx.delete_bot)
             _audit(ctx, cb.from_user.id, "cleanup_run", ok, failed)
@@ -1351,10 +1500,13 @@ async def cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
         await cb.answer()
         lines = [f"⚠️ Удалить {batch} ботов? Это необратимо.",
                  "Файлы уйдут в корзину на сервере, из списков боты исчезнут."]
+        lines.append("ID: " + ", ".join(map(str, ids)))
+        if parts[2]=="yes":
+            lines.append("Список изменился или подтверждение устарело. Проверьте ID заново.")
         if total > batch:
             lines.append(f"Всего кандидатов {total}, за один раз удаляется до {CLEANUP_LIMIT}.")
         await show(cb, "\n".join(lines), ikb(
-            [btn(f"✅ Да, удалить {batch}", f"a:cleanup:yes:{batch}", ButtonStyle.DANGER)],
+            [btn(f"✅ Да, удалить {batch}", f"a:cleanup:yes:{_confirm_batch(ctx, uid, 'cleanup', ids)}", ButtonStyle.DANGER)],
             [btn("⬅️ Отмена", "a:cleanup")],
         ))
         return
@@ -1366,6 +1518,7 @@ async def cleanup(cb: CallbackQuery, ctx: Ctx) -> None:
     text = screen(
         "🧹 Очистка ботов",
         f"Кандидатов: {total} (stopped/error, ≤{max_users} пользователей, хостинг ≤0)",
+        "Исключены боты с активными чеками, резервами рекламы и ожидающими отчётами сети.",
         details_lines=lines,
         expandable=True,
     )
@@ -1429,15 +1582,13 @@ def bot_view(ctx: Ctx, bot_id: int, action: str):
             f"Хостинг: {rub(b['hosting_balance'])}\nVIP: {'да' if b['vip'] else 'нет'}\n"
             f"Ошибка: {html.escape(b['last_error'] or '—')}")
     rows = [
-        [btn("▶️ Запустить", f"a:bot:{bot_id}:start"), btn("⏹ Остановить", f"a:bot:{bot_id}:stop")],
-        [btn("🗑 Удалить", f"a:bot:{bot_id}:delask")] if action != "delask"
-        else [btn("⚠️ Точно удалить", f"a:bot:{bot_id}:del")],
+        [btn("⚙️ Управление",f"a:manage:bot:{bot_id}")],
         [btn("👤 Владелец", f"a:user:{b['owner_id']}"), btn("🗂 CRM", f"crm:client:{b['owner_id']}")],
         [btn("📊 Начисления сетей", f"a:netfin:{current_month()}:{bot_id}")],
     ]
     if getattr(ctx, "unsub", None):
         rows.append([btn("🔗 Вебхуки отписок", f"a:wh:{bot_id}")])
-    rows.append([btn("⬅️ Боты", "a:bots")])
+    rows.append([btn("⬅️ Боты", "a:bots"), btn("🏠 Панель", "a:main")])
     kb = ikb(*rows)
     return text, kb
 
@@ -1459,8 +1610,12 @@ async def webhook_urls(cb: CallbackQuery, ctx: Ctx) -> None:
 
 
 @router.callback_query(F.data.startswith("a:bot:"))
-async def bot_card(cb: CallbackQuery, ctx: Ctx) -> None:
+async def bot_card(cb: CallbackQuery, ctx: Ctx, state: FSMContext) -> None:
     parts = cb.data.split(":")
+    if len(parts)==5 and parts[3]=="del" and re.fullmatch(r"[A-Za-z0-9_-]{12}",parts[4]):
+        token=parts.pop()
+    else:
+        token=None
     if len(parts) not in (3, 4) or not re.fullmatch(r"[0-9]{1,18}", parts[2]) \
             or (parts[3] if len(parts) > 3 else "") not in BOT_ACTIONS:
         await cb.answer("Кнопка устарела", show_alert=True)
@@ -1473,8 +1628,25 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx) -> None:
     elif action == "stop":
         await ctx.sup.stop(bot_id)
         ctx.db.log_admin(cb.from_user.id, "bot_stop", target=str(bot_id))
-    elif action == "del":
-        await ctx.delete_bot(bot_id)
+    elif action in {"del","delask"}:
+        row=ctx.db.bot(bot_id)
+        if not row:
+            return await cb.answer("Бот не найден",show_alert=True)
+        ids=[bot_id,row["owner_id"]]
+        if action=="delask" or not token:
+            token=_confirm_batch(ctx,cb.from_user.id,"bot",ids)
+            await show(cb,f"Удалить бота <b>№{bot_id}</b> владельца <code>{row['owner_id']}</code>? "
+                         "Отменить удаление через меню нельзя.",
+                       ikb([btn("🗑 Подтвердить удаление",f"a:bot:{bot_id}:del:{token}",ButtonStyle.DANGER)],
+                           [btn("← Отмена",f"a:manage:bot:{bot_id}")]))
+            return await cb.answer()
+        if not _consume_batch(ctx,cb.from_user.id,"bot",ids,token):
+            return await cb.answer("Подтверждение устарело",show_alert=True)
+        try:
+            await ctx.delete_bot(bot_id)
+        except RuntimeBusy:
+            await cb.answer("Команда управления не завершена. Проверьте worker перед удалением.", show_alert=True)
+            return
         ctx.db.log_admin(cb.from_user.id, "bot_delete", target=str(bot_id))
         await cb.message.edit_text(f"🗑 Бот ID {bot_id} удалён.", reply_markup=ikb([btn("⬅️ Боты", "a:bots")]))
         await cb.answer()
@@ -1483,7 +1655,12 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx) -> None:
     if not view:
         await cb.answer("Не найден", show_alert=True)
         return
-    await cb.message.edit_text(view[0], reply_markup=view[1])
+    stored = await state.get_data()
+    catalog = stored.get("crm_catalog") or {}
+    if catalog.get("kind") == "bots" and catalog.get("nonce"):
+        back = f"crm:list:{catalog['nonce']}:{stored.get('crm_page', 0)}"
+        view[1].inline_keyboard[-1] = [btn("← К результатам CRM", back), btn("🏠 Панель", "a:main")]
+    await show(cb, view[0], view[1])
     await cb.answer()
 
 LOG_FILTERS = ("all", "ban", "balance", "bot", "price", "broadcast", "finance", "access", "config", "crm", "ops")
@@ -1529,15 +1706,11 @@ async def admin_log(cb: CallbackQuery, ctx: Ctx) -> None:
         lines.append(f"{when} · <code>{r['admin_id']}</code> · {action} · {target} · {detail}")
     if not rows:
         lines.append("Пусто")
-    nav = []
-    if page > 0:
-        nav.append(btn("⬅️", f"a:alog:{page - 1}:{flt}"))
-    if page < pages - 1:
-        nav.append(btn("➡️", f"a:alog:{page + 1}:{flt}"))
-    filters = [btn(lbl, f"a:alog:0:{key}") for key, lbl in LOG_LABELS.items()]
-    kb = ikb(*([nav] if nav else []), filters[:3], filters[3:6], filters[6:9], filters[9:],
-             [btn("⬅️ Назад", "a:main")])
-    await cb.message.edit_text("\n".join(lines), reply_markup=kb)
+    nav = pager(page, pages, lambda n: f"a:alog:{n}:{flt}")
+    filters = [btn(("✓ " if key == flt else "") + lbl, f"a:alog:0:{key}") for key, lbl in LOG_LABELS.items()]
+    kb = ikb(*( [nav] if nav else [] ), filters[:3], filters[3:6], filters[6:9], filters[9:],
+             [btn("⬅️ Система", "a:g:system"), btn("🏠 Панель", "a:main")])
+    await show(cb, "\n".join(lines), kb)
     await cb.answer()
 
 
@@ -1568,7 +1741,7 @@ async def lavepay_summary(cb: CallbackQuery, ctx: Ctx) -> None:
     if page < pages - 1:
         nav.append(btn("➡️", f"a:lave:{page + 1}"))
     kb = ikb(*( [nav] if nav else [] ), [btn("⬅️ Финансы", "a:g:fin")])
-    await cb.message.edit_text("\n".join(lines), reply_markup=kb)
+    await show(cb, "\n".join(lines), kb)
     await cb.answer()
 
 
@@ -1937,3 +2110,8 @@ async def restart_all_go(cb: CallbackQuery, ctx: Ctx) -> None:
         f"🔄 Перезапущено ботов: {n}",
         reply_markup=ikb([btn("⬅️ Обслуживание", "a:g:maintenance")]),
     )
+
+
+@router.callback_query(F.data.startswith("a:bl:"))
+async def retired_network(cb: CallbackQuery) -> None:
+    await cb.answer("Эта сеть отключена. История начислений сохранена.", show_alert=True)

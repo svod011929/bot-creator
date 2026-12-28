@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>RefStars · Подключение выплат</title>
+  <link rel="stylesheet" href="rs29.css?v=7A.29.1">
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="rs29.js?v=7A.29.1"></script>
+</head>
+<body>
+<main>
+<header><b>RefStars</b><span id="project">Автовыплаты</span></header>
+<h1 id="title">Подключение аккаунта</h1>
+<p id="intro">Доступно владельцу из админки Креатора.</p>
+<section id="inputs" hidden>
+  <div id="mt" hidden>
+    <label for="aid">API ID</label>
+    <input id="aid" autocomplete="off" type="text" inputmode="numeric" maxlength="10" placeholder="Число из my.telegram.org">
+    <label for="hash">API Hash</label>
+    <input id="hash" autocomplete="off" type="password" maxlength="32" placeholder="32 символа" spellcheck="false">
+    <aside>Сервер Креатора получит полноценную сессию вашего Telegram с доступом к аккаунту. Ключи и сессия сохранятся на сервере в зашифрованном виде. Подключайте только свой аккаунт на доверенном сервере. Отозвать доступ можно в Telegram → Устройства → RefStars.</aside>
+  </div>
+  <div id="frag" hidden>
+    <label for="key">Ключ FragAPI</label>
+    <input id="key" autocomplete="off" type="password" maxlength="1024" placeholder="Права user:read и stars" spellcheck="false">
+    <aside>Ключ сохранится на сервере Креатора в зашифрованном виде. Для покупки сервису передаются сумма и имя получателя. Проверьте стоимость и права ключа в своём кабинете FragAPI.</aside>
+  </div>
+  <label class="check"><input id="consent" type="checkbox"><span>Я владелец, доверяю серверу и разрешаю подключение. Автовыплаты включу отдельно.</span></label>
+  <button id="submit" disabled>Продолжить</button>
+</section>
+<section id="scan" hidden>
+  <canvas id="qr" aria-label="QR-код авторизации вашего Telegram"></canvas>
+  <div id="count"></div>
+  <p>Откройте на телефоне <strong>Telegram → Настройки → Устройства → Подключить устройство</strong>. Наведите камеру на код и проверьте название сеанса RefStars. Никому не показывайте код.</p>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<button id="close" class="light">Закрыть</button>
+</main>
+</body></html>

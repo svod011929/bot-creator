@@ -40,10 +40,6 @@ def _age(seconds: int | None) -> str:
     return f"{seconds // 86400} дн. назад"
 
 
-def _stamp_age(stamp: int) -> str:
-    return _age(max(0, int(time.time()) - stamp)) if stamp > 0 else "нет данных"
-
-
 def _back():
     return [btn("⬅️ Диагностика", ROOT), btn("🏠 Панель", "a:main")]
 
@@ -98,9 +94,14 @@ def providers_view(ctx: Ctx):
         lines.append(f"<b>{diag.PROVIDER_LABELS[provider.key]}</b>\n{keys}\n"
                      + (f"Одобрено подключений: {provider.approved}\n" if provider.approved is not None else "")
                      + f"Последний наблюдавшийся запрос: {observed}")
-    poll, drained, duplicates = diag.boostly_watermarks(ctx.db)
-    lines += [f"Boostly: успешный опрос {_stamp_age(poll)} · полный опрос {_stamp_age(drained)} · "
-              f"исторические группы дублей: {duplicates}", "", "<b>Локальные прокси</b>"]
+    market = ctx.db.kv_get("exchange:ads:open") == "1"
+    network = ctx.db.kv_get("exchange:net:active") == "1"
+    sites = ctx.db.scalar("SELECT count(*) FROM net_sites")
+    op = ctx.db.scalar("SELECT count(*) FROM op_sites")
+    lines += ["<b>Сеть Креатора</b>",
+              f"Биржа: {'открыта' if market else 'пауза'} · сеть: {'включена' if network else 'выключена'}",
+              f"Подключено площадок: {sites} · включили ОП: {op}"]
+    lines += ["", "<b>Локальные прокси</b>"]
     lines += [f"{key}: {SOCKET_STATUS[value]}" for key, value in diag.sockets(ctx.cfg, ctx.ops).items()]
     lines += ["", "<b>Платежи и вебхуки</b>",
               f"LavePay API: {KEY_STATUS[diag.key_state(ctx.cfg, 'lavepay')]}",
@@ -109,10 +110,11 @@ def providers_view(ctx: Ctx):
     return screen("🔌 Интеграции", "Ключи: только статус. Прокси: тип файла, владелец и права.",
                   details_lines=lines, expandable=True) + (
         "\n\n<i>Результат последнего вызова не означает, что все ключи работают. "
-        "TGrass/PiarFlow/MGRAM — запросы заданий, Boostly — опрос событий. "
+        "TGrass/PiarFlow — спонсоры, MGRAM — рассылки. "
         "Нет активного теста сети, проверки HTTP-доступности вебхука или фактических выплат.</i>"), ikb(
         [btn("🔑 Ключи интеграций", "ik:home"), btn("📡 Источники ОП", "src:home")],
-        [btn("🔎 Сверка Boostly", "a:blreview:0"), btn("🔄 Обновить", ROOT + ":providers")], _back())
+        [btn("Биржа", "ad:settings"), btn("Сеть и ОП", "net:admin")],
+        [btn("🔄 Обновить", ROOT + ":providers")], _back())
 
 
 def fleet_view(ctx: Ctx):

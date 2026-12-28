@@ -20,6 +20,7 @@ from aiogram.types import CallbackQuery, Message
 
 from child import digishop_store as store
 from child.files import read_config
+from child.inline_nav import entry as inline_entry
 from child.lavepay_signup import lavepay_signup_link
 from child.templates import Setting, TemplateInfo
 from child.ui import btn, grid, ikb, screen, show, url_btn
@@ -38,6 +39,8 @@ INFO = TemplateInfo(
                 "ключ, ссылка, код доступа или инструкция. "
                 "Оплата идёт в магазин LavePay владельца, подключённый в конструкторе.",
     settings=[
+        Setting("tgrass_task_reward", "TGrass · награда (0 отключает)", 0, "float"),
+        Setting("tgrass_task_budget", "TGrass · общий бюджет", 0, "float"),
         Setting("welcome", "Приветствие", "🛍 Добро пожаловать в магазин! Откройте «Каталог», выберите товар "
                 "и оплатите через LavePay. После подтверждения оплаты товар придёт в этот чат."),
         Setting("currency", "Валюта", "₽"),
@@ -52,7 +55,7 @@ INFO = TemplateInfo(
 BTN_CATALOG = "🛒 Каталог"
 BTN_MY_ORDERS = "📦 Мои покупки"
 STATE_ESCAPE_TEXTS = (BTN_CATALOG, BTN_MY_ORDERS, "👤 Профиль", "💸 Вывод", "⚙️ Админка")
-ADMIN_BUTTONS = [("🛍 Товары", "ds:a:0")]
+ADMIN_BUTTONS = [("📋 Задания", "adm:tasks"), ("🛍 Товары", "ds:a:0")]
 PER_PAGE = 5
 MAX_OPEN_ORDERS = 3
 
@@ -331,6 +334,7 @@ async def private_action(event: Message | CallbackQuery) -> bool:
 def build_router(app):
     r = Router(name="digishop")
 
+    @inline_entry(r, BTN_CATALOG)
     @r.message(F.text == BTN_CATALOG)
     async def catalog(message: Message, state: FSMContext):
         await state.clear()
@@ -401,6 +405,7 @@ def build_router(app):
         await show(cb.message, screen(f"Заказ №{nums[0]}", details_lines=[html.escape(content)]))
         await cb.answer()
 
+    @inline_entry(r, BTN_MY_ORDERS)
     @r.message(F.text == BTN_MY_ORDERS)
     async def my_orders(message: Message, state: FSMContext):
         if not await private_action(message):

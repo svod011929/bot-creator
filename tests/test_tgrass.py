@@ -101,9 +101,9 @@ async def test_child_gate_and_completion(tg_child):
     assert done(app) == []
     api.subscribed[10] = {1, 2}
     await feed(cb_update(10, "tg_chk"))
-    from aiogram.types import ReplyKeyboardMarkup
+    from aiogram.types import InlineKeyboardMarkup
     welcome = session.of(SendMessage)[-1]
-    assert "спонсоров" not in welcome.text and isinstance(welcome.reply_markup, ReplyKeyboardMarkup)
+    assert "спонсоров" not in welcome.text and isinstance(welcome.reply_markup, InlineKeyboardMarkup)
     assert done(app) == [(10, 1, 0)]
     await feed(cb_update(10, "tg_chk"))  # повторная проверка — без дублей
     assert done(app) == [(10, 1, 0)]
@@ -226,7 +226,7 @@ async def test_apply_approve_credit_disable(tenv):
     assert "В учёте: заявка не записана" in screen.text and "не проверяются" in screen.text
     assert "<b>0,50 ₽</b>" in screen.text
     assert "не удалось проверить" in screen.text and "минимум для заявки: 50" in screen.text and "⭐" not in screen.text
-    assert kb_texts(screen) == ["📝 Подать заявку", "💬 Связаться с админом", "⬅️ Назад"]
+    assert kb_texts(screen) == ["📝 Подать заявку", "💬 Связаться с админом", "⬅️ Назад", "🏠 Главная"]
     assert "Режим:" not in screen.text
 
     await feed(cb_update(OWNER, f"b:{bot_id}:tgapply"))  # мало пользователей

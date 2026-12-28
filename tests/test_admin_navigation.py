@@ -31,7 +31,7 @@ LEGACY_ACTIONS = {
     "a:stats", "a:attention", "a:diag", "a:users", "a:bots", "a:botfind", "a:problems",
     "crm:open:clients", "crm:open:bots", "a:bc", "a:bcb", "a:news", "a:prices", "a:economy:7",
     "a:cash", "a:netfin", "a:obligations", "a:evidence", "a:blreview:0", "a:lave:0", "a:alog:0",
-    "src:home", "a:ideas", "contest:view", "a:bl:list", "a:restartall", "a:cleanup", "cf:home",
+    "src:home", "a:ideas", "contest:view", "a:restartall", "a:cleanup", "cf:home",
     "a:staff:0", "a:set:gate", "a:set:reward", "a:set:cleanup", "a:set:contacts", "ik:home",
     "a:diag:providers", "a:monetization:7", "cf:scope:all",
 }
@@ -49,10 +49,11 @@ def test_every_existing_action_reachable_in_new_navigation(approver, tgrass, pia
     assert ("a:whhub" in found) == webhooks
     assert "a:g:maintenance" in found and "a:g:providers" in found
     assert {"a:g:clients", "a:g:bots", "a:g:fin", "a:g:integ", "a:g:bc", "a:g:system",
-            "a:g:settings", "a:staff:0"} <= paths(nav.ROOT)
+            "a:g:settings", "a:staff:0"} <= found
 
 
-@pytest.mark.parametrize("key", ["clients", "bots", "fin", "bc", "system", "maintenance", "settings", "integ", "providers"])
+@pytest.mark.parametrize("key", ["clients", "bots", "fin", "bc", "system", "maintenance", "settings",
+                                "integ", "providers", "reports", "more"])
 def test_compact_sections_and_footer(key):
     groups = nav.sections(approver=True, tgrass=True, piarflow=True, webhooks=True)
     section = groups[key]
@@ -69,19 +70,20 @@ def test_compact_sections_and_footer(key):
         assert not {"a:restartall", "a:cleanup"} & paths(section.rows)
 
 
-def test_root_uses_eight_distinct_destinations_and_refresh():
-    assert nav.NAV_VERSION == "2.1"
+def test_root_has_compact_task_navigation():
+    assert nav.NAV_VERSION == "7Б.2"
     assert len(nav.ROOT) == 5
-    assert [len(row) for row in nav.ROOT] == [2, 2, 2, 2, 1]
-    assert len(paths(nav.ROOT)) == 9
-    assert nav.ROOT[-1][0].data == "a:main"
+    assert [len(row) for row in nav.ROOT] == [2, 2, 2, 2, 2]
+    assert len(paths(nav.ROOT)) == 10
+    assert nav.ROOT[-1][-1].data == "home:main"
+    assert {"a:desk:find", "a:desk:queue","a:g:more", "a:main"} <= paths(nav.ROOT)
     assert "a:wd:0" not in paths(nav.ROOT)
 
 
 def test_legacy_entrances_remain_usable():
     groups = nav.sections()
     assert {"crm:home", "a:users", "a:bots", "a:attention", "a:problems", "a:botfind"} <= paths(groups["people"].rows)
-    assert {"a:diag", "a:alog:0", "src:home", "a:ideas", "contest:view", "a:bl:list", "a:restartall", "a:cleanup"} <= (
+    assert {"a:diag", "a:alog:0", "src:home", "a:ideas", "contest:view", "a:restartall", "a:cleanup"} <= (
         paths(groups["tools"].rows))
     assert "a:g:system" in paths((nav.footer("maintenance"),))
     assert "a:g:integ" in paths((nav.footer("providers"),))

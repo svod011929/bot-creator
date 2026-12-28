@@ -20,6 +20,7 @@ class Info(StatesGroup):
 
 
 class Admin(StatesGroup):
+    desk_search = State()
     price = State()
     broadcast = State()
     broadcast_bots = State()

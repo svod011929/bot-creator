@@ -311,6 +311,7 @@ async def test_creator_requires_explicit_team_prepare_on_older_child_catalog(own
 @pytest.mark.parametrize("problem", ["transfer", "config", "template", "symlink"])
 async def test_creator_team_mutations_recheck_current_owner_identity_and_paths(owner_env, session, tmp_path, problem):
     w = owner_env
+    old_button = w.cb(f"team_pause:{encode(w.tid)}:1")
     if problem == "transfer":
         w.ctx.db.transfer_bot(w.id, B)
     elif problem == "config":
@@ -324,7 +325,7 @@ async def test_creator_team_mutations_recheck_current_owner_identity_and_paths(o
         other.write_bytes((w.path / "bot.db").read_bytes())
         (w.path / "bot.db").unlink()
         (w.path / "bot.db").symlink_to(other)
-    await w.feed(cb_update(OWNER, w.cb(f"team_pause:{encode(w.tid)}:1")))
+    await w.feed(cb_update(OWNER, old_button))
     assert session.of(AnswerCallbackQuery)[-1].show_alert
     with pytest.raises(ContentError):
         with w.open():

@@ -146,7 +146,7 @@ async def lave_topup_menu(cb: CallbackQuery, ctx: Ctx) -> None:
     await cb.message.edit_text(
         "➕ <b>Пополнение баланса</b>\n\n"
         f"Оплата через {lavepay_signup_link('LavePay')} (балансом {lavepay_signup_link('Laveshka')}, "
-        "USDT/криптой, CryptoBot или xRocket). Выберите сумму в рублях:",
+        f"USDT/криптой, CryptoBot или xRocket). Минимальное пополнение — {MIN_TOPUP_RUB} ₽. Выберите сумму:",
         reply_markup=ikb(*rows),
         disable_web_page_preview=True,
     )

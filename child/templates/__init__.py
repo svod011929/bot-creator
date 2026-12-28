@@ -19,7 +19,7 @@ class Setting:
         raw = raw.strip()
         if self.kind == "int":
             value = int(raw)
-            if value < 0:
+            if value < 0 or (self.key == "boost_price" and value > 10000):
                 raise ValueError("negative")
             return value
         if self.kind == "float":
@@ -74,6 +74,7 @@ TEMPLATE_MODULES = {
     "starbot": "child.templates.starbot",
     "microtasks": "child.templates.microtasks",
     "digishop": "child.templates.digishop",
+    "gram": "child.templates.gram",
 }
 
 

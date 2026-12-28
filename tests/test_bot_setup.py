@@ -58,6 +58,8 @@ def buttons(message):
 async def test_card_entry_and_readiness_defaults(setup):
     w = setup
     await w.feed(cb_update(OWNER, f"b:{w.id}:open"))
+    assert any(b.callback_data == f"b:{w.id}:g:manage" for b in buttons(screen(w)))
+    await w.feed(cb_update(OWNER, f"b:{w.id}:g:manage"))
     assert any(b.text == "📋 Первый запуск" and b.callback_data == w.cb("ready") for b in buttons(screen(w)))
     w.session.clear()
     await w.feed(cb_update(OWNER, w.cb("ready")))
@@ -257,12 +259,12 @@ async def test_existing_editor_saves_only_selected_field_and_channel_uses_wizard
 
 
 @pytest.mark.parametrize("setup", ["starbot"], indirect=True)
-async def test_star_journey_appearance_is_editable_from_creator(setup):
+async def test_star_arena_appearance_is_editable_from_creator(setup):
     from child.core import ChildApp
 
     w = setup
     original_balance = w.ctx.db.user(OWNER)["balance"]
-    for key, value in (("sky_title", "My constellation workshop"), ("sky_intro", "New owner introduction")):
+    for key, value in (("arena_title", "My arena"), ("arena_intro", "New owner introduction")):
         w.session.clear()
         await w.feed(cb_update(OWNER, w.cb("group:appearance")))
         assert w.cb("edit:" + key) in {b.callback_data for b in buttons(screen(w))}
@@ -270,8 +272,8 @@ async def test_star_journey_appearance_is_editable_from_creator(setup):
         await w.feed(msg_update(OWNER, value))
     child = ChildApp(w.path)
     try:
-        assert child.s["sky_title"] == "My constellation workshop"
-        assert child.s["sky_intro"] == "New owner introduction"
+        assert child.s["arena_title"] == "My arena"
+        assert child.s["arena_intro"] == "New owner introduction"
         assert child.s["daily_bonus"] == 0.5 and child.s["ref_reward"] == 1
         assert w.ctx.db.user(OWNER)["balance"] == original_balance
     finally:

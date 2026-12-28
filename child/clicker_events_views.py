@@ -13,6 +13,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from child.clicker_events import FIELDS, EventError, date_value
 from child.clicker_game import GAME_TZ, period_key
 from child.db import fmt
+from child.inline_nav import entry as inline_entry
 
 BTN_EVENTS = "🎉 События"
 LABELS = ("Название", "Описание", "Начало", "Дней", "Клики", "Экспедиции", "Маршруты", "Награда XP", "Значок")
@@ -251,6 +252,7 @@ def private(event):
 def build_router(app):
     router = Router(name="clicker-events")
 
+    @inline_entry(router, BTN_EVENTS)
     @router.message(F.text == BTN_EVENTS)
     async def entry(message: Message, state: FSMContext):
         if not private(message):

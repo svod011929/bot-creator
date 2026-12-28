@@ -51,33 +51,24 @@ def _micro_bot(db: DB, template="microtasks"):
 
 
 def test_setting_is_off_by_default():
-    setting = next(s for s in INFO.settings if s.key == "mgram_tasks")
-    assert setting.default == 0
-    assert INFO.defaults()["mgram_tasks"] == 0
+    assert "mgram_tasks" not in INFO.defaults()
 
     class App:
-        s = INFO.defaults()
+        s = {"mgram_tasks": 1}
 
-    assert _mgram_enabled(App()) is False
-    App.s = {"mgram_tasks": 1}
-    assert _mgram_enabled(App()) is True
-    App.s = {"mgram_tasks": "0"}
     assert _mgram_enabled(App()) is False
 
 
 def test_hub_key_from_env_and_file_never_uses_partner_key(tmp_path, monkeypatch):
-    cfg = _cfg(tmp_path, mgram_hub_api_key="", mgram_partner_api_key=PARTNER)
+    cfg = _cfg(tmp_path, mgram_hub_api_key=HUB, mgram_partner_api_key=PARTNER)
     assert load_hub_key(cfg) == ""
     (tmp_path / "mgram_hub.json").write_text(json.dumps({"api_key": HUB}), encoding="utf-8")
-    assert load_hub_key(cfg) == HUB
-    cfg.mgram_hub_api_key = "  env-hub  "
-    assert load_hub_key(cfg) == "env-hub"
-    monkeypatch.setenv("MGRAM_HUB_API_KEY", "  loaded-hub  ")
+    assert load_hub_key(cfg) == ""
+    monkeypatch.setenv("MGRAM_HUB_API_KEY", HUB)
     monkeypatch.setenv("MGRAM_PARTNER_API_KEY", PARTNER)
     loaded = load_config(tmp_path / "missing.env")
-    assert loaded.mgram_hub_api_key == "loaded-hub"
     assert loaded.mgram_partner_api_key == PARTNER
-    assert load_hub_key(loaded) == "loaded-hub"
+    assert load_hub_key(loaded) == ""
 
 
 def test_pending_tasks_only_pending_and_sanitized():
@@ -153,9 +144,7 @@ def test_write_files_keeps_hub_and_partner_keys_out_of_child(tmp_path):
     assert "mgram_key" not in payload
     assert "mgram_hub_api_key" not in payload
     assert "mgram_partner_api_key" not in payload
-    assert payload["mgram_proxy"].endswith("mgram_tasks.sock")
-    assert payload["mgram_proxy_token"]
-    assert payload["mgram_proxy_token"] != HUB
+    assert "mgram_proxy" not in payload and "mgram_proxy_token" not in payload
     clicker_id = _micro_bot(db, "clicker")
     Supervisor(db, cfg).write_files(clicker_id)
     other = json.loads((cfg.bots_dir / str(clicker_id) / "config.json").read_text(encoding="utf-8"))

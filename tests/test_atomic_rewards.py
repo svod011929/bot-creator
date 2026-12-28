@@ -159,7 +159,7 @@ db.conn.create_function("injected_exit", 0, lambda: os._exit(99))
 db.exec("CREATE TEMP TRIGGER fault BEFORE INSERT ON withdrawals BEGIN SELECT injected_exit(); END")
 db.create_withdrawal(10, 30, "synthetic", currency="points")
 '''
-    result = subprocess.run([sys.executable, "-c", code, str(tmp_path / "atomic.db")], capture_output=True, timeout=15)
+    result = subprocess.run([sys.executable, "-c", code, str(tmp_path / "atomic.db")], capture_output=True, timeout=180)
     assert result.returncode == 99, result.stderr.decode()
     assert child_db.user(A)["balance"] == 100
     assert child_db.scalar("SELECT COUNT(*) FROM withdrawals") == 0

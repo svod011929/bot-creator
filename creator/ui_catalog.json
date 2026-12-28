@@ -1,0 +1,10033 @@
+{
+ "b002041d8d6e025": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "⬅️ Событие"
+ },
+ "b00455193fd2a43": {
+  "areas": [
+   "starbot",
+   "gram"
+  ],
+  "source": "← Панель"
+ },
+ "b00c65bd229d57d": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Оплатить в LavePay"
+ },
+ "b01e9d31435728e": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔔 Напоминания"
+ },
+ "b02989d0a002622": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "📄 Мои задания"
+ },
+ "b02c953a4bb2424": {
+  "areas": [
+   "creator",
+   "child",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "❌ Отмена"
+ },
+ "b034c236fe34997": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Точно удалить"
+ },
+ "b0392c7f910324c": {
+  "areas": [
+   "child"
+  ],
+  "source": "💸 Завершённые"
+ },
+ "b03c09791c89cde": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Редактировать текст"
+ },
+ "b04552074c1d38b": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Много раз"
+ },
+ "b046166929cf8ca": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "⬅️ К настройкам"
+ },
+ "b04746f32064312": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎯 Задания"
+ },
+ "b0491f8df2333db": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔌 Интеграции"
+ },
+ "b04bd15a37d9320": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📚 Просмотреть страницы"
+ },
+ "b04dcc6ed48f37c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎉 Вы купили бота ID"
+ },
+ "b04df6952c7346b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏭 Фабрика (свой бот в сети)"
+ },
+ "b04f686d03dea7a": {
+  "areas": [
+   "child"
+  ],
+  "source": "🌱 Первое подтверждение"
+ },
+ "b05989488f19874": {
+  "areas": [
+   "creator"
+  ],
+  "source": "▶️ Бот запускается"
+ },
+ "b05b20df8c44124": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Отключить задания в боте"
+ },
+ "b06173e6a1c5cb7": {
+  "areas": [
+   "child"
+  ],
+  "source": "📈 Возврат"
+ },
+ "b06441c9d5da13f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👑 Админ"
+ },
+ "b0761216d8b640c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔐 Права сотрудника"
+ },
+ "b07a253b85a022a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Каталог по статусу"
+ },
+ "b09157d89824114": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔗 Моя ссылка кампании"
+ },
+ "b094b12009a7f5b": {
+  "areas": [
+   "child"
+  ],
+  "source": "⬅️ К заданиям"
+ },
+ "b098048e90aa2f6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Бот ID"
+ },
+ "b0a9716413e7cd2": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔗 Моя ссылка"
+ },
+ "b0aa9f3d2a5bd36": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 MGRAM · регистрация ботов"
+ },
+ "b0ab04f02227769": {
+  "areas": [
+   "refbot"
+  ],
+  "source": "👥 Пригласить друзей"
+ },
+ "b0ae0856f44aa40": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎯 Первая миссия"
+ },
+ "b0afabd3555e6fa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗂 CRM · фильтры клиентов"
+ },
+ "b0b07690417dd65": {
+  "areas": [
+   "child",
+   "gram"
+  ],
+  "source": "📜 Мои заявки"
+ },
+ "b0b18112cf84026": {
+  "areas": [
+   "creator",
+   "microtasks"
+  ],
+  "source": "➕ Создать"
+ },
+ "b0b7895c4bf633b": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "❌ Заявка на вывод №"
+ },
+ "b0be646e92ae8f7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Каталог"
+ },
+ "b0d479a470b72fb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Регистрация"
+ },
+ "b0e5e4bf9bd0ec1": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "📊 Статистика"
+ },
+ "b0ea5d3b0ea95a9": {
+  "areas": [
+   "creator",
+   "child",
+   "digishop"
+  ],
+  "source": "⬅️ Назад"
+ },
+ "b0eef393488debe": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧩 Конструктор меню · 5A"
+ },
+ "b0f6206245afa58": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "📋 Управление заданиями"
+ },
+ "b0ff18fd5f6b086": {
+  "areas": [
+   "child"
+  ],
+  "source": "💎 Центр заданий"
+ },
+ "b0ffbc3191b3094": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Центр конфигурации"
+ },
+ "b1086478e0b19a7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Бот ID"
+ },
+ "b10a838f70dd51f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подключён магазин «"
+ },
+ "b1137a249d031b9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К списку ботов"
+ },
+ "b114111346eca66": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Без сохранения"
+ },
+ "b119dc4dfc7a6af": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧹 Автоочистка: удалено"
+ },
+ "b119fadf84d5c64": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 Архив Boostly"
+ },
+ "b120667f36fbe5b": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ +1 командное очко"
+ },
+ "b126e978f067516": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Всё время"
+ },
+ "b1293d6a476ba3a": {
+  "areas": [
+   "child",
+   "starbot",
+   "clicker",
+   "digishop",
+   "gram",
+   "microtasks",
+   "refbot"
+  ],
+  "source": "📋 Задания"
+ },
+ "b12c0e142641c57": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Панель"
+ },
+ "b12c5d9f99e7a95": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💸 Комиссия вывода"
+ },
+ "b12cc4b42842950": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Ссылка канала"
+ },
+ "b12ccbbc6af852e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔗 Вебхуки"
+ },
+ "b12d2b33ca3d9b5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📤 Продать своего бота"
+ },
+ "b135b7c41d60e0f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Заявка на Boostly для бота ID"
+ },
+ "b1397d7bd0c2509": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Не менять"
+ },
+ "b140b1aaf46320f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К материалу"
+ },
+ "b143c6c523bbfe1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Каталог"
+ },
+ "b147a1397de83c2": {
+  "areas": [
+   "child"
+  ],
+  "source": "🧩 Логика"
+ },
+ "b14e718f1f30e62": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "⭐ Заработать звёзды"
+ },
+ "b154c53e44de310": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "👁 Предпросмотр. Отправить"
+ },
+ "b15731a927e43ee": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Сохранено"
+ },
+ "b15bf3f5ec8fff2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Обновить основу"
+ },
+ "b163750a5c6632f": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "👤 Пользователи"
+ },
+ "b1692a17df8506e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Результаты поиска"
+ },
+ "b16b40e7e817a99": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Доход с ОП"
+ },
+ "b1731619efa3a66": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Оформление"
+ },
+ "b19599656056f42": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏹ Бот остановлен"
+ },
+ "b197e6630af1534": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "📷 Фото"
+ },
+ "b19907345dd2c22": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏸ Отложить"
+ },
+ "b19e352c30b4e35": {
+  "areas": [
+   "child"
+  ],
+  "source": "🧭 Маршруты"
+ },
+ "b19f1323c77897f": {
+  "areas": [
+   "child"
+  ],
+  "source": "⛏ Игра"
+ },
+ "b19f26d2aa80dd9": {
+  "areas": [
+   "child"
+  ],
+  "source": "📣 К кампании"
+ },
+ "b1a1900826f0eae": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К ключу"
+ },
+ "b1a57c60262f8fc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Начисления сетей"
+ },
+ "b1a6800d8fb1498": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Все настройки"
+ },
+ "b1a73bfdfc7c8c6": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏪ Неделей раньше"
+ },
+ "b1a9fb1f3cf8e18": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Назад"
+ },
+ "b1ab08dcfe93286": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Предыдущая"
+ },
+ "b1ab4d36e8beddc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 MGRAM · ручная регистрация"
+ },
+ "b1adbf4a94d7f94": {
+  "areas": [
+   "child"
+  ],
+  "source": "🛠 Мастерская"
+ },
+ "b1b3b8959f76ca6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗂 CRM и каталог ботов"
+ },
+ "b1b3ba1e0cda7f3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Проблемные"
+ },
+ "b1b7dd2937a46bb": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "✅ Отметить выплаченной"
+ },
+ "b1b9f59bd0aabda": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "⏳ Следующий бонус через"
+ },
+ "b1baa4b35afb182": {
+  "areas": [
+   "child"
+  ],
+  "source": "💳 На карту"
+ },
+ "b1c1bd10299c5fc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Финансы"
+ },
+ "b1c963378024b70": {
+  "areas": [
+   "creator",
+   "child",
+   "microtasks"
+  ],
+  "source": "⬅️ К списку"
+ },
+ "b1d0f819c00dd14": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➕ Создать конкурс"
+ },
+ "b1d296d966c2d9f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подтверждаю"
+ },
+ "b1d31ade845d7e9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Канал новостей"
+ },
+ "b1d706b2715080d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 Условия подключения"
+ },
+ "b1e13f014a3f95f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Отметить обращение"
+ },
+ "b1e496d44535083": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❓ Информация и помощь"
+ },
+ "b1ecddf40bfeb28": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Копировать"
+ },
+ "b1f02d03210fbd2": {
+  "areas": [
+   "child"
+  ],
+  "source": "⬅️ Люди"
+ },
+ "b1f25cfbc886ce9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 MGRAM · порог"
+ },
+ "b1f5cad25e5aa12": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➕ Создать бота"
+ },
+ "b1f79cd470a8a65": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Сверка поступлений"
+ },
+ "b1ffb638f351c14": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Выплата по заявке №"
+ },
+ "b2000f164ccbcc3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛠 Админ-панель · меню"
+ },
+ "b204e5a41e4807d": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "⚙️ Настройки"
+ },
+ "b205b9f3ffb0cac": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "💳 Купить"
+ },
+ "b2069f2f0a6a73f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Канал"
+ },
+ "b20cf38f683474a": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎁 Бонус"
+ },
+ "b21058ce412ad3f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Без причины"
+ },
+ "b21307e813c5e79": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧹 Открыть очистку"
+ },
+ "b2132e2d85424a0": {
+  "areas": [
+   "child"
+  ],
+  "source": "❌ Вы не подписаны"
+ },
+ "b224863a5c6723b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Рассылки"
+ },
+ "b22c74fa22ee359": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏳ Ждёт задания"
+ },
+ "b2306491ff854b9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Карточка бота"
+ },
+ "b238dee2561e455": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎯 Требуют внимания"
+ },
+ "b23b3ea05d68bbb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏁 Завершить текущий"
+ },
+ "b241b3d9135dcdf": {
+  "areas": [
+   "child"
+  ],
+  "source": "➕ Создать кампанию"
+ },
+ "b244c2bf42ba56e": {
+  "areas": [
+   "child"
+  ],
+  "source": "⌛ Истекло"
+ },
+ "b248d557abd72f5": {
+  "areas": [
+   "gram"
+  ],
+  "source": "📋 Правила"
+ },
+ "b2496a9820058eb": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "⬅️ К очереди"
+ },
+ "b249c14cd5d3798": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑 Подключить магазин"
+ },
+ "b24c0a914f4f6ef": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧾 Сравнение с выписками"
+ },
+ "b24db6cb2dbdb00": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔭 Обсерватория"
+ },
+ "b250132e9c7ac8b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Введите сумму пополнения в ₽ (от"
+ },
+ "b250de812bde538": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎯 Получить опыт"
+ },
+ "b2543373199b076": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 О боте"
+ },
+ "b254d55672b1d12": {
+  "areas": [
+   "creator"
+  ],
+  "source": "30 дней"
+ },
+ "b2576597f3128de": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🚀 Буст до"
+ },
+ "b2578192f925bca": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ одобрение записано (трансляция через конструктор)"
+ },
+ "b2632b1e3df96f5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔒 Обязательная подписка"
+ },
+ "b2656ef28c8376a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🧭 Навигация"
+ },
+ "b26a7e3eddd1cf1": {
+  "areas": [
+   "child"
+  ],
+  "source": "← Инструменты"
+ },
+ "b26b0450738f687": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Ошибки"
+ },
+ "b26f92ff4808f24": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "📦 Мои покупки"
+ },
+ "b2840cb0347d418": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Подключаю ботов…"
+ },
+ "b290d44310f5e53": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Заработок на рассылках"
+ },
+ "b2a42009f574b7f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Меню"
+ },
+ "b2a4d7d65826b3b": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✌️ Ножницы"
+ },
+ "b2b6441d5c4f43b": {
+  "areas": [
+   "child"
+  ],
+  "source": "📚 Первое открытие"
+ },
+ "b2bdcae7feb7427": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Дней неактивности"
+ },
+ "b2c14309be84968": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "⬅️ К товарам"
+ },
+ "b2c7553b3607cdf": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "📋 К заданиям"
+ },
+ "b2d36dd941db40d": {
+  "areas": [
+   "child"
+  ],
+  "source": "🏅 Командные значки"
+ },
+ "b2d3a6ad8148a7f": {
+  "areas": [
+   "gram"
+  ],
+  "source": "📈 Краш"
+ },
+ "b2d50ec4c6ff8de": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "📚 Разделы"
+ },
+ "b2dbff8e457a135": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Сверка Boostly"
+ },
+ "b2ddaf61fc9e0bc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Клиент"
+ },
+ "b2df635e5956b0b": {
+  "areas": [
+   "child"
+  ],
+  "source": "🌌 Полная карта неба"
+ },
+ "b2e40dd85d4d855": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛒 На продаже за"
+ },
+ "b2e97a47360a684": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💸 Доп заработок"
+ },
+ "b2eccf640d77301": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К выплатам"
+ },
+ "b2edc32dafc3664": {
+  "areas": [
+   "creator",
+   "digishop"
+  ],
+  "source": "🔄 Проверить оплату"
+ },
+ "b2f4cffc1279ff0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Подать заявку снова"
+ },
+ "b2f56a8c2832842": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "▶️ В продажу"
+ },
+ "b2fd34bbd77856c": {
+  "areas": [
+   "child"
+  ],
+  "source": "🟢 Активна"
+ },
+ "b2fdf00401c7c30": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Монетизация"
+ },
+ "b2ffcf833aea07a": {
+  "areas": [
+   "child"
+  ],
+  "source": "👋 Участник клуба"
+ },
+ "b3005812f5e89f8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Клиенты"
+ },
+ "b30613dd24ddbb9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Проблемные боты"
+ },
+ "b3090a58fec14d2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📅 Календарь"
+ },
+ "b3090dd0b0dd0cc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛡 Обязательства и контроль"
+ },
+ "b30b7fc8fb5b39b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑 Заменить ключ"
+ },
+ "b30c4dca710c153": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Монетизация и заявки"
+ },
+ "b314b397e5c9ce3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Нет"
+ },
+ "b31c4f914e74b4c": {
+  "areas": [
+   "child"
+  ],
+  "source": "🤝 Все команды"
+ },
+ "b320503756029c2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 Команда и права"
+ },
+ "b32446e58267f9f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Доступ сохранён"
+ },
+ "b32533d78119884": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 7 дней"
+ },
+ "b327f20f0a55cac": {
+  "areas": [
+   "creator",
+   "starbot"
+  ],
+  "source": "✅ Сохранить"
+ },
+ "b32e19a18611efd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Владелец"
+ },
+ "b33519e9bdb0940": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📈 Сценарии рекламных ставок"
+ },
+ "b33d4853c652d1a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Подать заявку"
+ },
+ "b349eff23dccda3": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🎰 Лотерея"
+ },
+ "b34c62c21e08328": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎒 Забрать результат"
+ },
+ "b35716d53aa28fd": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Пропустить"
+ },
+ "b35a9767552fb71": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🎉 Вы выиграли в розыгрыше №"
+ },
+ "b35ac5a0e724bf8": {
+  "areas": [
+   "child"
+  ],
+  "source": "📆 Мои недели"
+ },
+ "b36c4439dec5634": {
+  "areas": [
+   "child"
+  ],
+  "source": "📚 Узнавать новое"
+ },
+ "b36fc79fa33e6a7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📐 Курс монеты"
+ },
+ "b370a2421448800": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Мой вклад сегодня · +1"
+ },
+ "b37d8c917bfc470": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Выбрать бота"
+ },
+ "b37e33833d129ed": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ К настройкам"
+ },
+ "b385a3f6e5dd91d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Действующее"
+ },
+ "b387256ccd18299": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏆 Конкурсы"
+ },
+ "b38a4110389d396": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏹ Остановить выбранные ("
+ },
+ "b3912b5e6e945b6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подключить всех подходящих ("
+ },
+ "b39f6d85e6e3c73": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Мои заявки"
+ },
+ "b3a461dbc335e97": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🌿 Навыки"
+ },
+ "b3a7ab4a6e2768f": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "📝 Черновик"
+ },
+ "b3a98fa18c38bcb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📄 Мои заявки на вывод"
+ },
+ "b3af8fa3e81e765": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤝 Команды клуба"
+ },
+ "b3b3a80ad7cf4f2": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔄 Проверить условия доступа"
+ },
+ "b3ba217024f11a7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📤 Экспорт"
+ },
+ "b3bb92498fdc3a2": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "✅ Отправить"
+ },
+ "b3c367ea264903d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑 Ключи интеграций"
+ },
+ "b3c604f01e359b6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Введите новое значение для «"
+ },
+ "b3cd992fa1f7747": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Мои боты"
+ },
+ "b3d05e14b6aec76": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Ошибка"
+ },
+ "b3d0d5e5a8a77aa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Удалить"
+ },
+ "b3d91555d553fe0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 Хостинг"
+ },
+ "b3d9c330f27d3c9": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✨ Найдите"
+ },
+ "b3dcb56b89c5516": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚀 Публикация: канал"
+ },
+ "b3decf2c9f6c4b3": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏳ Ожидает проверки"
+ },
+ "b3e061807d7cbaa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Заработок"
+ },
+ "b3e50655f398885": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏳ Ждёт подтверждения доступа"
+ },
+ "b3e6c4b98ac0942": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Кабинет"
+ },
+ "b3eb7ecea0c26d5": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🗺 Полная коллекция"
+ },
+ "b3f28a23be4943d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Выплата по заявке №"
+ },
+ "b3fcf65fff75ace": {
+  "areas": [
+   "creator"
+  ],
+  "source": "← К результатам CRM"
+ },
+ "b403bfd3716b220": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ ОП TGrass в боте отключена"
+ },
+ "b40680e5a9667c0": {
+  "areas": [
+   "child",
+   "digishop",
+   "starbot"
+  ],
+  "source": "⚙️ Админка"
+ },
+ "b4072a97260c3df": {
+  "areas": [
+   "child"
+  ],
+  "source": "⌛ Срок кампании истёк"
+ },
+ "b407c69d0a0e744": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Автоочистка вкл/выкл"
+ },
+ "b4094cf31b2d559": {
+  "areas": [
+   "child"
+  ],
+  "source": "👥 Все места заняты"
+ },
+ "b414d3520282951": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚪ Статус неизвестен"
+ },
+ "b4156e5c2d76ab5": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Проверить"
+ },
+ "b41bbcced364a40": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "📜 Журнал"
+ },
+ "b41cb96dabfd201": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎨 Оформление и контент"
+ },
+ "b426a0d308f5be7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Очередь"
+ },
+ "b426cb2eb72e87e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подтвердить и отправить"
+ },
+ "b4303a390373693": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Фоновые циклы"
+ },
+ "b433589b49fb55c": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎰 Слоты"
+ },
+ "b434b4c3b317c6d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚡ Авторасчёт · доходы и ставки"
+ },
+ "b4368ccd6c5452b": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "⏸ Вступление на паузе"
+ },
+ "b43bbcc8b3d333a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🌿 Выбрать навык за XP"
+ },
+ "b43c1f614793c96": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏸ Приостановить новые входы"
+ },
+ "b440456a1ef10a4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Карточка клиента · CRM"
+ },
+ "b440b1bc0dc6a5d": {
+  "areas": [
+   "child"
+  ],
+  "source": "🗑 Удалить черновик мастера"
+ },
+ "b441cd2d8d03834": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Цены и тарифы"
+ },
+ "b446416534c544a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🥾 Первый маршрут"
+ },
+ "b44cb2988946683": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Отчёт по экономике"
+ },
+ "b44e4c6b4c4517f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подтвердить изменение"
+ },
+ "b452c47755db5b3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💳 Хостинг"
+ },
+ "b45437e6680f3ff": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Команда"
+ },
+ "b462e06838d0169": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📡 Трансляция спонсоров креатора"
+ },
+ "b4659fb790ea4fa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 CRM · Боты"
+ },
+ "b4674c7eef86612": {
+  "areas": [
+   "child",
+   "digishop",
+   "gram",
+   "starbot"
+  ],
+  "source": "👤 Профиль"
+ },
+ "b467cbf634bcfda": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💬 Связаться с админом"
+ },
+ "b46c601b4307925": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Подключения"
+ },
+ "b471395e2d4e63b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎭 Выбрать сценарий / новый черновик"
+ },
+ "b47435603eff922": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🏰 Кланы"
+ },
+ "b476195355b3d59": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Сверка по выпискам"
+ },
+ "b47cee1a2abac68": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Сверка"
+ },
+ "b47f8625836ed5e": {
+  "areas": [
+   "child"
+  ],
+  "source": "К админке"
+ },
+ "b494c431fe38318": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📈 Монетизация"
+ },
+ "b49841060d302f2": {
+  "areas": [
+   "child"
+  ],
+  "source": "📖 Истории"
+ },
+ "b49dfb46f631f8f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Месяц ▶️"
+ },
+ "b4a51f82d14d448": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Настройки"
+ },
+ "b4a8967cf4aac38": {
+  "areas": [
+   "child"
+  ],
+  "source": "🏅 Забрать значок команды"
+ },
+ "b4a8c1eee606ddf": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Открыть розыгрыш"
+ },
+ "b4a96cc8f677d89": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺 Система"
+ },
+ "b4b4b60a305829a": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Задания"
+ },
+ "b4b7d7ae4834eda": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Новый черновик"
+ },
+ "b4ccdcf3a323369": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧾 Сравнить с выписками"
+ },
+ "b4ce7c3fad17c62": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🔎 Исследование"
+ },
+ "b4d0db9dff43190": {
+  "areas": [
+   "child"
+  ],
+  "source": "❌ Не засчитано"
+ },
+ "b4d638cc5dd0c2e": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "📚 Контент бота"
+ },
+ "b4d74f09b6075e8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Перезапустить все работающие боты ("
+ },
+ "b4d9dede60039b5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Конфигурация"
+ },
+ "b4da80660bf9eda": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📤 Экспорт ("
+ },
+ "b4dc9c18cdba9aa": {
+  "areas": [
+   "child"
+  ],
+  "source": "⬅️ В меню"
+ },
+ "b4dcf501aee97ad": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎁 Бонус доступен · нажмите «Ежедневный бонус»"
+ },
+ "b4e1bdd62dff18c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Следующая ➡️"
+ },
+ "b4e313d1664c213": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Пригласить"
+ },
+ "b4e6b395fa1c1ee": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Контент"
+ },
+ "b4e7bc9acfb25b5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Игровой раздел"
+ },
+ "b4e9f68b8c85236": {
+  "areas": [
+   "creator"
+  ],
+  "source": "← Авторасчёт"
+ },
+ "b4eac218696ca34": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Карточка клиента"
+ },
+ "b4edbc0f6eecc8c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Оплата получена и зачислена"
+ },
+ "b4f5542ba01ee40": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Заявки"
+ },
+ "b4f87fd7d72853d": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔔 Согласен получать напоминания"
+ },
+ "b4fa7f72969811e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚫 С продажи"
+ },
+ "b4fa99a82ac15f2": {
+  "areas": [
+   "child"
+  ],
+  "source": "🏆 Рейтинг клуба"
+ },
+ "b507252cc715fb4": {
+  "areas": [
+   "creator",
+   "digishop"
+  ],
+  "source": "💳 Оплатить"
+ },
+ "b5082e6d14ecd0c": {
+  "areas": [
+   "gram"
+  ],
+  "source": "📊 Арена"
+ },
+ "b52284f5479f5f0": {
+  "areas": [
+   "child"
+  ],
+  "source": "🟢 Открыта"
+ },
+ "b527cff348f6ade": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎁 Можно забрать"
+ },
+ "b52868110ea1d4d": {
+  "areas": [
+   "refbot"
+  ],
+  "source": "🏆 Топ рефоводов"
+ },
+ "b52a0800bb95015": {
+  "areas": [
+   "child"
+  ],
+  "source": "📊 Обзор · последние"
+ },
+ "b52b2ac31837425": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Боты"
+ },
+ "b53118efb8f4f41": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Принять #"
+ },
+ "b53337ad5e55a18": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Первый запуск"
+ },
+ "b53a8fc5ec63d93": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "✅ На проверке"
+ },
+ "b53bce026d7ac47": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Подключения сетей"
+ },
+ "b53e7f1c9cdd363": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Идея #"
+ },
+ "b541130c4c8bced": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Я подписался"
+ },
+ "b54304782236848": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Аналитика"
+ },
+ "b54770b372f7668": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🏕 Десять экспедиций"
+ },
+ "b54d8c397dbbedd": {
+  "areas": [
+   "creator",
+   "child",
+   "clicker",
+   "gram",
+   "microtasks"
+  ],
+  "source": "🔄 Обновить"
+ },
+ "b54db176a604661": {
+  "areas": [
+   "child"
+  ],
+  "source": "⚙️ Управление кампаниями"
+ },
+ "b55748e91a12ee3": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🧭 Приключение"
+ },
+ "b559c15dadfd252": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Хостинг закончился"
+ },
+ "b55aaa309eacbbf": {
+  "areas": [
+   "child"
+  ],
+  "source": "📣 Выбрать кампанию"
+ },
+ "b55e09768ef9703": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Выйти без сохранения"
+ },
+ "b55e93927758de9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏹ Остановлено"
+ },
+ "b55f5f83ce6dd7d": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "⏳ На проверке"
+ },
+ "b565715930902b7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Тарифы и пороги"
+ },
+ "b568c00af570131": {
+  "areas": [
+   "refbot"
+  ],
+  "source": "🚀 Кампании клуба"
+ },
+ "b569b98cc9a7e6a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ LavePay выплатил заявку №"
+ },
+ "b56ab7e3ce6b6b2": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🌌 Карта звёзд"
+ },
+ "b56dd3ca910a1e1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Да, включить"
+ },
+ "b5709b22453379a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Подтвердить удаление"
+ },
+ "b572e78d4cdcb0a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 В меню"
+ },
+ "b5739f7fcfb56af": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Отключить ОП в боте"
+ },
+ "b57a5e094d5a384": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 Архив начислений"
+ },
+ "b57d17443413546": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Награда"
+ },
+ "b58317c893bd0d7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сбросить поиск и фильтр"
+ },
+ "b587b46d1cb08ac": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "🏅 Мои значки"
+ },
+ "b58a20c7f8ed17f": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎮 Панель владельца · GRAM"
+ },
+ "b58c9a519343fc4": {
+  "areas": [
+   "creator",
+   "clicker"
+  ],
+  "source": "✏️ Изменить"
+ },
+ "b597965d52d0a59": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎒 Коллекция"
+ },
+ "b59fa03ed2389e2": {
+  "areas": [
+   "clicker",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "🏆 Топ"
+ },
+ "b59ff5dfd76a406": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧮 Экономика"
+ },
+ "b5a25f5ea72df55": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧾 Все операции"
+ },
+ "b5a27918b1b1280": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К документам"
+ },
+ "b5b3d19fc99b6a4": {
+  "areas": [
+   "child"
+  ],
+  "source": "📜 История заданий"
+ },
+ "b5b3d2811e85b1a": {
+  "areas": [
+   "child"
+  ],
+  "source": "🚀 Рассылка запущена на"
+ },
+ "b5ba67a991357dc": {
+  "areas": [
+   "child"
+  ],
+  "source": "К профилю"
+ },
+ "b5bf5ac2e2465b0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Назад к карточке"
+ },
+ "b5c1f31cebd8170": {
+  "areas": [
+   "child"
+  ],
+  "source": "🚀 Вступить в команду"
+ },
+ "b5c73a2eab4b5f0": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔥 Феникс"
+ },
+ "b5cb00b2390209e": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🟢 Идёт"
+ },
+ "b5d8a4ecfed4a44": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Сверить свежие настройки"
+ },
+ "b5dd6a060b77b19": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Заявка отправлена администратору"
+ },
+ "b5e8821431cc469": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎉 События кликера"
+ },
+ "b5ea20b44633886": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "📅 Скоро"
+ },
+ "b5ec2db5b46df20": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💸 Заявки на вывод"
+ },
+ "b5ee521f44de950": {
+  "areas": [
+   "creator",
+   "microtasks"
+  ],
+  "source": "💾 Сохранить"
+ },
+ "b5eea6a49497cee": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "⏳ Позже"
+ },
+ "b5eee4b0df3c7a7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 К списку"
+ },
+ "b5f50a5e456953c": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "✅ Одобрено · +"
+ },
+ "b5fe651543f6947": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ боты"
+ },
+ "b5ffd06c6d9250b": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "← Админка"
+ },
+ "b602f77fd17e1d5": {
+  "areas": [
+   "child"
+  ],
+  "source": "🛍 Открытых заказов нет"
+ },
+ "b603e460bf59cac": {
+  "areas": [
+   "child"
+  ],
+  "source": "Обновить"
+ },
+ "b604f525e45031e": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Проверить отчёты"
+ },
+ "b6158c001f3b80d": {
+  "areas": [
+   "starbot",
+   "gram"
+  ],
+  "source": "← Игры"
+ },
+ "b6178934b37fb99": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Заявка на вывод №"
+ },
+ "b61b61ce3562de2": {
+  "areas": [
+   "child",
+   "starbot",
+   "gram"
+  ],
+  "source": "🎮 Игры"
+ },
+ "b61e8ccd4c60af5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Сверка"
+ },
+ "b62442a49b37b9d": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎒 Забрать находку и опыт"
+ },
+ "b626c3e36762c74": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 К отчёту"
+ },
+ "b62d1abeef03ec1": {
+  "areas": [
+   "child"
+  ],
+  "source": "🤝 Обзор команд"
+ },
+ "b633276304e4998": {
+  "areas": [
+   "child"
+  ],
+  "source": "👋 Начать знакомство"
+ },
+ "b6364ecf8e4b375": {
+  "areas": [
+   "gram"
+  ],
+  "source": "💣 Мины"
+ },
+ "b63a4ae5c373902": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "▶️ Возобновить"
+ },
+ "b6405073e75adac": {
+  "areas": [
+   "child"
+  ],
+  "source": "▶️ Возобновить входы"
+ },
+ "b64d80bf04a08a9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💬 Чат"
+ },
+ "b64e218d2c7e115": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Публичная оферта"
+ },
+ "b658ce8d5034acc": {
+  "areas": [
+   "child"
+  ],
+  "source": "✏️ Изменить условия"
+ },
+ "b65c773ff8f70e0": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "⬆️ Улучшения"
+ },
+ "b6613aa38ae2add": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🚀 Клуб"
+ },
+ "b661d861ea9e50b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Доход владельцам ботов"
+ },
+ "b66b73d8b3b68a0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 Клиенты и боты"
+ },
+ "b66c10ee2fd119a": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "💎 История TGrass"
+ },
+ "b66c8966a0b3370": {
+  "areas": [
+   "child"
+  ],
+  "source": "🤝 Команды"
+ },
+ "b6731de99d46a9f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сброс фильтров"
+ },
+ "b675637e06cb536": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏳ Ждёт знакомства"
+ },
+ "b680eff82942ede": {
+  "areas": [
+   "child"
+  ],
+  "source": "👋 Знакомство завершено! +20 клубных баллов"
+ },
+ "b6824b33eb7582f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔁 Передать"
+ },
+ "b68668cafd0b110": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Редактор комиссии"
+ },
+ "b6873071455e278": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👑 Администратор"
+ },
+ "b688a0eb9daf946": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧾 Выписки"
+ },
+ "b68a365cceeb2aa": {
+  "areas": [
+   "gram",
+   "starbot"
+  ],
+  "source": "🎟 Промокоды"
+ },
+ "b68eb966a4b5d8a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Финансовые отчёты"
+ },
+ "b69ce1f6c4fbbd6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Удалить сохранённый"
+ },
+ "b6a26411c42ef5f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Предпросмотр. Опубликовать"
+ },
+ "b6a3d6f9c1088f3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ заявка отклонена"
+ },
+ "b6a3de46dabd68d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Обслуживание"
+ },
+ "b6a716a2f024c2d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Обязательная подписка"
+ },
+ "b6aaa3c633c5aca": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 Партнёрские начисления"
+ },
+ "b6bc064d74daa0a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💡 Награда за идеи"
+ },
+ "b6bf410f50b56b0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Задания PiarFlow в боте отключены"
+ },
+ "b6c456d7d0bacb0": {
+  "areas": [
+   "child"
+  ],
+  "source": "📊 Сегменты аудитории · 5B"
+ },
+ "b6c8e69b3492de3": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎁 Забрать"
+ },
+ "b6d704bb37f5aea": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛠 Рабочая панель сотрудника"
+ },
+ "b6da6ce907cb64c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤝 Подготовить команды"
+ },
+ "b6e18e4037a692f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➕ Назначение сотрудника"
+ },
+ "b6e68b8f4c5bbfa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Действующее приветствие"
+ },
+ "b6fa416fe4a13c3": {
+  "areas": [
+   "child"
+  ],
+  "source": "← Обзор"
+ },
+ "b6fc134bd4f596a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧹 Очистка ботов"
+ },
+ "b6fcec02b4e23bb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Сводка по базе"
+ },
+ "b6ffc084756689f": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Подтвердить в конструкторе"
+ },
+ "b70f7e51f0951df": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🗼 Башня"
+ },
+ "b7124125a4d877d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📈 Активность и возвращения"
+ },
+ "b715229bec03102": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Макс. пользователей"
+ },
+ "b716f13def38b6f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Проверить подписку"
+ },
+ "b71ac399f8052cc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎁 Вам передали бота ID"
+ },
+ "b72900b54dbb68f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Отключённые ("
+ },
+ "b73a96986d7e229": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺 Статус сетей"
+ },
+ "b743c74c990edc2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Отметка обращения"
+ },
+ "b744949c9d754f9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Взять действующее оформление"
+ },
+ "b74e2eec071d096": {
+  "areas": [
+   "child"
+  ],
+  "source": "💸 Введите сумму вывода (от"
+ },
+ "b74fa1fd9c2c0ff": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏆 Конкурс"
+ },
+ "b7543a448154d0f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Экономика"
+ },
+ "b7559671b580e32": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✋ Бумага"
+ },
+ "b758768e2e2ea7b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🟡 Перезапуск"
+ },
+ "b760a5f10979a10": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "👆 Кликать"
+ },
+ "b77622eb6aecc80": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💡 Идеи пользователей"
+ },
+ "b77b299e9234c56": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➕ Пополнить баланс"
+ },
+ "b77b34b4e2a7a68": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Общая аналитика"
+ },
+ "b77d003107a20a2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К источнику"
+ },
+ "b7833ef1703bead": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ На хостинге бота ID"
+ },
+ "b78380a474cd225": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Отключить"
+ },
+ "b785ec0f6b17811": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✨ Кликер"
+ },
+ "b7867a2095f602e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "7 дней"
+ },
+ "b786c40187f701c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 С баланса"
+ },
+ "b7874331183bb07": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ подключён"
+ },
+ "b792d6e7c2fea91": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История сверки"
+ },
+ "b794ff4ba249ca7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Баланс хостинга бота ID"
+ },
+ "b79565410ef0bda": {
+  "areas": [
+   "creator"
+  ],
+  "source": "↕️ Порядок кнопок"
+ },
+ "b797e9ce76253da": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "⏳ Продолжить позже"
+ },
+ "b79d0b0ecb28322": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🛠 Три улучшения навыков"
+ },
+ "b7a0997dc7ff698": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 Мой кабинет"
+ },
+ "b7aadebefa5a914": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 Журнал доступа"
+ },
+ "b7b4f50bc92c41f": {
+  "areas": [
+   "child"
+  ],
+  "source": "🌌 Созвездия"
+ },
+ "b7be479b218a72b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 Аккаунт PiarFlow: заработано"
+ },
+ "b7c47f7292ba4f2": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Отменить"
+ },
+ "b7d2daf1fed7002": {
+  "areas": [
+   "child"
+  ],
+  "source": "💎 Настройки"
+ },
+ "b7d76e1177e9b87": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👀 Открыть демо"
+ },
+ "b7df97c2d9ea607": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🪙 Монетка"
+ },
+ "b7e2776484c456c": {
+  "areas": [
+   "child"
+  ],
+  "source": "🛍 Магазин"
+ },
+ "b7e59467db9e7cc": {
+  "areas": [
+   "creator",
+   "child",
+   "microtasks"
+  ],
+  "source": "← Назад"
+ },
+ "b7e8bc9eebc2de7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Вкл/выкл"
+ },
+ "b7f1f282cd68bb3": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "➕ Создать задание"
+ },
+ "b7f509f4746795e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 Пользовательское соглашение"
+ },
+ "b7f9b72011de357": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "🛒 Каталог"
+ },
+ "b7fb59b4bf9469e": {
+  "areas": [
+   "child"
+  ],
+  "source": "📣 Все кампании"
+ },
+ "b801a2047ae4890": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Доход владельцу бота"
+ },
+ "b808fcf1b73ec49": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🎉 Начислено"
+ },
+ "b8102343896eb22": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎯 Кампания приглашения"
+ },
+ "b811123b583b46c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Награды и вывод"
+ },
+ "b811611a64ec55f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔐 Настройка доступа"
+ },
+ "b81884a946f36c0": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Начислено"
+ },
+ "b820ecbaffbbbfe": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "❌ Отклонено"
+ },
+ "b82165ff04da336": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "← Задания"
+ },
+ "b82cbef73fe0552": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Финансовая сводка"
+ },
+ "b82e844c94906c6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Перезапустить все error"
+ },
+ "b8387b186ea6a2e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Система"
+ },
+ "b83e4b664a0200a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Каталог клиентов"
+ },
+ "b845354a031f508": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📡 Источники ОП"
+ },
+ "b84e960d40ad5c6": {
+  "areas": [
+   "microtasks",
+   "starbot"
+  ],
+  "source": "Бюджет"
+ },
+ "b850bc8a6c10b15": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "⬅️ Разделы"
+ },
+ "b85186757274d10": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Сверка начислений сетей"
+ },
+ "b854338b7ed0aab": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Рабочая панель"
+ },
+ "b8612d7728070c2": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "➕ Добавить задание"
+ },
+ "b863be88b470ef7": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "← К заданиям"
+ },
+ "b86657fb2a82441": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Назад к списку"
+ },
+ "b86bd7db27babc1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💸 Комиссия вывода · сценарий"
+ },
+ "b86f9011592e037": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Один раз"
+ },
+ "b873cb33888f468": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📰 Информация"
+ },
+ "b8747fd2e554176": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔴 Остановлен"
+ },
+ "b87a02b483f01fc": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "⏸ Скрыть"
+ },
+ "b88072b75844a56": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎨 Сценарий и оформление"
+ },
+ "b881099ae4711b2": {
+  "areas": [
+   "child"
+  ],
+  "source": "📜 История TGrass"
+ },
+ "b882b804980846e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Конструктор"
+ },
+ "b88348d5e44334d": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🗺 Маршруты"
+ },
+ "b884cab3717fbb3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К шаблонам"
+ },
+ "b884cee22885e69": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👑 VIP уже активен"
+ },
+ "b88b6b45b2bfea9": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✊ Дуэль от игрока"
+ },
+ "b89197eaf03375e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔨 Создать первого бота"
+ },
+ "b894370405284d3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Сверка запуска"
+ },
+ "b89595f2a05d73f": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🏆 Первые победители"
+ },
+ "b8975ab5b4e1ce4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "▶️ Запустить"
+ },
+ "b897bfe40bde86f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 CRM-статус"
+ },
+ "b898389147352c4": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🔗 UTM-метки"
+ },
+ "b8988e0563bae91": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Все боты с контентом"
+ },
+ "b89a2b3954550fb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Бот"
+ },
+ "b8a5fe99e6e3dd4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 По ботам"
+ },
+ "b8ab537d2293ce5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Удалить черновик"
+ },
+ "b8ae59406662973": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Отправлено"
+ },
+ "b8b47c7cd17d5d1": {
+  "areas": [
+   "child"
+  ],
+  "source": "👥 Моя команда"
+ },
+ "b8bb2b6bbba87b8": {
+  "areas": [
+   "child"
+  ],
+  "source": "🏅 Мои достижения"
+ },
+ "b8bc49ff7549aba": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 Приём заявок"
+ },
+ "b8bcd241ddf5bb1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Снять выбор"
+ },
+ "b8c832b373bb524": {
+  "areas": [
+   "creator"
+  ],
+  "source": "▶️ Возобновить новые заказы"
+ },
+ "b8c8f28e4e9d8b4": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "✅ Рассылка завершена: доставлено"
+ },
+ "b8d97052947c73b": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "📢 Рассылка"
+ },
+ "b8da99ca571ce8e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Как увидит участник"
+ },
+ "b8dc8fafd24cea4": {
+  "areas": [
+   "child",
+   "starbot"
+  ],
+  "source": "🎁 Подарки"
+ },
+ "b8e3a87abbca688": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧩 Конструктор"
+ },
+ "b8e6a7af7f332bd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗂 CRM клиента"
+ },
+ "b8e961bfbe2774b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Настройки очистки"
+ },
+ "b8ef59cd83d005b": {
+  "areas": [
+   "child"
+  ],
+  "source": "📊 Обзор"
+ },
+ "b8f2f2611a44a77": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Бот ID"
+ },
+ "b8f8b483b3d2e53": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Администратор отключил TGrass в боте ID"
+ },
+ "b8f8df21aa11473": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Применить оформление"
+ },
+ "b8fb83b983b4d9e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Тарифы"
+ },
+ "b8fbe9b75cbdfbf": {
+  "areas": [
+   "creator",
+   "starbot",
+   "microtasks"
+  ],
+  "source": "Отмена"
+ },
+ "b8feb62653ab55b": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🚫 забанен"
+ },
+ "b902253b5664938": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "👆 Кликер"
+ },
+ "b9050127813d9e7": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "К лотерее"
+ },
+ "b90b071eb45e68c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Оплата получена! Бот ID"
+ },
+ "b90b733aa042ef2": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Задание выполнено! +10 клубных баллов"
+ },
+ "b90b7e73651c7ec": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ Выплата заявки №"
+ },
+ "b9101d8a0ad4c0c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛠 Админ-панель"
+ },
+ "b9105e56cdc882d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Конкурс создан (ID"
+ },
+ "b91e0781be28b18": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подтвердить"
+ },
+ "b921524fbf6d6de": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺 Состояние API"
+ },
+ "b92428c46da4779": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "🛍 Товары"
+ },
+ "b92703b2fa156ad": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Основная карточка"
+ },
+ "b927a5cb9732b7f": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🛠 Инструменты"
+ },
+ "b9285767cdd3d19": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История конфигурации"
+ },
+ "b92d98cf5debbf4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Редактор тарифа"
+ },
+ "b938c3ae2203d0a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🚀 Участвовать"
+ },
+ "b93a75934bf7c5c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔗 Вебхуки трансляции"
+ },
+ "b93d1fa57d4cbcc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Открыть BotFather"
+ },
+ "b93e6073f900522": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Да"
+ },
+ "b94c75e92edce88": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Центр конфигурации"
+ },
+ "b951cf026549f1b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 Рабочая панель"
+ },
+ "b959600768360a2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К клиенту"
+ },
+ "b95e32e829f498a": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "➕ Создать код"
+ },
+ "b9607189f7c471e": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "✅ Уже одобрено"
+ },
+ "b961560730b6270": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К настройке"
+ },
+ "b96960f7654986c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💡 Подсказки"
+ },
+ "b97428cf07feeba": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Финансы"
+ },
+ "b979dae550f42a7": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Купить билет"
+ },
+ "b97bfeac269b21a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Ставки и тарифы"
+ },
+ "b988332405ebf7c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Да, удалить"
+ },
+ "b98c12b10091049": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Перезапустить все боты"
+ },
+ "b993d4dffbbac08": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💳 LavePay оплата"
+ },
+ "b993db696446097": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Найти клиента"
+ },
+ "b99719b4f54d101": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎮 GRAM Арена"
+ },
+ "b997513933d8913": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📝 Продолжить форму"
+ },
+ "b9980024609c0c0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Первый запуск"
+ },
+ "b99ae8a92bd09f5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ В админ-панель"
+ },
+ "b99c74b89295ee4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺 Диагностика"
+ },
+ "b9a003ff4c7ac1c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ отклонена"
+ },
+ "b9a42228d0aabd9": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏸ Закрыть вступление"
+ },
+ "b9a4d05c3d4b7c4": {
+  "areas": [
+   "clicker",
+   "microtasks",
+   "refbot",
+   "starbot"
+  ],
+  "source": "🔗 Копировать ссылку"
+ },
+ "b9a7d56b3d7274a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 MGRAM · минимальная аудитория"
+ },
+ "b9a8393a2b9ab82": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Предпросмотр"
+ },
+ "b9aab2036a0a58f": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "✍️ Текст"
+ },
+ "b9b4915be6bf7a0": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "⏳ В процессе"
+ },
+ "b9b80a570b5244e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Изменить баланс"
+ },
+ "b9ba355fe42843b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏹ Остановить"
+ },
+ "b9bba35f161d353": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🧭 Старый компас"
+ },
+ "b9bbb270161e2ad": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Передать"
+ },
+ "b9bd58c663d5b8c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Обновить статус"
+ },
+ "b9c32e5b3b8f2ef": {
+  "areas": [
+   "child"
+  ],
+  "source": "бан"
+ },
+ "b9c839acbc00105": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Удалить сохранённый ключ"
+ },
+ "b9c94ab7491818b": {
+  "areas": [
+   "child"
+  ],
+  "source": "▶️ Открыть вступление"
+ },
+ "b9d0ec50373ac0e": {
+  "areas": [
+   "child"
+  ],
+  "source": "📈 Аудитория и возврат"
+ },
+ "b9dfb2d71ff4580": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📈 Активность"
+ },
+ "b9e208213dbb24a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Да, перезапустить"
+ },
+ "b9e57e44007eeac": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛡 Финансовый контроль"
+ },
+ "b9ee9938f06476e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Редактор ставки"
+ },
+ "b9f3407345e7fc6": {
+  "areas": [
+   "creator",
+   "child",
+   "microtasks"
+  ],
+  "source": "🏠 Панель"
+ },
+ "b9fab26d2a2e07a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🌿 Навыки за XP"
+ },
+ "b9fdded0a9df8a2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛒 Продать"
+ },
+ "ba01738afb807d3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 Кабинет"
+ },
+ "ba0a63d48ac2952": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Автоначисление"
+ },
+ "ba0a7cdbdb9d4c6": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✊ Камень"
+ },
+ "ba0ff2dfba8b623": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Перезапустить"
+ },
+ "ba1174e724359ae": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Другая сумма"
+ },
+ "ba28e8752e1dfb1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚀 Первый запуск"
+ },
+ "ba34700f68b4264": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🎁 Заявка №"
+ },
+ "ba38286e9c3f1a8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🌐 Веб-кабинет"
+ },
+ "ba395b7d6b74bba": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 Монетизация / Условия сетей"
+ },
+ "ba3e9934bd1b817": {
+  "areas": [
+   "creator"
+  ],
+  "source": "← К списку"
+ },
+ "ba3ef3939d79b96": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Ваш бот ID"
+ },
+ "ba43f6eb89bda73": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Внести / исправить данные"
+ },
+ "ba447e758512f06": {
+  "areas": [
+   "creator",
+   "clicker",
+   "digishop"
+  ],
+  "source": "⬅️ Каталог"
+ },
+ "ba4564107c2bfdb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Очередь запуска и настроек"
+ },
+ "ba4668291516d19": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "❌ Уже отклонено"
+ },
+ "ba47b9566a8e0fd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➕ Предложить идею"
+ },
+ "ba4b1a82cedb35e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧮 Экономика креатора · 4B"
+ },
+ "ba4b44d98c838a2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ на рассмотрении"
+ },
+ "ba4eaced09539ba": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎮 GRAM · магазин владельца"
+ },
+ "ba528f96a0c089e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Начисления"
+ },
+ "ba56605602eb83e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔗 Вебхуки отписок"
+ },
+ "ba56be236eb75cb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ У вас уже есть заявка №"
+ },
+ "ba591cb273eda35": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Диагностика"
+ },
+ "ba6a9af32472d79": {
+  "areas": [
+   "creator",
+   "microtasks"
+  ],
+  "source": "✅ Одобрить"
+ },
+ "ba724747ae33b0a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🌌 Каталог карточек"
+ },
+ "ba754ee50da6a85": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔗 Перейти"
+ },
+ "ba7779b801ccd03": {
+  "areas": [
+   "child"
+  ],
+  "source": "📋 Скопировать в черновик"
+ },
+ "ba7c94bdbb0924e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏦 Доход платформе"
+ },
+ "ba7f6997c0930de": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📈 Все мои боты"
+ },
+ "ba83488d01017f9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚀 Заявка Boostly: бот ID"
+ },
+ "ba8793ebb5b57f9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💡 Идеи"
+ },
+ "ba8907ce2e3bbf6": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Создать метку"
+ },
+ "ba8fc77de6160cd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Карточка"
+ },
+ "ba986d398f2fa82": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔒 Политика конфиденциальности"
+ },
+ "ba9aa4dad96ea28": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 К ценам"
+ },
+ "ba9c1f26c1fd3b8": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎉 Все события"
+ },
+ "ba9c52f1ec3db7f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ В корень"
+ },
+ "ba9d2c25ad72dfe": {
+  "areas": [
+   "child"
+  ],
+  "source": "← Люди"
+ },
+ "ba9e4da9d2db922": {
+  "areas": [
+   "child"
+  ],
+  "source": "📢 Подписаться"
+ },
+ "baa3303cd6cb2b3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧭 Тематические маршруты"
+ },
+ "baa73b7c817f343": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Отмена"
+ },
+ "baac0c1a2ac9000": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑 Задать / заменить ключ"
+ },
+ "baad85448fb2510": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📥 Скачать полную версию (PDF)"
+ },
+ "baad8c4d117a7dc": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "➕ Добавить"
+ },
+ "bab18e3aecbc988": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📣 Контент и коммуникации"
+ },
+ "bab3682e72f396c": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "🗃 Удалённые"
+ },
+ "bab9ca9643dec9c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Обновить баланс"
+ },
+ "bab9e0ba2e81eac": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Купить за"
+ },
+ "bac268e8c565b4b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛒 Перепродажа"
+ },
+ "bac943ea4e7749f": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "📄 Создать копию"
+ },
+ "bace0636c1d319d": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "▶️ Активировать"
+ },
+ "bad021c0be5e94e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗂 CRM и фильтры"
+ },
+ "bad1550fbd16c9d": {
+  "areas": [
+   "child"
+  ],
+  "source": "📋 Доступные задания"
+ },
+ "bad31889d792f81": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Аккаунты и балансы"
+ },
+ "bad43b781808177": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏹ Остановить все error"
+ },
+ "bad7236d78c800e": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔔 Возвращение аудитории · 5B"
+ },
+ "bae039dec76ac2d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🌐 Веб-админка"
+ },
+ "bae2a3768f91553": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Подтвердить отзыв доступа"
+ },
+ "bae2f0a59677e2f": {
+  "areas": [
+   "child",
+   "starbot",
+   "digishop",
+   "gram"
+  ],
+  "source": "💸 Вывод"
+ },
+ "bae93a18fe7b59a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Сверка ботов"
+ },
+ "baeaaef4c449d99": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📣 Контент"
+ },
+ "baf7e76b96e265e": {
+  "areas": [
+   "child",
+   "microtasks"
+  ],
+  "source": "⏸ Приостановить"
+ },
+ "bb01a99fc26f8ac": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏸ Приостановить новые заказы"
+ },
+ "bb0232d80822065": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "⏭ Без проверки подписки"
+ },
+ "bb03b9ee3c37898": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💸 Вывести заработанное"
+ },
+ "bb0b49f6b74f439": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Рассылка по ботам завершена: доставлено"
+ },
+ "bb0f0ab86be803e": {
+  "areas": [
+   "child"
+  ],
+  "source": "К списку"
+ },
+ "bb12feccf5cdab3": {
+  "areas": [
+   "child"
+  ],
+  "source": "▶️ Включить"
+ },
+ "bb171b0bf8469cd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Возвращения"
+ },
+ "bb21c178d15e4fa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑 Ключи"
+ },
+ "bb2355169093ada": {
+  "areas": [
+   "creator"
+  ],
+  "source": "↩️ Восстановить предыдущее значение"
+ },
+ "bb24436676170ff": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💬 Ссылка чата"
+ },
+ "bb2da0789e6edde": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎯 Пройти задание · 10 баллов"
+ },
+ "bb2e199491090e9": {
+  "areas": [
+   "child"
+  ],
+  "source": "📝 Продолжить мастер"
+ },
+ "bb2f0bc4f5f38f5": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "«Готово»"
+ },
+ "bb2f456d8b4d36f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ LavePay не выплатил заявку №"
+ },
+ "bb3197d46215187": {
+  "areas": [
+   "child"
+  ],
+  "source": "👥 Люди"
+ },
+ "bb38605024796c6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 Клиенты"
+ },
+ "bb3edfada9b4c0a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К отчёту"
+ },
+ "bb40581a7156fa3": {
+  "areas": [
+   "child"
+  ],
+  "source": "Ожидают"
+ },
+ "bb488f176a4526d": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Заявка №"
+ },
+ "bb4c0d97f2d3ab6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Цены"
+ },
+ "bb4e67948b06557": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛡 Обязательства"
+ },
+ "bb59df238f107e9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 Партнёры"
+ },
+ "bb5d26d813dc79d": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "🟢 Подключение включено в конфигурации"
+ },
+ "bb61f17dce97878": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Поступления"
+ },
+ "bb6555216ad42e6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Подтвердите изменение"
+ },
+ "bb7498d20a38154": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К настройкам бота"
+ },
+ "bb85f6a321bc454": {
+  "areas": [
+   "child"
+  ],
+  "source": "👥 Команда"
+ },
+ "bb92df2a519c92f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ Шаг 2/3 · Проверяю токен…"
+ },
+ "bb9c48a4fbe9ba5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 Журнал действий"
+ },
+ "bba2fd7a7f657e9": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎮 GRAM Арена · Главная"
+ },
+ "bba5e5d66989271": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎯 Внимание"
+ },
+ "bba8c19fc81d0f6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📄 Документы"
+ },
+ "bbb3231605b8473": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Повторить поиск"
+ },
+ "bbb36e41ce3f31e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Архив начислений Boostly"
+ },
+ "bbb5474941b8874": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Монетизация / Мои боты"
+ },
+ "bbb5bdd176cdf98": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Отключить"
+ },
+ "bbbb658dcfda0a6": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎒 Снаряжение"
+ },
+ "bbc2d6d26c22d0b": {
+  "areas": [
+   "child"
+  ],
+  "source": "🚀 Амбассадор"
+ },
+ "bbcc480f72e916e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Заявка на подключение бота ID"
+ },
+ "bbd3a5be11e2add": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Обзор"
+ },
+ "bbd6cc18d7b289d": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Настроить цену"
+ },
+ "bbda43a8b47ca15": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎉 События и значки"
+ },
+ "bbdf629b4315223": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💡 К идеям"
+ },
+ "bbe0aff2a80e530": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Бот ID"
+ },
+ "bbe1e7b8fc3b239": {
+  "areas": [
+   "child"
+  ],
+  "source": "⛵ Парус"
+ },
+ "bbe8af014959022": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Клиенты"
+ },
+ "bbe9d13f2c69770": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Найти бота"
+ },
+ "bbf1c51410ae567": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Проверю сам"
+ },
+ "bbf66030005c2c9": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Баланс"
+ },
+ "bbfc58ff9cfac62": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Проверить и опубликовать"
+ },
+ "bbffd10c67866e5": {
+  "areas": [
+   "child"
+  ],
+  "source": "➕ Создать / продолжить"
+ },
+ "bbffed773db5feb": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏸ Вступление закрыто"
+ },
+ "bc0680c68950ca5": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "👆 ТАП (+"
+ },
+ "bc0b9704ca91202": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Сумма ниже действующего минимума"
+ },
+ "bc10e1abf211ea2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Шаги"
+ },
+ "bc1676481386e69": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔒 Настроить подписку в конструкторе"
+ },
+ "bc21420f8fccaa2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚀 Кампании реферального клуба"
+ },
+ "bc29f13228cf512": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🔥 Три дня подряд"
+ },
+ "bc2a2d6c4452079": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🚀 Бусты"
+ },
+ "bc2e553cdd931f6": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎯 Тебя пригласили в «"
+ },
+ "bc3089753a24678": {
+  "areas": [
+   "child"
+  ],
+  "source": "все"
+ },
+ "bc3368643cacc4a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚀 Заявки Boostly"
+ },
+ "bc38d71e478c211": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🌐 Глобальные настройки"
+ },
+ "bc3cb67de91a522": {
+  "areas": [
+   "creator"
+  ],
+  "source": "← К результатам"
+ },
+ "bc3dff53b961914": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 В конструктор"
+ },
+ "bc403afab68f13d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔔 Операционные оповещения"
+ },
+ "bc414bd392a6af5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "← Сети"
+ },
+ "bc632ee663edcfb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔔 Оповещения"
+ },
+ "bc64f994285811c": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "📄 Показать товар"
+ },
+ "bc67972c070ab9f": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "🗑 Удалить форму"
+ },
+ "bc7110349187e30": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Удалить все error"
+ },
+ "bc7c89e9dc9f577": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Финансы"
+ },
+ "bc86232b0be1225": {
+  "areas": [
+   "child"
+  ],
+  "source": "🏦 По СБП"
+ },
+ "bc87faf077770c5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История CRM"
+ },
+ "bc88767b40f79f0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "◀️ Месяц"
+ },
+ "bc8b5194c338200": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 Сценарий хостинга"
+ },
+ "bc8baaf27c28a2c": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🌿 Развить навыки"
+ },
+ "bc8c16e35cbe7e0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Порог MGRAM"
+ },
+ "bc90866545244fc": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Месяц"
+ },
+ "bc94fc5fc5e5afc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📚 Подготовить каталог"
+ },
+ "bc9a3477a6205ad": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "➕ Новое событие"
+ },
+ "bca263679d88e77": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Бот"
+ },
+ "bcaa68481ad7360": {
+  "areas": [
+   "child"
+  ],
+  "source": "⬅️ В панель"
+ },
+ "bcb297d129addb3": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Очередь"
+ },
+ "bcbc09d45332424": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎡 Рулетка"
+ },
+ "bcc08c6405485e3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Порог MGRAM"
+ },
+ "bcc2f7dd80560d4": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎁 Ежедневный бонус · 🚀 Буст"
+ },
+ "bcc6da6663808b1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Перезапустить выбранные ("
+ },
+ "bccd53a7d007c1a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "⏸ Приостановить вступление"
+ },
+ "bcd3869a770bd4f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К источникам"
+ },
+ "bcd93dd37a11794": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ отмечена выплаченной"
+ },
+ "bcda0f2f2728a26": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑 Задать / заменить"
+ },
+ "bce9c1a056e26ae": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "💾 Сохранить черновик"
+ },
+ "bceeec2783a9a58": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏸ Новые входы приостановлены"
+ },
+ "bcf0ced48dba3cf": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔌 Подключения"
+ },
+ "bcf694f9be14acc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺 Центр диагностики"
+ },
+ "bcfd3ba1eb121c6": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Подтверждаю"
+ },
+ "bcfde0fc403d365": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎛 Меню"
+ },
+ "bd0390ad685b317": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔨 Создать бота"
+ },
+ "bd042ba555b6288": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🔒 Нужно"
+ },
+ "bd087f96a915b01": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🚀 Буст не активен"
+ },
+ "bd0e47ae71d8320": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "← К очереди"
+ },
+ "bd106f8effa599a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🔄 Проверить"
+ },
+ "bd1163c9d1512df": {
+  "areas": [
+   "child"
+  ],
+  "source": "💸 Ожидают"
+ },
+ "bd187a5d013910e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ PiarFlow: не удалось получить баланс ("
+ },
+ "bd1af3fd221295e": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎲 Кубик"
+ },
+ "bd1f37fda296c61": {
+  "areas": [
+   "gram"
+  ],
+  "source": "💳 Кошелёк"
+ },
+ "bd24e17c1dcc80e": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Создать и вступить"
+ },
+ "bd265a11089feb1": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🧭 Разведчик недели"
+ },
+ "bd2696ee2c45f12": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❓ Помощь"
+ },
+ "bd2a1fd4fa05d51": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "✅ Очередь"
+ },
+ "bd35c2aea551270": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📚 Контент"
+ },
+ "bd389a5ac112aa2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💳 Хостинг и VIP"
+ },
+ "bd3b911e84f5545": {
+  "areas": [
+   "child"
+  ],
+  "source": "📣 Опубликовать"
+ },
+ "bd3ec9ce6ce07e2": {
+  "areas": [
+   "child"
+  ],
+  "source": "Завершённые"
+ },
+ "bd44dd5241dc08e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Хостинг пополнен на"
+ },
+ "bd4638a89f9cffd": {
+  "areas": [
+   "child"
+  ],
+  "source": "📅 Семь дней в маршруте"
+ },
+ "bd4a1f69995fd55": {
+  "areas": [
+   "child"
+  ],
+  "source": "📣 Кампании"
+ },
+ "bd4b342babed454": {
+  "areas": [
+   "creator",
+   "starbot",
+   "child",
+   "gram",
+   "microtasks"
+  ],
+  "source": "🏠 Главная"
+ },
+ "bd4d5331aeaecd7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Создать бесплатно"
+ },
+ "bd4dcbc8d6ff866": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ заявка на рассмотрении"
+ },
+ "bd5489a68d65278": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Мои боты"
+ },
+ "bd59380a3772225": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Текст или фото"
+ },
+ "bd5a0fb74edf893": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Мониторинг ботов"
+ },
+ "bd5af995dc7f8c1": {
+  "areas": [
+   "clicker",
+   "gram",
+   "microtasks"
+  ],
+  "source": "👥 Пригласить"
+ },
+ "bd61660c3a54a41": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "✅ Одобрено"
+ },
+ "bd62babba69120e": {
+  "areas": [
+   "child"
+  ],
+  "source": "🏅 Значок получен"
+ },
+ "bd67a91a5292de6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ К публикации"
+ },
+ "bd6eb69370c051f": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🎁 Вы получили"
+ },
+ "bd738ec870af0e7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🟢 Запущен"
+ },
+ "bd77e11e93cc8bc": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🔎 Поиск"
+ },
+ "bd7d741f8201282": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Подтвердить публикацию"
+ },
+ "bd8375aa45b63a4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗂 Расширенный каталог"
+ },
+ "bd85fc85b114a74": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Заявка бота ID"
+ },
+ "bd89cf70695b3be": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔗 Открыть дочернего бота"
+ },
+ "bd8a0f28094dea0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Только ошибки"
+ },
+ "bd8b6d9ae7e1f91": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 Журнал CRM"
+ },
+ "bd903f645b55fd5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Скопировать ссылку"
+ },
+ "bd90d69703a3beb": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "🎯 Миссии"
+ },
+ "bd9363ba9b542a4": {
+  "areas": [
+   "creator",
+   "child",
+   "microtasks"
+  ],
+  "source": "❌ Отклонить"
+ },
+ "bd937c3d39249ed": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ В кабинет"
+ },
+ "bd98586e7dfe76e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Включить"
+ },
+ "bd98741ce9e44a1": {
+  "areas": [
+   "child"
+  ],
+  "source": "💰 Деньги"
+ },
+ "bda19e2a528beaf": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🎁 Ежедневный бонус"
+ },
+ "bdaa88cc8d17914": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎮 Играть на GRAM"
+ },
+ "bdafcf0416f7398": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История"
+ },
+ "bdb038cc72f913d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👑 VIP для бота ID"
+ },
+ "bdb8b5a39318adf": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔐 Команда"
+ },
+ "bdb9692f525daa6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Бот ID"
+ },
+ "bdc79d23bf9869a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Сверка ботов"
+ },
+ "bdc95a751bfce5d": {
+  "areas": [
+   "child"
+  ],
+  "source": "Открыть бота"
+ },
+ "bdd6d89b8e7a79e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Удалить выбранные ("
+ },
+ "bdd861bb38a058f": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "← К заявке"
+ },
+ "bde52c1450ba265": {
+  "areas": [
+   "gram"
+  ],
+  "source": "📈 Следующий шаг"
+ },
+ "bde85df5115715f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Оповестить о проблеме"
+ },
+ "bdebffa6374215c": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Другой вывод"
+ },
+ "bdec751a25d2528": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➕ Назначить / найти по ID"
+ },
+ "bdedc46e0a7e46e": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Начислено +"
+ },
+ "bdfefccfd817e82": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "✅ Оплата подтверждена"
+ },
+ "be026511f21c2d0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Приветствие"
+ },
+ "be06c936894fd5d": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "← Метки"
+ },
+ "be0e287592b2a9c": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✊ Дуэль"
+ },
+ "be0fdba70d99373": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "🗑 Да, удалить"
+ },
+ "be133159c83e109": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Боты клиента"
+ },
+ "be1446c209c0567": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Администратор отключил PiarFlow в боте ID"
+ },
+ "be14fc68af7a761": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🍃 Лист следопыта"
+ },
+ "be17ee9516e921f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📞 Контакты"
+ },
+ "be1a9f2031cf848": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "✅ Разбанить"
+ },
+ "be2094f03523918": {
+  "areas": [
+   "creator"
+  ],
+  "source": "← Экономика"
+ },
+ "be253b9d333a038": {
+  "areas": [
+   "child"
+  ],
+  "source": "🧭 Открыть приключение"
+ },
+ "be29c8e06cc1a59": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧹 Настройки очистки"
+ },
+ "be309bfd36a8fa7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🌌 Карточки созвездий"
+ },
+ "be31ab9e58a0d8a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Отменить расчёт"
+ },
+ "be329f51b367786": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚫 Снять все права"
+ },
+ "be33a1fd4824d63": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Скопировать ID"
+ },
+ "be3ab33154c9991": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Копировать PiarFlow"
+ },
+ "be41aa5a0c14907": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧮 Новый расчёт"
+ },
+ "be41fa8e2a988ee": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Сервер и маржа"
+ },
+ "be465f849a0f9f0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➡️ боты"
+ },
+ "be4734765e61dae": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🚀 Открыть бота"
+ },
+ "be53fd6da1b7363": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 CRM · Клиенты"
+ },
+ "be55143f2702b57": {
+  "areas": [
+   "child"
+  ],
+  "source": "🤝 Команды недели"
+ },
+ "be5a1d1acf74858": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Вступить до понедельника"
+ },
+ "be654f8cbbe1ad9": {
+  "areas": [
+   "child"
+  ],
+  "source": "✏️ Изменить название"
+ },
+ "be67d14ef5ad481": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Копировать из бота"
+ },
+ "be6a1c29e7a8dd5": {
+  "areas": [
+   "child"
+  ],
+  "source": "⌛ Срок истёк"
+ },
+ "be6ba0aadd41c52": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ Заявки ("
+ },
+ "be6cda7a9674577": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Статьи денежного потока"
+ },
+ "be7ea5f76511e24": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Бот ID"
+ },
+ "be811c1b45f7d63": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🚫 Забанить"
+ },
+ "be85516a675e519": {
+  "areas": [
+   "clicker",
+   "child",
+   "gram"
+  ],
+  "source": "🏆 Рейтинг"
+ },
+ "be891421d293f79": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К заработку"
+ },
+ "be8b985be923428": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🏁 Завершено"
+ },
+ "be8ede41dfb740d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История операций"
+ },
+ "be9044c1f976807": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🆔 ID канала"
+ },
+ "be99556c7b6c3f7": {
+  "areas": [
+   "creator",
+   "microtasks"
+  ],
+  "source": "🗑 Удалить"
+ },
+ "be9d76becaee165": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Засчитан"
+ },
+ "be9f295fb3b7f14": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✨ Создать первого бота"
+ },
+ "bea39e313702214": {
+  "areas": [
+   "child",
+   "starbot"
+  ],
+  "source": "🚀 Буст"
+ },
+ "bead515f884c098": {
+  "areas": [
+   "child"
+  ],
+  "source": "💰 Деньги · вывод средств"
+ },
+ "beb030f483c09cc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подключённые ("
+ },
+ "bec891018987268": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎯 События"
+ },
+ "bec9c5fe9fb595b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Ваша заявка на вывод №"
+ },
+ "bed0f48f90bbe56": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧹 Очистка"
+ },
+ "bed65c568eeea5d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К карточке"
+ },
+ "bedb725d2f18e45": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Партнёрское начисление: +"
+ },
+ "bedba5c7bb0a7b2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📚 Контент ботов"
+ },
+ "bedbd4d246bb812": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛠 Обслуживание"
+ },
+ "bee1a4a032d89b7": {
+  "areas": [
+   "child"
+  ],
+  "source": "👥 Мои приглашения"
+ },
+ "bee79ff718fb455": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "💎 TGrass · диагностика"
+ },
+ "beef48212eab744": {
+  "areas": [
+   "child"
+  ],
+  "source": "Далее ➡️"
+ },
+ "bef224ab81f11b2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "MGRAM · рассылки"
+ },
+ "bef370df15f9d32": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗑 Удалить бота ID"
+ },
+ "bef4165634ce235": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подключить"
+ },
+ "befc846d42180b6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Без поиска"
+ },
+ "befef08a21ff1ce": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Черновик"
+ },
+ "bf024445b145367": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Оформление"
+ },
+ "bf03c777bf03a41": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "💎 TGrass · награда"
+ },
+ "bf0b7c4b2091b93": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Монетизация"
+ },
+ "bf0f3ea8f6e8f21": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💡 Идеи и обратная связь"
+ },
+ "bf0f4a48115fa6f": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🎉 События"
+ },
+ "bf11b20cf66d81e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Проверить и применить"
+ },
+ "bf1310c66936341": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 Баланс и вывод"
+ },
+ "bf1815f47f28029": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🎨 Оформление"
+ },
+ "bf18801bd80265d": {
+  "areas": [
+   "child"
+  ],
+  "source": "📘 Правила"
+ },
+ "bf1d8235e3d0778": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔕 Отключить напоминания"
+ },
+ "bf217d7d527d589": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "🔗 Ссылку"
+ },
+ "bf2645801f24b19": {
+  "areas": [
+   "creator",
+   "clicker"
+  ],
+  "source": "✅ Опубликовать"
+ },
+ "bf287008257f250": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 Условия сетей"
+ },
+ "bf29020e3ca6710": {
+  "areas": [
+   "child"
+  ],
+  "source": "📊 Сегменты аудитории"
+ },
+ "bf29b01c2ddfa00": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💸 Сценарий комиссии вывода"
+ },
+ "bf2eb62fc766279": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Отменить вызов"
+ },
+ "bf31d8eda1902c0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Остатка хостинга меньше чем на сутки"
+ },
+ "bf344ec17e1f023": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К проблемным"
+ },
+ "bf34e9f75b2d496": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Бот перезапущен"
+ },
+ "bf3538e244d67bb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Копировать ID"
+ },
+ "bf3869ea7f4f766": {
+  "areas": [
+   "child"
+  ],
+  "source": "🧠 Исследователь"
+ },
+ "bf392688babf215": {
+  "areas": [
+   "child"
+  ],
+  "source": "🤖 Запустить бота"
+ },
+ "bf41753d6e0fd09": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 Допуск заявок"
+ },
+ "bf45ff9484b6b88": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "✅ активен"
+ },
+ "bf46d69cad05440": {
+  "areas": [
+   "child"
+  ],
+  "source": "🧭 Компас"
+ },
+ "bf4e2b990fc84a3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Пакетное подключение завершено"
+ },
+ "bf58d848d2c6763": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Открыть карточку"
+ },
+ "bf5f964205ed83e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🆔 ID чата"
+ },
+ "bf647805b78de6a": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Купить"
+ },
+ "bf6650042fd7d47": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎉 Ваша идея #"
+ },
+ "bf6d7b84e7916b9": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🪨 Каменная табличка"
+ },
+ "bf6dbff38b9779d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📰 Новость в бот и канал"
+ },
+ "bf72f3551a3203e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Сценарии сетей"
+ },
+ "bf75fa83d73bf28": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "📢 Публикация"
+ },
+ "bf75ff7da70e2da": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "✅ Получено"
+ },
+ "bf7c033fc7512ce": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ отключён администратором"
+ },
+ "bf7d9386f3e69a1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ Боты"
+ },
+ "bf8ebb976884d29": {
+  "areas": [
+   "child",
+   "microtasks"
+  ],
+  "source": "Далее →"
+ },
+ "bf958aed0e9dd11": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 Оплатить с баланса ("
+ },
+ "bf9688ea41e0343": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔌 Подключения сетей"
+ },
+ "bf9a245781fea92": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Все настройки"
+ },
+ "bfa5702de8509c3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 Окупаемость хостинга · сценарий"
+ },
+ "bfa8dc315997347": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 Админ-панель"
+ },
+ "bfae95e7b7cbb9c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 30 дней"
+ },
+ "bfb34d67c445f12": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅️ К боту"
+ },
+ "bfb43ecc5943c04": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑 Настройки ключей"
+ },
+ "bfb4d2f55fd047b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🟡 Перезапускается"
+ },
+ "bfb4e284ce8cbc6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📂 Разделы"
+ },
+ "bfbdc23f3c68f68": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👁 Первый шаг"
+ },
+ "bfc18159436dab8": {
+  "areas": [
+   "child"
+  ],
+  "source": "🎯 Задания кампаний"
+ },
+ "bfc8fbdbe1905e0": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "⚙️ Управление"
+ },
+ "bfcaeb45e40cee9": {
+  "areas": [
+   "child"
+  ],
+  "source": "💸 Заявки"
+ },
+ "bfcc8465276574a": {
+  "areas": [
+   "starbot",
+   "gram"
+  ],
+  "source": "🎟 Промокод"
+ },
+ "bfcdf66920b76d8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Сверка поступлений и расходов"
+ },
+ "bfd51ed750e2772": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💬 Чат конструктора"
+ },
+ "bfd5b1323dea25c": {
+  "areas": [
+   "child"
+  ],
+  "source": "🧭 Проводник"
+ },
+ "bfd74dd4f5e765d": {
+  "areas": [
+   "child"
+  ],
+  "source": "👁 Внимательный наблюдатель"
+ },
+ "bfd7bd8765a51ef": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Выйти из клана"
+ },
+ "bfd9a7cda30b39e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💳 LavePay выплаты"
+ },
+ "bfdc1cf3a891e4b": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✨ Ещё раз"
+ },
+ "bfdd46a2dc940a7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📂 Все разделы"
+ },
+ "bfde820cfba6fe3": {
+  "areas": [
+   "child"
+  ],
+  "source": "⚙️ Все кампании"
+ },
+ "bfe0c90826ea294": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📤 Экспорт списка"
+ },
+ "bfecb81d298aa54": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "📘 Как получить звёзды"
+ },
+ "bff8f6218605ee6": {
+  "areas": [
+   "child"
+  ],
+  "source": "👋 Знакомство"
+ },
+ "bff98b3476b1649": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Баланс пополнен на"
+ },
+ "i004907d97cb0c9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📡"
+ },
+ "i009222903f3b66": {
+  "areas": [
+   "creator",
+   "digishop",
+   "child"
+  ],
+  "source": "🛒"
+ },
+ "i03260464ad39e8": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎡"
+ },
+ "i05a5b5ca8c6486": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🌿"
+ },
+ "i0858ee6df86894": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👑"
+ },
+ "i0868660dfc3d94": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🍎"
+ },
+ "i08d2d5a8a02298": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "⏳"
+ },
+ "i093e4efa4d614a": {
+  "areas": [
+   "starbot",
+   "gram"
+  ],
+  "source": "🎟"
+ },
+ "i099f92c15ce210": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏹"
+ },
+ "i0c67abfaa54153": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🧩"
+ },
+ "i0c89747d22f904": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "🧸"
+ },
+ "i1296a1e6144ac6": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🚶"
+ },
+ "i12da4843cb7a8f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📞"
+ },
+ "i13e97f9e27e553": {
+  "areas": [
+   "child"
+  ],
+  "source": "🌱"
+ },
+ "i161660030aa6c9": {
+  "areas": [
+   "creator",
+   "starbot",
+   "microtasks"
+  ],
+  "source": "→"
+ },
+ "i1cbdfc8afbfc04": {
+  "areas": [
+   "gram"
+  ],
+  "source": "💣"
+ },
+ "i1d0452e3d194cc": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "👋"
+ },
+ "i1d456424c3dcb9": {
+  "areas": [
+   "creator",
+   "child",
+   "clicker",
+   "digishop",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "✅"
+ },
+ "i1dabba21cdad44": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✓"
+ },
+ "i204ee80699c1bd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👀"
+ },
+ "i22cc56622d22c2": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "📅"
+ },
+ "i243342021f7943": {
+  "areas": [
+   "gram",
+   "child",
+   "clicker"
+  ],
+  "source": "🪙"
+ },
+ "i247a87509198a1": {
+  "areas": [
+   "creator",
+   "child",
+   "starbot",
+   "clicker",
+   "digishop",
+   "gram",
+   "microtasks",
+   "refbot"
+  ],
+  "source": "📋"
+ },
+ "i26186820f6797e": {
+  "areas": [
+   "creator",
+   "gram",
+   "microtasks"
+  ],
+  "source": "🔴"
+ },
+ "i284eda1f6155a8": {
+  "areas": [
+   "creator",
+   "child",
+   "clicker",
+   "digishop",
+   "gram",
+   "microtasks"
+  ],
+  "source": "🔄"
+ },
+ "i2a2ea5ee519208": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🟡"
+ },
+ "i2b057a49a3fe71": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "🗑"
+ },
+ "i2b2966a54e4ee3": {
+  "areas": [
+   "creator",
+   "child",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "❌"
+ },
+ "i2b402c90e9b15d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔐"
+ },
+ "i2ded5cba854225": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "starbot",
+   "gram",
+   "microtasks",
+   "refbot"
+  ],
+  "source": "🏆"
+ },
+ "i30eeacf1e5e27c": {
+  "areas": [
+   "gram"
+  ],
+  "source": "⚫"
+ },
+ "i31c70f82bb220b": {
+  "areas": [
+   "child"
+  ],
+  "source": "⛵"
+ },
+ "i36b9f4bce8f7b9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔌"
+ },
+ "i36ddb4d3cfcb49": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💬"
+ },
+ "i3ee9a9d6f04464": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🔔"
+ },
+ "i41cd5656ea029f": {
+  "areas": [
+   "child"
+  ],
+  "source": "☀️"
+ },
+ "i4707e8f02c5b30": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚪"
+ },
+ "i4cb948bc5d2069": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "📖"
+ },
+ "i5351895a6634d3": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🔎"
+ },
+ "i53f34cfb66804a": {
+  "areas": [
+   "creator",
+   "clicker"
+  ],
+  "source": "⏱"
+ },
+ "i5928d14b4d4526": {
+  "areas": [
+   "creator",
+   "child",
+   "starbot",
+   "gram"
+  ],
+  "source": "🎮"
+ },
+ "i59f0c626c30751": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "⛏"
+ },
+ "i5c045a9a8c2b9a": {
+  "areas": [
+   "digishop",
+   "child"
+  ],
+  "source": "🛍"
+ },
+ "i5d57d39e6b7d8e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👍"
+ },
+ "i6005b82f88dccf": {
+  "areas": [
+   "gram",
+   "child",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "💎"
+ },
+ "i601cc02fc3c13f": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🃏"
+ },
+ "i611d7df0b70885": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "🟠"
+ },
+ "i612d1a6be131a8": {
+  "areas": [
+   "gram",
+   "starbot"
+  ],
+  "source": "🎰"
+ },
+ "i6146299cd54818": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "starbot"
+  ],
+  "source": "🎉"
+ },
+ "i61ca6c24260d57": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🆕"
+ },
+ "i6318514b601e4d": {
+  "areas": [
+   "creator",
+   "clicker",
+   "gram",
+   "child",
+   "starbot",
+   "microtasks"
+  ],
+  "source": "🟢"
+ },
+ "i63dc3c77838e57": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🌐"
+ },
+ "i68b979d698eb1a": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🤝"
+ },
+ "i68f5beb4a06fed": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "digishop",
+   "microtasks"
+  ],
+  "source": "⬅️"
+ },
+ "i6a8fe57e59bad9": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "📷"
+ },
+ "i6ae1d2ee2e9592": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🔒"
+ },
+ "i6c7e365d1c5ceb": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "⌛"
+ },
+ "i6d0e19c1b1b08e": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "↩"
+ },
+ "i6eaf03334e6066": {
+  "areas": [
+   "creator"
+  ],
+  "source": "↩️"
+ },
+ "i6efc3763693d60": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🗼"
+ },
+ "i730e7b7d365242": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🏰"
+ },
+ "i75f1290dc132dd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "↕️"
+ },
+ "i774f1d6b2910de": {
+  "areas": [
+   "creator",
+   "child",
+   "starbot",
+   "gram",
+   "microtasks"
+  ],
+  "source": "←"
+ },
+ "i7e419b9f573586": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🆔"
+ },
+ "i7e58c25287b3a3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📂"
+ },
+ "i7fbd817343b88c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼"
+ },
+ "i8001511fe17d23": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "starbot",
+   "gram"
+  ],
+  "source": "🎁"
+ },
+ "i8162a3e4c7fa2a": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🚫"
+ },
+ "i8201a7c41d14c8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏭"
+ },
+ "i828d2196bd09aa": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✊"
+ },
+ "i82a170e791ef9b": {
+  "areas": [
+   "creator",
+   "child",
+   "gram"
+  ],
+  "source": "📊"
+ },
+ "i82ad9294f652ab": {
+  "areas": [
+   "creator",
+   "child",
+   "starbot",
+   "clicker",
+   "microtasks",
+   "refbot"
+  ],
+  "source": "🔗"
+ },
+ "i85537ffdb29763": {
+  "areas": [
+   "child",
+   "starbot"
+  ],
+  "source": "📘"
+ },
+ "i85f13d5957ddc9": {
+  "areas": [
+   "child",
+   "starbot"
+  ],
+  "source": "🌟"
+ },
+ "i866be8e1e973e3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📥"
+ },
+ "i8aa6471e16db04": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💡"
+ },
+ "i8bec5de10ecaf9": {
+  "areas": [
+   "creator",
+   "clicker",
+   "digishop",
+   "microtasks"
+  ],
+  "source": "📄"
+ },
+ "i8cba3282fe37fa": {
+  "areas": [
+   "child"
+  ],
+  "source": "🌍"
+ },
+ "i8ed6be95defe49": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✋"
+ },
+ "i8f9628264c08fd": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "digishop",
+   "microtasks"
+  ],
+  "source": "▶️"
+ },
+ "i8fef33129bdff9": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "starbot",
+   "digishop",
+   "microtasks"
+  ],
+  "source": "➕"
+ },
+ "i9319bca6028102": {
+  "areas": [
+   "creator",
+   "child",
+   "starbot",
+   "digishop",
+   "gram"
+  ],
+  "source": "💸"
+ },
+ "i950fd5fd164c59": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "gram"
+  ],
+  "source": "📜"
+ },
+ "i9597ac8244eb78": {
+  "areas": [
+   "child",
+   "starbot"
+  ],
+  "source": "⭐"
+ },
+ "i95e289299a9f81": {
+  "areas": [
+   "creator",
+   "child",
+   "digishop",
+   "gram"
+  ],
+  "source": "💳"
+ },
+ "i96be070791b7d5": {
+  "areas": [
+   "creator",
+   "child",
+   "clicker",
+   "gram",
+   "microtasks",
+   "refbot"
+  ],
+  "source": "👥"
+ },
+ "i97d3de2d902a02": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✌️"
+ },
+ "i99124331fe03b9": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔕"
+ },
+ "i9fa535b8c0d9d7": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🏕"
+ },
+ "ia06080932dd944": {
+  "areas": [
+   "child"
+  ],
+  "source": "☄️"
+ },
+ "ia136686e57ee60": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "👁"
+ },
+ "ia1965d92323ade": {
+  "areas": [
+   "creator",
+   "child",
+   "starbot",
+   "gram",
+   "microtasks"
+  ],
+  "source": "🏠"
+ },
+ "ia316b6fa8cbd8d": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "🏅"
+ },
+ "ia8fa84adb81c21": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔁"
+ },
+ "ia946878699c104": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "starbot",
+   "digishop",
+   "microtasks"
+  ],
+  "source": "⏸"
+ },
+ "ia9ebd663e7e398": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🗺"
+ },
+ "iaada6251513584": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🎯"
+ },
+ "iaeb15f5388f4ce": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❓"
+ },
+ "iaf0a15e1bb0a19": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🧾"
+ },
+ "iaf0c5dab01d888": {
+  "areas": [
+   "creator",
+   "clicker"
+  ],
+  "source": "⚡"
+ },
+ "ib0521066c535f1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧮"
+ },
+ "ib0d125182029e6": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🤖"
+ },
+ "ib0eef39cc90255": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "👆"
+ },
+ "ib2b3d7b7985579": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🥇"
+ },
+ "ib2c9b194e317a7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📩"
+ },
+ "ib2d999ec1049e0": {
+  "areas": [
+   "child"
+  ],
+  "source": "⏪"
+ },
+ "ib32013f76e8e51": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "digishop",
+   "microtasks"
+  ],
+  "source": "➡️"
+ },
+ "ib40aa7791d771f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎛"
+ },
+ "ib44793a1df6cc2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛡"
+ },
+ "ib4b49ad6b92d40": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "🗃"
+ },
+ "ib50ad792287701": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚"
+ },
+ "ib5ad1dfd999453": {
+  "areas": [
+   "creator",
+   "child",
+   "gram"
+  ],
+  "source": "📈"
+ },
+ "ib6abcc7620e24f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "◀️"
+ },
+ "ib865a6005e0d5a": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "📣"
+ },
+ "ib914152496e014": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "microtasks"
+  ],
+  "source": "💾"
+ },
+ "ib9e7fccc58b92b": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🎒"
+ },
+ "ibee87e34d18d81": {
+  "areas": [
+   "creator",
+   "child",
+   "digishop",
+   "starbot"
+  ],
+  "source": "⚙️"
+ },
+ "ibf0e823c81b87c": {
+  "areas": [
+   "child"
+  ],
+  "source": "🧠"
+ },
+ "ic0cc703f13e346": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "starbot"
+  ],
+  "source": "✨"
+ },
+ "ic2ece9f6f69f2a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🍃"
+ },
+ "ic3dafe97536ac8": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🧭"
+ },
+ "ic40791dafe2cfe": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏮"
+ },
+ "ic46dddf1242ca0": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🛠"
+ },
+ "ic471cbd3482abe": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🪨"
+ },
+ "ic4c1d62923006e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📐"
+ },
+ "ic5c75521402748": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔑"
+ },
+ "ic7c34c04ba952f": {
+  "areas": [
+   "child"
+  ],
+  "source": "🪐"
+ },
+ "iced6d25b2ea924": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🏁"
+ },
+ "icf086bebb18884": {
+  "areas": [
+   "child"
+  ],
+  "source": "🌙"
+ },
+ "icf2a963052c2b4": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "📚"
+ },
+ "id0a3e38d86bb02": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "✍️"
+ },
+ "id131f913225254": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📰"
+ },
+ "id4cb66ad78ffe9": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🟣"
+ },
+ "id50cec9dd11ce4": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "💰"
+ },
+ "id63790b140309c": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "⛔"
+ },
+ "id6b381b011919e": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "⬆️"
+ },
+ "id9ea65dc7c74a5": {
+  "areas": [
+   "child"
+  ],
+  "source": "📆"
+ },
+ "ida6198eed5d820": {
+  "areas": [
+   "creator",
+   "child",
+   "digishop",
+   "gram",
+   "starbot"
+  ],
+  "source": "👤"
+ },
+ "idbb0dbc0aaa292": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🎨"
+ },
+ "idc31579458dd37": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "✏️"
+ },
+ "idc82ee38970047": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "📝"
+ },
+ "idcbff4a5a69a3c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎭"
+ },
+ "ide7ade577b353e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧹"
+ },
+ "idefd5ce5390b54": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔭"
+ },
+ "ie3ed0831ffc678": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⬅"
+ },
+ "ie68ebc94437caf": {
+  "areas": [
+   "child",
+   "digishop"
+  ],
+  "source": "📦"
+ },
+ "ie8e6ff2ca21f92": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child",
+   "gram"
+  ],
+  "source": "▫️"
+ },
+ "ie94e8b04547b50": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎲"
+ },
+ "iebbc0b2870eb32": {
+  "areas": [
+   "creator",
+   "child",
+   "clicker",
+   "starbot",
+   "refbot"
+  ],
+  "source": "🚀"
+ },
+ "ied8d830565bfcc": {
+  "areas": [
+   "clicker",
+   "child"
+  ],
+  "source": "🔥"
+ },
+ "iedc7d14519df76": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗂"
+ },
+ "if07ac0638d44dc": {
+  "areas": [
+   "creator",
+   "child",
+   "digishop",
+   "microtasks"
+  ],
+  "source": "⚠️"
+ },
+ "if206f60bae333f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🥉"
+ },
+ "if4717e643e31d0": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🍒"
+ },
+ "if4ac2831526f3a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📤"
+ },
+ "if6c9677a9642a9": {
+  "areas": [
+   "creator",
+   "child",
+   "clicker"
+  ],
+  "source": "📢"
+ },
+ "if7ffd80eab117d": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "🏦"
+ },
+ "if9337837c814f6": {
+  "areas": [
+   "creator",
+   "starbot"
+  ],
+  "source": "⏭"
+ },
+ "ifaea33038ea5f9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺"
+ },
+ "ifb53a8303e65fb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔨"
+ },
+ "ifcdffa450af749": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "🥾"
+ },
+ "ife436484db8110": {
+  "areas": [
+   "creator",
+   "clicker",
+   "child"
+  ],
+  "source": "🌌"
+ },
+ "iff3f684ff3b131": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🥈"
+ },
+ "t001f1823798dc6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Магазин не подключён"
+ },
+ "t00a35ff4d26304": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Неверный формат ключа. Введите ключ без пробелов или отмените ввод командой /cancel."
+ },
+ "t010bdf64e87cd5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот не найден."
+ },
+ "t013d7c723ecb83": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Откройте актуальный экран формы."
+ },
+ "t01629db9cc9f70": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Уже идёт другая рассылка по ботам"
+ },
+ "t01e9d31435728e": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔔 Напоминания"
+ },
+ "t0231bc33df4f83": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Мои значки событий"
+ },
+ "t0271226915bf2a": {
+  "areas": [
+   "child"
+  ],
+  "source": "Задание уже выполнено или недоступно. Откройте список заданий заново."
+ },
+ "t029401b589ba29": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Мои заявки на вывод"
+ },
+ "t02b65ae5678d02": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Рассылки"
+ },
+ "t02f314c917c250": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Удалить задание?"
+ },
+ "t030be8fabb9a67": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Ключи интеграций"
+ },
+ "t0320c676c95351": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Не удалось проверить, попробуйте через минуту"
+ },
+ "t03b04a9cf31ae0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Не удалось отправить файл. Попробуйте позже."
+ },
+ "t0411d84e2f4829": {
+  "areas": [
+   "creator"
+  ],
+  "source": "История публикаций"
+ },
+ "t0491f8df2333db": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔌 Интеграции"
+ },
+ "t05989488f19874": {
+  "areas": [
+   "creator"
+  ],
+  "source": "▶️ Бот запускается"
+ },
+ "t05cf4661e27d71": {
+  "areas": [
+   "creator"
+  ],
+  "source": "4. Порядок оказания"
+ },
+ "t06221a86b750d1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подтверждение устарело; откройте источник заново"
+ },
+ "t063a88cee94881": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Автоочистка включена, первый запуск через 24 часа"
+ },
+ "t06b95ba2aef53f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "После создания настройте оформление, контент и доступные способы заработка."
+ },
+ "t06d857bcab736b": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Напишите manual или auto, либо используйте кнопки."
+ },
+ "t085f34d1c16924": {
+  "areas": [
+   "child"
+  ],
+  "source": "Мои приглашения в кампании"
+ },
+ "t08b540e152fabf": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Откройте конструктор в личном чате."
+ },
+ "t093289afedb876": {
+  "areas": [
+   "refbot"
+  ],
+  "source": "Главная · 🚀 Клуб"
+ },
+ "t0a168227e023bc": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "События кликера"
+ },
+ "t0bf0fcb2ff78b2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Информация"
+ },
+ "t0cdf3a8ffbfa23": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Пакетное подключение уже выполняется"
+ },
+ "t0d0e3eaeb70216": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Напишите причину отказа или отправьте минус для отказа без комментария."
+ },
+ "t0d58fd07d6748c": {
+  "areas": [
+   "child"
+  ],
+  "source": "Один вопрос перед стартом"
+ },
+ "t0da74caf9818be": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Идеи по развитию конструктора"
+ },
+ "t0e9e9ce229e176": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Недостаточно средств на балансе. Пополните в «💼 Мой кабинет»."
+ },
+ "t0f6206245afa58": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "📋 Управление заданиями"
+ },
+ "t0fb0bfd5230415": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Кнопка устарела."
+ },
+ "t0ffbc3191b3094": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Центр конфигурации"
+ },
+ "t105fe2f786c38e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подключено"
+ },
+ "t1176c6fc8ac9d8": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Главная · RefStars"
+ },
+ "t13d135d51d2536": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Выполняю…"
+ },
+ "t142eede3bb3dda": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Ключ задан на сервере; изменение через бот недоступно"
+ },
+ "t156e3827b32606": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите неотрицательную сумму в ₽ с точностью до копейки или - (нет данных)."
+ },
+ "t15731a927e43ee": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Сохранено"
+ },
+ "t15ceb872cc9253": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "❌ Неверное значение, попробуйте ещё раз."
+ },
+ "t163750a5c6632f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Пользователи"
+ },
+ "t165f60d12acbca": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сверка уже изменена. Откройте статью заново."
+ },
+ "t1692a17df8506e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Результаты поиска"
+ },
+ "t171adf73152105": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подтверждение устарело; откройте ключ заново"
+ },
+ "t1742c1ba41341b": {
+  "areas": [
+   "child"
+  ],
+  "source": "Предпросмотр кампании"
+ },
+ "t1865cd8873051e": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Главная · 📋 Задания"
+ },
+ "t18c0e73b319ebd": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Очередь недоступна"
+ },
+ "t18f051cacc26f8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заказ устарел или неверная сумма"
+ },
+ "t1934361c8960f9": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Как получить звёзды"
+ },
+ "t19599656056f42": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏹ Бот остановлен"
+ },
+ "t196968ffc2fc7e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подписка подтверждена. Можете пользоваться конструктором."
+ },
+ "t1a94b078a0763b": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Главная · ⛏ Игра"
+ },
+ "t1ab4d36e8beddc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 MGRAM · ручная регистрация"
+ },
+ "t1b3b8959f76ca6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🗂 CRM и каталог ботов"
+ },
+ "t1c68fabcdf14ff": {
+  "areas": [
+   "creator"
+  ],
+  "source": "5. Вывод средств"
+ },
+ "t1cfdcdd5246e4a": {
+  "areas": [
+   "child"
+  ],
+  "source": "✅ Спасибо!"
+ },
+ "t1d283ca18a2480": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Проблемные боты"
+ },
+ "t1d706b2715080d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 Условия подключения"
+ },
+ "t1d9a7036b9b522": {
+  "areas": [
+   "child"
+  ],
+  "source": "Нужен адрес USDT в сети TRC-20 (34 символа, начинается с T)."
+ },
+ "t1dd78a96a55b0c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Состояние на сейчас (не зависит от периода)"
+ },
+ "t1de5bfddc35336": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Нет доступа или кнопка устарела"
+ },
+ "t1e3e48174e3044": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Копирование оформления"
+ },
+ "t1ee3b11c430859": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Ничего не найдено. Попробуйте другой запрос или /cancel."
+ },
+ "t1f726fba77b5bb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👋 Добро пожаловать!"
+ },
+ "t1fb2f46fa21f4d": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Новое задание. Шаг 1/4: название"
+ },
+ "t1fb6281f763823": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "3/6 · Сколько начислить за выполнение? Например, 1,50."
+ },
+ "t204e5a41e4807d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Настройки"
+ },
+ "t210d9860bdff42": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "События"
+ },
+ "t2132e2d85424a0": {
+  "areas": [
+   "child"
+  ],
+  "source": "❌ Вы не подписаны"
+ },
+ "t219f6b3d3a2cb2": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Товар выдан"
+ },
+ "t224ce4a60fabd4": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Задание не найдено"
+ },
+ "t22dc6cb039ee36": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Выберите шаблон бота"
+ },
+ "t22f2e141451666": {
+  "areas": [
+   "creator"
+  ],
+  "source": "5. Права Администрации"
+ },
+ "t2314ae486949a8": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Откройте события в личном чате с ботом."
+ },
+ "t231988e98d9760": {
+  "areas": [
+   "child"
+  ],
+  "source": "Меню обновлено. Используйте кнопки под сообщениями."
+ },
+ "t233b3b8d31739b": {
+  "areas": [
+   "child"
+  ],
+  "source": "Мои достижения"
+ },
+ "t238dee2561e455": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎯 Требуют внимания"
+ },
+ "t23cf7bebe8ecf3": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Откройте меню заново."
+ },
+ "t23e3c70647461a": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Магазин"
+ },
+ "t2492bd3fbb6ce9": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Откройте личный чат с ботом, чтобы посмотреть свои задания."
+ },
+ "t24c0a914f4f6ef": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧾 Сравнение с выписками"
+ },
+ "t24c2af838cf11e": {
+  "areas": [
+   "child"
+  ],
+  "source": "Откройте меню."
+ },
+ "t2517a46c381ade": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Короткое описание для покупателя. Отправьте «-», чтобы пропустить."
+ },
+ "t258108fde01a88": {
+  "areas": [
+   "child"
+  ],
+  "source": "💰 Баланс: {значение}"
+ },
+ "t26685b02a36809": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Шаблон не найден. Откройте «Создать бота» заново."
+ },
+ "t269928730e54ae": {
+  "areas": [
+   "child"
+  ],
+  "source": "Вывод недоступен. Проверьте подключение магазина у владельца."
+ },
+ "t26d71116d998ab": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Значение должно быть ≥ 1."
+ },
+ "t26f0a82f8c1290": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сессия устарела."
+ },
+ "t26f92ff4808f24": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "📦 Мои покупки"
+ },
+ "t27a00db69dc98c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "CRM временно недоступна. Откройте раздел заново."
+ },
+ "t27bf4a8faf0844": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Эта сеть отключена."
+ },
+ "t27d03f9b31e711": {
+  "areas": [
+   "creator"
+  ],
+  "source": "2. Регистрация и аккаунт"
+ },
+ "t2840cb0347d418": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Подключаю ботов…"
+ },
+ "t2847c00c0c4eaa": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Уже обработано"
+ },
+ "t28cbee3a9a4c53": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Новый промокод"
+ },
+ "t28e033b4e1c5ab": {
+  "areas": [
+   "creator",
+   "microtasks",
+   "starbot"
+  ],
+  "source": "Нет доступа"
+ },
+ "t2952f11b702877": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите целое число от 0 до 999999999 или /cancel."
+ },
+ "t29a2490d2aedfe": {
+  "areas": [
+   "creator"
+  ],
+  "source": "У вас нет ботов"
+ },
+ "t29b9fd14390b02": {
+  "areas": [
+   "child"
+  ],
+  "source": "Мои командные недели"
+ },
+ "t2af20531533260": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Недостаточно средств на хостинге. Откройте «💳 Хостинг» и пополните баланс бота."
+ },
+ "t2b38f185bf626c": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Товар больше не продаётся."
+ },
+ "t2bf20acfc6f4bc": {
+  "areas": [
+   "microtasks",
+   "child"
+  ],
+  "source": "Заявка недоступна"
+ },
+ "t2c359e88d0bb8a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Статистика недоступна"
+ },
+ "t2c3fe15384e2ac": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Помощь по конструктору"
+ },
+ "t2d0878bccb98f6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Вы уже голосовали за эту идею"
+ },
+ "t2d88780a160ec2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "6. Права Пользователя"
+ },
+ "t2d953dfbc566e8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Недоступно"
+ },
+ "t2daa049f9e44a4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Идей пока нет"
+ },
+ "t2ded50ff70ba93": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сверка недоступна или срок ввода истёк. Откройте раздел заново."
+ },
+ "t2e5f71262b9049": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Способ недоступен"
+ },
+ "t2fe8f2fd72439d": {
+  "areas": [
+   "digishop",
+   "starbot"
+  ],
+  "source": "Сохранено"
+ },
+ "t30613dd24ddbb9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Проблемные боты"
+ },
+ "t3090dd0b0dd0cc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛡 Обязательства и контроль"
+ },
+ "t30c4dca710c153": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Монетизация и заявки"
+ },
+ "t30f04c7f1e5b2f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Диагностика креатора"
+ },
+ "t318ba897262d46": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сервис не подключён"
+ },
+ "t320503756029c2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 Команда и права"
+ },
+ "t32060a34f5be57": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Предпросмотр"
+ },
+ "t32446e58267f9f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Доступ сохранён"
+ },
+ "t326af8e2295dea": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Вывод заработанного"
+ },
+ "t32f344ffcf3293": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Укажите хотя бы один тип из: text, photo, link, button"
+ },
+ "t332252e2ce6eda": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Этот ключ нельзя изменить через бота"
+ },
+ "t33519e9bdb0940": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📈 Сценарии рекламных ставок"
+ },
+ "t339a063975b78f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Сохранено."
+ },
+ "t33acc038ddc231": {
+  "areas": [
+   "child"
+  ],
+  "source": "Завершите текущую форму или нажмите /cancel."
+ },
+ "t33bcf216c8e57b": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Нужна сверка платежа. Отправьте /paysupport."
+ },
+ "t342cc5ff876517": {
+  "areas": [
+   "child"
+  ],
+  "source": "Откройте личный чат с ботом, чтобы посмотреть профиль."
+ },
+ "t346ebb1d293fef": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Расчёт устарел. Откройте раздел заново."
+ },
+ "t34bf8f86ce2472": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Операции Creator"
+ },
+ "t34dd0ce3a5af8c": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Напишите название текстом."
+ },
+ "t351d18126c1078": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Цены и тарифы"
+ },
+ "t35baa2819c4ecd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявку уже нельзя отклонить"
+ },
+ "t36f6336d6e93a2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заказ недоступен. Откройте «Создать бота» заново."
+ },
+ "t36fa8fe1520357": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот уже подключён"
+ },
+ "t37d282ba298aa9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Нет активного конкурса"
+ },
+ "t38b5d19718deb4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка уже подана или бот уже подключён."
+ },
+ "t395fdce61079f4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "PiarFlow: операция не выполнена; проверьте источник и заявку"
+ },
+ "t3a4f46a822a21d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Удаление выбранных ботов"
+ },
+ "t3a7116c30e3774": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Публичная оферта"
+ },
+ "t3af26a307b9d96": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Пополнение баланса"
+ },
+ "t3b10111b5b3f33": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Недостаточно средств на балансе"
+ },
+ "t3ba8eaa5d624ce": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Политика конфиденциальности"
+ },
+ "t3c67df952c875f": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Твой прогресс"
+ },
+ "t3ca06e9a8d78ca": {
+  "areas": [
+   "child"
+  ],
+  "source": "Знакомство с клубом"
+ },
+ "t3ca614f38a2d53": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Панель владельца · 📋 Задания"
+ },
+ "t3cef07ede6173f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Награда за идеи"
+ },
+ "t3d6a8515484bf8": {
+  "areas": [
+   "child"
+  ],
+  "source": "Рейтинг клуба"
+ },
+ "t3dfa59ba56596c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Компоновка меню"
+ },
+ "t3e23ba3e4b3906": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот не подключён"
+ },
+ "t3f56fa4cbfcb6f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "5. Хранение и защита"
+ },
+ "t3f81cdfc52e911": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Настройки очистки"
+ },
+ "t403bfd3716b220": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ ОП TGrass в боте отключена"
+ },
+ "t40b3bb2b58a3ca": {
+  "areas": [
+   "child"
+  ],
+  "source": "Недостаточно средств."
+ },
+ "t40e6c5ee9dff24": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Задание больше недоступно."
+ },
+ "t40fdb56e4ea0ba": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Максимальный уровень"
+ },
+ "t414128ae32070b": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Первые получившие награду"
+ },
+ "t4216a2455f90e0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "PiarFlow — Доп заработок"
+ },
+ "t42260baf19ae07": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сервис недоступен"
+ },
+ "t4303a390373693": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚙️ Фоновые циклы"
+ },
+ "t434736fcabdd1f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Не удалось сохранить магазин. Ключ в чат не возвращается, попробуйте позже."
+ },
+ "t434ebb6a6e99a4": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "Заявка уже обработана"
+ },
+ "t436e7715d9accf": {
+  "areas": [
+   "child"
+  ],
+  "source": "Сначала подпишитесь на спонсоров"
+ },
+ "t43cf47163fe9c5": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Последние изменения опыта"
+ },
+ "t440456a1ef10a4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👤 Карточка клиента · CRM"
+ },
+ "t4475d6193eae1f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот уже продан"
+ },
+ "t44ce35728237ab": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Достижения"
+ },
+ "t4513edeb250466": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Контент моих ботов"
+ },
+ "t452249ec9027a4": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Коллекция и достижения"
+ },
+ "t45693343c76ec6": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Топ по выполненным заданиям"
+ },
+ "t45f237335d4454": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Нельзя передать бота самому себе"
+ },
+ "t4674c7eef86612": {
+  "areas": [
+   "child"
+  ],
+  "source": "👤 Профиль"
+ },
+ "t46c1c609305edb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите целое число ≥ 0."
+ },
+ "t4702a4f30c6cc2": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Шаг 1/4: пришлите название текстом."
+ },
+ "t4749ed568686d5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подходящих ботов нет"
+ },
+ "t4760012070b770": {
+  "areas": [
+   "creator"
+  ],
+  "source": "LavePay оплата"
+ },
+ "t47e172f1e4b4a8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Пользователь не найден в конструкторе (или это вы)."
+ },
+ "t483de0f4f5cd81": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Боты"
+ },
+ "t48a2dfa67c9ab8": {
+  "areas": [
+   "child"
+  ],
+  "source": "Откройте клуб в личном чате с ботом."
+ },
+ "t48fd5633a2aa8e": {
+  "areas": [
+   "child"
+  ],
+  "source": "Разделы сейчас недоступны. Обновите меню: /menu."
+ },
+ "t494c431fe38318": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📈 Монетизация"
+ },
+ "t495b6395cb404d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Некорректное число курса."
+ },
+ "t49ed7939afcdd5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Выберите шаблон"
+ },
+ "t4a06e1ea3ab82b": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Не так быстро 🙂"
+ },
+ "t4a16121c438f68": {
+  "areas": [
+   "child"
+  ],
+  "source": "Пригласить друзей"
+ },
+ "t4a2bc8c7608746": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Некорректный период"
+ },
+ "t4a96cc8f677d89": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺 Система"
+ },
+ "t4b4b60a305829a": {
+  "areas": [
+   "microtasks",
+   "starbot"
+  ],
+  "source": "Задания"
+ },
+ "t4bdd320884c645": {
+  "areas": [
+   "refbot"
+  ],
+  "source": "Топ рефоводов"
+ },
+ "t4c41e1e4fd254f": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Сначала откройте бота лично и нажмите /start."
+ },
+ "t4c45dae2551639": {
+  "areas": [
+   "creator"
+  ],
+  "source": "6. Ответственность"
+ },
+ "t4de61cbbca93de": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подписка не требуется"
+ },
+ "t4e61bd6b9aa81a": {
+  "areas": [
+   "child"
+  ],
+  "source": "Этот раздел больше недоступен. Откройте /start."
+ },
+ "t4eaa6442d3271b": {
+  "areas": [
+   "child"
+  ],
+  "source": "Выплата уже отправлена в LavePay. Дождитесь результата."
+ },
+ "t4ec801f273fc39": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Другой администратор уже изменил статью. Откройте свежие данные."
+ },
+ "t4edbc0f6eecc8c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Оплата получена и зачислена"
+ },
+ "t4f36075437cdb5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Откройте личный чат с конструктором"
+ },
+ "t4f37d8c6f3c83d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Настройки временно недоступны. Откройте раздел заново."
+ },
+ "t4fc9ecb583b5b2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Выбор изменился, откройте подтверждение заново"
+ },
+ "t4ff608f159d463": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Настройка недоступна; проверьте права файла"
+ },
+ "t50319a833cef17": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "✅ Улучшено!"
+ },
+ "t52b2ac31837425": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Боты"
+ },
+ "t5336a4aeaf1c52": {
+  "areas": [
+   "child"
+  ],
+  "source": "Не найдено. Попробуйте ещё или /cancel."
+ },
+ "t5378bbf35b4a0e": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Лотерея"
+ },
+ "t53e9196d1cdc22": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Откройте «Мои боты», чтобы управлять хостингом, оформлением и заработком."
+ },
+ "t5491c129454918": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "Раздел устарел"
+ },
+ "t56ab3b50cbce87": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите число дней от 1 до 365."
+ },
+ "t56b3818a0253d8": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Форма устарела. Откройте «🛍 Товары» и начните заново."
+ },
+ "t571636dbbbce6c": {
+  "areas": [
+   "child"
+  ],
+  "source": "Доступ ограничен владельцем бота."
+ },
+ "t57473d80510063": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Откройте аналитику в личном чате с конструктором."
+ },
+ "t5794e9e2664c6b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Оформление опубликовано."
+ },
+ "t57a0ff42d12871": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Конкурс завершён."
+ },
+ "t58a20c7f8ed17f": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎮 Панель владельца · GRAM"
+ },
+ "t5918876986103b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот сейчас остановлен. Сначала нажмите «▶️ Запустить»."
+ },
+ "t5976083bdf8a2b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка TGrass"
+ },
+ "t5a105d4f9d4ef1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка PiarFlow"
+ },
+ "t5b3d19fc99b6a4": {
+  "areas": [
+   "child"
+  ],
+  "source": "📜 История заданий"
+ },
+ "t5ca9e95915617d": {
+  "areas": [
+   "child"
+  ],
+  "source": "Не удалось подтвердить подписку. Владелец бота должен проверить настройки задания."
+ },
+ "t5ce770bb4a5050": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Локальные прокси"
+ },
+ "t5d9ac7b385d7d7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Хостинг"
+ },
+ "t5dd6a060b77b19": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Заявка отправлена администратору"
+ },
+ "t5e01ddf0950202": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сценарий запуска"
+ },
+ "t5f256d37553f51": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сервер и целевая маржа"
+ },
+ "t5f9c2473bd6039": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Эта сеть отключена. История начислений сохранена."
+ },
+ "t5fa6822530f9fa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Для использования конструктора нужна подписка"
+ },
+ "t60b754057e2731": {
+  "areas": [
+   "child"
+  ],
+  "source": "👥 Приглашено: {значение}"
+ },
+ "t60e0c7f7636d7c": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Управление заданиями"
+ },
+ "t6206fb66ca2357": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Вывод отменён. Ничего не списано."
+ },
+ "t6265298ddcf2f8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Используйте кнопку подтверждения или /cancel. Новое значение не сохранено."
+ },
+ "t6282b565c3b2b9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Счёт не найден"
+ },
+ "t6286f89eebb2ec": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Этот заказ уже использован или устарел. Списание не выполнено. Создайте бота заново."
+ },
+ "t6348348a6c2e8c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Этот тип сообщения не поддерживается. Пришлите текст, фото, видео, документ, анимацию, аудио или голосовое."
+ },
+ "t644e7c8e399516": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка не найдена"
+ },
+ "t64b3116e67f425": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Цена в долларах США, например 4,99. Минимум 0,10, максимум 10000."
+ },
+ "t64ffe2c0f774bb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Порядок кнопок"
+ },
+ "t6538c9e02e5801": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сохранённого в админке ключа нет"
+ },
+ "t65b7e46189e452": {
+  "areas": [
+   "child"
+  ],
+  "source": "Проверка недоступна: владелец должен выдать боту права администратора канала."
+ },
+ "t66b73d8b3b68a0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 Клиенты и боты"
+ },
+ "t66e69074d16e0e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Отменено. Можете начать заново или открыть меню."
+ },
+ "t67638b73550fcf": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Эта сеть отключена. Откройте раздел монетизации."
+ },
+ "t678c42d8264c46": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Кнопка устарела. Откройте главную заново."
+ },
+ "t682554aad26a4b": {
+  "areas": [
+   "child"
+  ],
+  "source": "Разделы"
+ },
+ "t68ccd2e5c94091": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Идея принята, награда начислена"
+ },
+ "t68eb966a4b5d8a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Финансовые отчёты"
+ },
+ "t68f5b3745a969c": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Не удалось начислить награду. Проверьте заявку и сумму."
+ },
+ "t69732f3d6b1353": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Откройте приключение в личном чате с ботом."
+ },
+ "t6a716a2f024c2d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Обязательная подписка"
+ },
+ "t6bf410f50b56b0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Задания PiarFlow в боте отключены"
+ },
+ "t6c456d7d0bacb0": {
+  "areas": [
+   "child"
+  ],
+  "source": "📊 Сегменты аудитории · 5B"
+ },
+ "t6c876b858238b0": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "Сначала пришлите сообщение"
+ },
+ "t6d704bb37f5aea": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛠 Рабочая панель сотрудника"
+ },
+ "t6dfa042fbb885b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Экран не отправлен. Откройте конструктор заново через карточку бота."
+ },
+ "t6e0b79497014b3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Движение внутренних балансов за 7 дней"
+ },
+ "t6e18e4037a692f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "➕ Назначение сотрудника"
+ },
+ "t6e71d23fb0fa31": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "✅ Задание добавлено."
+ },
+ "t6f752997cc4c9a": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Шаг 2/4: ссылка"
+ },
+ "t6f7f8e77a547b2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Настройка устарела. Откройте настройки бота заново."
+ },
+ "t6fc134bd4f596a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧹 Очистка ботов"
+ },
+ "t70f52edc0c60a0": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Товар не найден."
+ },
+ "t719ef57961885e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите цену и маржу, например 3000 25. Маржа должна быть меньше 100%."
+ },
+ "t721f7b424ae4ab": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Автоочистка выключена"
+ },
+ "t723b00a82ceb7e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Удаляю…"
+ },
+ "t728d9b22b7be65": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявки Boostly"
+ },
+ "t72fafafe430429": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Задание не найдено."
+ },
+ "t73d358432b42ea": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Маршруты"
+ },
+ "t742d91e88e2c67": {
+  "areas": [
+   "child"
+  ],
+  "source": "Нельзя забанить владельца"
+ },
+ "t744803a31ed6df": {
+  "areas": [
+   "creator"
+  ],
+  "source": "8. Ответственность"
+ },
+ "t745c02c219d697": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Призовой фонд"
+ },
+ "t75875bde5641d6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Файл временно недоступен"
+ },
+ "t75c65d8bdc91b0": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Панель владельца · 🎮 GRAM Арена"
+ },
+ "t7617766f64bfd1": {
+  "areas": [
+   "child"
+  ],
+  "source": "Раздел недоступен."
+ },
+ "t7631ee8141f3f3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Завершите текущую настройку или нажмите /cancel."
+ },
+ "t766cd7c4f59ce5": {
+  "areas": [
+   "refbot"
+  ],
+  "source": "Клуб"
+ },
+ "t77b34b4e2a7a68": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Общая аналитика"
+ },
+ "t786d583753ebc6": {
+  "areas": [
+   "creator",
+   "child",
+   "digishop"
+  ],
+  "source": "Откройте личный чат с ботом."
+ },
+ "t78e5de41497e95": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Неверная кнопка"
+ },
+ "t792d6e7c2fea91": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История сверки"
+ },
+ "t7967c97046c663": {
+  "areas": [
+   "child"
+  ],
+  "source": "Рейтинг команд"
+ },
+ "t798343da0b4528": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Обновлено"
+ },
+ "t79ae42b5cea071": {
+  "areas": [
+   "creator"
+  ],
+  "source": "1. Общие положения"
+ },
+ "t79e2ac938b4721": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Хостинг сейчас бесплатный 🙂"
+ },
+ "t79f27fed39b0ed": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Для магазина это действие недоступно"
+ },
+ "t79ffa81ea7b214": {
+  "areas": [
+   "creator"
+  ],
+  "source": "очки = пользователи + заработок бота"
+ },
+ "t7a0997dc7ff698": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 Мой кабинет"
+ },
+ "t7a7cc55fbdce67": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Boostly не доступен"
+ },
+ "t7b7f23c1b25263": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Команда управления не завершена. Повторите позже или обратитесь к администратору."
+ },
+ "t7c0c6b12801273": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявок нет"
+ },
+ "t7c72d6d1c89686": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Не удалось записать сверку. Балансы не изменены."
+ },
+ "t7c7baa13a5ccb7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Нет заявок на Boostly."
+ },
+ "t7cfba911bd7fd7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите описание призового фонда."
+ },
+ "t7d221ad8bd28c9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Действие устарело или бот не найден. Откройте настройки заново."
+ },
+ "t7dcd236f0e6058": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ Оплата пока не поступила. Если уже оплатили — подождите минуту."
+ },
+ "t7e97f22815475d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот не найден или выплаты LavePay для него недоступны."
+ },
+ "t7f0929eb38c6ef": {
+  "areas": [
+   "creator"
+  ],
+  "source": "История операций"
+ },
+ "t7f9b72011de357": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "🛒 Каталог"
+ },
+ "t7fa40f6988de89": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Курс сохранён."
+ },
+ "t801c848c4d3fd3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Партнёрская программа"
+ },
+ "t803726673ec418": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Голос учтён!"
+ },
+ "t8091d73fd333e0": {
+  "areas": [
+   "child"
+  ],
+  "source": "Команды недели"
+ },
+ "t811611a64ec55f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔐 Настройка доступа"
+ },
+ "t813a6755d4ed52": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💼 Баланс конструктора: {значение}"
+ },
+ "t816c61a052c2bf": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Не получилось прочитать цену. Пример: 4,99. Допустимо от 0,10 до 10000."
+ },
+ "t81e028c05d19b4": {
+  "areas": [
+   "child"
+  ],
+  "source": "Магазин временно недоступен."
+ },
+ "t82b0c0728a8634": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Добавление задания отменено, ничего не сохранено."
+ },
+ "t82cbef73fe0552": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Финансовая сводка"
+ },
+ "t83404c418c263f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Действующее оформление"
+ },
+ "t83a673ad87a503": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Нужно целое число (ID чата или канала)."
+ },
+ "t83b0716e8e2cf4": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Подписка подтверждена!"
+ },
+ "t83c015635ba49b": {
+  "areas": [
+   "child"
+  ],
+  "source": "Откройте команды в личном чате с ботом."
+ },
+ "t845595d6e899ec": {
+  "areas": [
+   "child"
+  ],
+  "source": "Пользователи"
+ },
+ "t845b73ea735517": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка уже подана или бот подключён"
+ },
+ "t84fb789adcd2c3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Этот шаблон пока недоступен для заказа."
+ },
+ "t85186757274d10": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Сверка начислений сетей"
+ },
+ "t858bcbf3284e8b": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Источники ОП креатора"
+ },
+ "t86bd7db27babc1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💸 Комиссия вывода · сценарий"
+ },
+ "t8812b925c906e1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Это не похоже на ключ Lave Pay (ожидается вид LAVE-…). Пришлите ключ ещё раз или /cancel."
+ },
+ "t88469fe20f2732": {
+  "areas": [
+   "child"
+  ],
+  "source": "Вывод отключён."
+ },
+ "t884cee22885e69": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👑 VIP уже активен"
+ },
+ "t88b4070ecdd731": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Статистика и здоровье"
+ },
+ "t88fc101a2e4976": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Поступления по выпискам"
+ },
+ "t8995fd6e2ac3d3": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Задание создано."
+ },
+ "t899c149486ddb0": {
+  "areas": [
+   "child"
+  ],
+  "source": "Выберите действие кнопкой ниже."
+ },
+ "t89c2129f21f22a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Конструктор меню · 5A"
+ },
+ "t8a1e53908ccf23": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Неверный формат ключа источника. Введите API key без пробелов или отмените ввод командой /cancel."
+ },
+ "t8a240028b133b2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Подключить всех подходящих?"
+ },
+ "t8a4f521388acd8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👑 VIP активирован!"
+ },
+ "t8aab1b30815519": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Доступ ограничен"
+ },
+ "t8ad20ffa3fe698": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подключаю…"
+ },
+ "t8ae59406662973": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✅ Отправлено"
+ },
+ "t8b3413abbbe6f5": {
+  "areas": [
+   "child",
+   "microtasks"
+  ],
+  "source": "Откройте личный чат."
+ },
+ "t8b8db9b4ce7344": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Владельцу бота"
+ },
+ "t8c00ed2dcec155": {
+  "areas": [
+   "child"
+  ],
+  "source": "Проверка временно недоступна. Награда пока не начислена; попробуйте позже."
+ },
+ "t8c25012ae6d468": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Пришлите числовой Telegram ID."
+ },
+ "t8c96476160438e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Дождитесь окончания пакетной регистрации и повторите ввод."
+ },
+ "t8d70513420a9c9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Не удалось открыть экран. Откройте «Мои боты» заново."
+ },
+ "t8ef54e373b981f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Пользователь не найден"
+ },
+ "t8fa759fb6a6a45": {
+  "areas": [
+   "creator"
+  ],
+  "source": "LavePay выплаты"
+ },
+ "t8fab08e84052de": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Название занято или код уже использован."
+ },
+ "t8ffe594106dc95": {
+  "areas": [
+   "child"
+  ],
+  "source": "Проверьте доступные задания"
+ },
+ "t901827d3f7b6e9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "LavePay пока не подключён"
+ },
+ "t902253b5664938": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "👆 Кликер"
+ },
+ "t9089a1c939f084": {
+  "areas": [
+   "child"
+  ],
+  "source": "📢 Пришлите сообщение для рассылки (текст, фото, видео). /cancel — отмена"
+ },
+ "t90f91c6ee8e61f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Обновить основу черновика?"
+ },
+ "t91e9bda4dd5b8f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "3. Предмет сервиса"
+ },
+ "t9222eb9a0921e1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "2. Какие данные обрабатываются"
+ },
+ "t92428c46da4779": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "🛍 Товары"
+ },
+ "t927a5cb9732b7f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛠 Инструменты"
+ },
+ "t9285767cdd3d19": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История конфигурации"
+ },
+ "t93d001d1f17f9e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Вебхуки трансляции спонсоров"
+ },
+ "t944856a3bbdd59": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Отдельные показатели, не входят в ориентир резерва"
+ },
+ "t95a779c4ac9492": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот или период недоступен"
+ },
+ "t965f25015f74b0": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка отправлена"
+ },
+ "t9726b8737d7938": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Проверьте задание"
+ },
+ "t972e07d61ff9ad": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите название конкурса."
+ },
+ "t97c459a6bb7c91": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Журнал"
+ },
+ "t98f42914ded4b6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Платформе"
+ },
+ "t99a7d351e6caff": {
+  "areas": [
+   "child"
+  ],
+  "source": "Команды клуба · обзор владельца"
+ },
+ "t9a207f7b925bd6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Предпросмотр для участника"
+ },
+ "t9a7d56b3d7274a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 MGRAM · минимальная аудитория"
+ },
+ "t9a8aa6ef4c30d1": {
+  "areas": [
+   "microtasks",
+   "starbot"
+  ],
+  "source": "Черновик устарел — начните заново."
+ },
+ "t9cd7486fcd28f9": {
+  "areas": [
+   "child"
+  ],
+  "source": "Кампании клуба"
+ },
+ "t9ddcc4b36f6ce6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Информационные разделы"
+ },
+ "t9e8e42344f1b56": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Шаг 4/4: канал для автопроверки подписки"
+ },
+ "t9ee6d001d07ffc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Этот шаблон пока недоступен для заказа. Откройте «Создать бота» заново."
+ },
+ "ta044ffbd37717a": {
+  "areas": [
+   "child"
+  ],
+  "source": "Не удалось обновить экран. Откройте историю заново."
+ },
+ "ta16b640ac5755e": {
+  "areas": [
+   "child"
+  ],
+  "source": "Завершите форму или откройте /menu."
+ },
+ "ta16bb1cd6b132c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заработок на рассылках"
+ },
+ "ta19ba91f69d5c2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Неизвестное действие"
+ },
+ "ta1bbcc267f6e67": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Документ не найден"
+ },
+ "ta1f405dd4a640d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Завершите текущую настройку или /cancel."
+ },
+ "ta216d75cb807b1": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Завершите партию в исходном чате через /gram."
+ },
+ "ta22428e332b813": {
+  "areas": [
+   "child"
+  ],
+  "source": "💰 Баланс бота: {значение}"
+ },
+ "ta25664c213455e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Мастер устарел или бот не найден. Откройте настройки заново."
+ },
+ "ta31b756296dae2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявку нельзя отклонить"
+ },
+ "ta36142f7400827": {
+  "areas": [
+   "creator"
+  ],
+  "source": "9. Заключительные положения"
+ },
+ "ta395b7d6b74bba": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🎚 Монетизация / Условия сетей"
+ },
+ "ta3a4e2227340a1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Магазины LavePay"
+ },
+ "ta3e94d8b1a8245": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Откройте список заново."
+ },
+ "ta4564107c2bfdb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📋 Очередь запуска и настроек"
+ },
+ "ta47ae834e3d6b7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Веб-кабинет пока не подключён. Используйте обычное меню."
+ },
+ "ta4b1a82cedb35e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🧮 Экономика креатора · 4B"
+ },
+ "ta4bb8bc89b2b73": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Этот тариф больше недоступен."
+ },
+ "ta4f0539c4b1aac": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⛔ Опишите проблему одним сообщением (можно с фото/скриншотом)."
+ },
+ "ta500a6a6e51eac": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Начисление бонуса временно недоступно: владелец должен проверить настройки."
+ },
+ "ta5a5cc045f745e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Магазин отключён, ключ удалён"
+ },
+ "ta636faf8073041": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Настройка изменилась. Откройте «Создать бота» заново."
+ },
+ "ta6bb3ccc4379ed": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Проверьте заявку"
+ },
+ "ta6cc993c583182": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "6/6 · Сколько раз можно выполнять задание?"
+ },
+ "ta7c2da58dcf319": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот уже продан или снят с продажи"
+ },
+ "ta90af7d54dc141": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Напишите once или repeatable, либо используйте кнопки."
+ },
+ "ta982ee080649ed": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Применить оформление?"
+ },
+ "ta9949d216a8230": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подтвердите заказ"
+ },
+ "ta997f500082877": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Отклонено"
+ },
+ "ta9bbfd38efaf04": {
+  "areas": [
+   "child"
+  ],
+  "source": "Командные значки"
+ },
+ "ta9cff14229f0b6": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Мои задания · локальные"
+ },
+ "taaec65f27f73c3": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "2/6 · Опишите условия и добавьте ссылку, если она нужна."
+ },
+ "tab18e3aecbc988": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📣 Контент и коммуникации"
+ },
+ "tab3682e72f396c": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "🗃 Удалённые"
+ },
+ "tab869469c9247d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Команда управления ещё не завершена. Повторите позже или обратитесь к администратору."
+ },
+ "tabe1c977b5faeb": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Удалено"
+ },
+ "tac5dad760e33c2": {
+  "areas": [
+   "child"
+  ],
+  "source": "Журнал действий"
+ },
+ "tac7448f6fcf9f4": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Главная · 🛍 Магазин"
+ },
+ "taccfc00e27b80c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Проблемных ботов нет"
+ },
+ "tad1550fbd16c9d": {
+  "areas": [
+   "child"
+  ],
+  "source": "📋 Доступные задания"
+ },
+ "tad55d320f11b0c": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Введите число часов от 0 до 876000"
+ },
+ "tad7236d78c800e": {
+  "areas": [
+   "child"
+  ],
+  "source": "🔔 Возвращение аудитории · 5B"
+ },
+ "tad8f336e726c6b": {
+  "areas": [
+   "child"
+  ],
+  "source": "Доступ ограничен владельцем бота"
+ },
+ "tadc1987a56358c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Проверьте итог по выписке"
+ },
+ "tae48eff4087a1d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Ваши боты"
+ },
+ "tae93a18fe7b59a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Сверка ботов"
+ },
+ "tb02cc3ee539f6a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Ваши боты: {значение}"
+ },
+ "tb11a8da1624925": {
+  "areas": [
+   "child"
+  ],
+  "source": "Завершите текущую форму или откройте /menu."
+ },
+ "tb25d58f7355e19": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Откройте личный чат владельца."
+ },
+ "tb2c9ec606b25f2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка отклонена"
+ },
+ "tb3197d46215187": {
+  "areas": [
+   "child"
+  ],
+  "source": "👥 Люди"
+ },
+ "tb35a35512a59a8": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Задания этой сети отключены."
+ },
+ "tb38605024796c6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "👥 Клиенты"
+ },
+ "tb49d4495cdc1d1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Устаревшая кнопка. Откройте «💸 Доп заработок» снова."
+ },
+ "tb5a398225ba75a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявка устарела. Начните заново."
+ },
+ "tb5ca4938955727": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Идея уже обработана"
+ },
+ "tb62a5f9b8a9afd": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Отмечена выплаченной"
+ },
+ "tb6555216ad42e6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⚠️ Подтвердите изменение"
+ },
+ "tb7df0f4ca47d1d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Веб-кабинет · 6H.1"
+ },
+ "tb7ee47c777e100": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Платежи и вебхуки"
+ },
+ "tb7fcbc400827c5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Снят с продажи"
+ },
+ "tb825d0d6f8c15a": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Выбери направление развития"
+ },
+ "tb829340eb2d867": {
+  "areas": [
+   "creator"
+  ],
+  "source": "2. Предмет"
+ },
+ "tb92df2a519c92f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "⏳ Шаг 2/3 · Проверяю токен…"
+ },
+ "tb99348996272dc": {
+  "areas": [
+   "child"
+  ],
+  "source": "Вклад участников"
+ },
+ "tba2fd7a7f657e9": {
+  "areas": [
+   "gram"
+  ],
+  "source": "🎮 GRAM Арена · Главная"
+ },
+ "tbaf34f6ee7e9ae": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите цену в рублях от 1 до 1 000 000, например 500 или 499,90."
+ },
+ "tbb36e41ce3f31e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Архив начислений Boostly"
+ },
+ "tbb5474941b8874": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🤖 Монетизация / Мои боты"
+ },
+ "tbbf05abc04196e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Отклонена"
+ },
+ "tbc7807b8930838": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Слишком маленькая сумма."
+ },
+ "tbdebc2f5a8d7fa": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📊 Таблица лидеров"
+ },
+ "tbe2b5faecb7e32": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Фактические расходы"
+ },
+ "tbe37281c420440": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Календарь контента · МСК"
+ },
+ "tbe4bdb68a6f8e1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Проверьте настройки"
+ },
+ "tbead6f09a163d8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "6. Оплата и хостинг"
+ },
+ "tbee516efd4abe3": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Выполни все включённые цели"
+ },
+ "tbf3bea8fee0f5c": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Приключение"
+ },
+ "tbfca8cda03cd5d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "всех дочерних ботов"
+ },
+ "tc0ca0c87892565": {
+  "areas": [
+   "creator"
+  ],
+  "source": "3. Стоимость и оплата"
+ },
+ "tc13b7194b6fb55": {
+  "areas": [
+   "child"
+  ],
+  "source": "Доступ закрыт"
+ },
+ "tc199d66e733cee": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Создайте своего первого Telegram-бота без программирования."
+ },
+ "tc29572812caba3": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Кланы по победам"
+ },
+ "tc403afab68f13d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔔 Операционные оповещения"
+ },
+ "tc4397b8922b862": {
+  "areas": [
+   "child"
+  ],
+  "source": "Введите число."
+ },
+ "tc49fd358fcfaad": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Заявка отправлена на проверку."
+ },
+ "tc4a9760e977427": {
+  "areas": [
+   "creator"
+  ],
+  "source": "На магазине не хватает USDT. Заявка остаётся в ожидании."
+ },
+ "tc58a73e368b6bb": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Откройте задания в личном чате с ботом."
+ },
+ "tc7736c17c5b4b9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Откройте контент в личном чате с конструктором."
+ },
+ "tc7821859f61222": {
+  "areas": [
+   "clicker",
+   "microtasks",
+   "refbot",
+   "starbot"
+  ],
+  "source": "Откройте личный чат с ботом, чтобы получить ссылку."
+ },
+ "tc7c89e9dc9f577": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Финансы"
+ },
+ "tc87faf077770c5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📜 История CRM"
+ },
+ "tc897d39730ef98": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Аналитика недоступна или действие устарело. Завершите настройку и откройте карточку своего бота."
+ },
+ "tca4088e3439c43": {
+  "areas": [
+   "creator"
+  ],
+  "source": "7. Контакты"
+ },
+ "tcba12de9910e0e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Не удалось сохранить курс."
+ },
+ "tcbe7df13f3d5f6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Ключ MGRAM не настроен"
+ },
+ "tcc8f570188821f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Текущая страница / всего страниц. Стрелки по краям ведут в начало и конец."
+ },
+ "tccbe07c3d1a7ad": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Кнопка устарела или ключ MGRAM не настроен"
+ },
+ "tccda5727f9fd40": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Откройте оформление в личном чате с креатором."
+ },
+ "tcce7e6fc11922f": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Подарки"
+ },
+ "tcd00ff9005c76f": {
+  "areas": [
+   "child"
+  ],
+  "source": "Проверьте подписку."
+ },
+ "tcd184248a44c9f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Экспорт отправлен"
+ },
+ "tcdf8b5da381aa9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "4. Обязанности Пользователя"
+ },
+ "tcecb9d758c8bec": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот не найден"
+ },
+ "tcf156208b11f31": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Очередь заявок"
+ },
+ "tcf694f9be14acc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🩺 Центр диагностики"
+ },
+ "tcf735b9a4f84d7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Фиксированный курс: 100 GRAM = 1 USDT"
+ },
+ "td00c8f996948f6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Вебхуки отписок"
+ },
+ "td02e4ff1cc16f3": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Панель владельца · ⛏ Игра"
+ },
+ "td098b677256ee5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Перепродажа"
+ },
+ "td0a31b5f522bde": {
+  "areas": [
+   "creator"
+  ],
+  "source": "TGrass: операция не выполнена; проверьте источник и заявку"
+ },
+ "td0cc1dfafd394d": {
+  "areas": [
+   "child"
+  ],
+  "source": "Вывод временно недоступен."
+ },
+ "td1f37fda296c61": {
+  "areas": [
+   "gram"
+  ],
+  "source": "💳 Кошелёк"
+ },
+ "td212f4061f8f83": {
+  "areas": [
+   "child"
+  ],
+  "source": "Напоминание о возвращении"
+ },
+ "td2bfb2cbdec104": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Нельзя изменить это поле."
+ },
+ "td2c5c04e9b2ffb": {
+  "areas": [
+   "child"
+  ],
+  "source": "Раздел изменился. Откройте его заново через меню."
+ },
+ "td2eb713246c6b1": {
+  "areas": [
+   "refbot"
+  ],
+  "source": "Панель владельца · 🚀 Клуб"
+ },
+ "td36920b41e0968": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Экран не отправлен. Откройте оформление снова: черновик сохранён."
+ },
+ "td4b342babed454": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 Главная"
+ },
+ "td51d6c28c08c30": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подсказки по карточке бота"
+ },
+ "td6d191f71196a3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Идеи пользователей"
+ },
+ "td6e8b64af5510f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот не найден. Ключ не сохранён."
+ },
+ "td77e11e93cc8bc": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔎 Поиск"
+ },
+ "td8db5504f5e333": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "4/6 · Что должен прислать пользователь?"
+ },
+ "td946a092a203ff": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите корректный числовой Telegram ID или /cancel."
+ },
+ "td94a9e535bc8ba": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сначала пришлите сообщение и подтвердите отправку"
+ },
+ "td9c2d0a694282e": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите сумму в ₽, например 225 или 4,50."
+ },
+ "tdac8337eb4c77a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "4. Передача третьим лицам"
+ },
+ "tdafbc5dc10f31a": {
+  "areas": [
+   "child"
+  ],
+  "source": "Заданий владельца пока нет."
+ },
+ "tdb3a755ba1d7d7": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Сведения временно недоступны."
+ },
+ "tdc9694fc6c5319": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Документы"
+ },
+ "tdca0da7853a4a2": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Слишком коротко. Опишите подробнее."
+ },
+ "tdce2570ca85b19": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Интервал между выполнениями в часах. 0 — без ограничений."
+ },
+ "tde0ab25b2609db": {
+  "areas": [
+   "child"
+  ],
+  "source": "Твоя ссылка кампании"
+ },
+ "tdf1d3643cfd6ee": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Введите описание текстом или нажмите «Пропустить»."
+ },
+ "tdf37324b9a0895": {
+  "areas": [
+   "creator"
+  ],
+  "source": "7. Заработок на рассылках"
+ },
+ "tdf7d030b4a6100": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Новый черновик приветствия"
+ },
+ "tdfa41a4931e14f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Формат: /reply ID текст"
+ },
+ "tdfc8c950152256": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Введите положительное число."
+ },
+ "tdfefccfd817e82": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "✅ Оплата подтверждена"
+ },
+ "tdff7681a8f3ca6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Введите сумму в ₽, например 100, -50 или 12,50."
+ },
+ "te01f9f9b21f80d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "TGrass — Доп заработок"
+ },
+ "te2f0d8aa17be8c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "8. Заключительные положения"
+ },
+ "te32628f6ebb94f": {
+  "areas": [
+   "creator"
+  ],
+  "source": "❌ Этот бот уже подключён к конструктору."
+ },
+ "te35e765b45fadb": {
+  "areas": [
+   "child"
+  ],
+  "source": "Сначала завершите текущую форму или вернитесь на /menu."
+ },
+ "te36d7270a1f13d": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "⭐ Баланс наград: {значение}"
+ },
+ "te384800d6d92d5": {
+  "areas": [
+   "creator"
+  ],
+  "source": "3. Цели обработки"
+ },
+ "te3dd6bc0f3b869": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Ошибка обработки. Проверьте статус в очереди перед повтором."
+ },
+ "te4988f1975384a": {
+  "areas": [
+   "child",
+   "microtasks"
+  ],
+  "source": "Задание недоступно"
+ },
+ "te4a5f880219f8b": {
+  "areas": [
+   "child"
+  ],
+  "source": "Ответ пока неверный. Изучите описание и повторите после паузы."
+ },
+ "te4b868a2122047": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Завершите текущий ввод или используйте /cancel"
+ },
+ "te4d19bcd6f0d29": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Улучшения"
+ },
+ "te4ea2271282328": {
+  "areas": [
+   "child"
+  ],
+  "source": "Название команды"
+ },
+ "te52f12f1800909": {
+  "areas": [
+   "child"
+  ],
+  "source": "Откройте личный чат с ботом для доступа к меню."
+ },
+ "te669ff32fcadb3": {
+  "areas": [
+   "child"
+  ],
+  "source": "Кампании владельца"
+ },
+ "te689227a78b84c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Перезапускаю…"
+ },
+ "te6cda7a9674577": {
+  "areas": [
+   "creator"
+  ],
+  "source": "✏️ Статьи денежного потока"
+ },
+ "te892211f248ae3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Команды клуба"
+ },
+ "te961ce778042e9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Контакты поддержки"
+ },
+ "te96546e18b1563": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Кнопка устарела — откройте историю заново."
+ },
+ "te9c7554b0ae396": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Подтверждение устарело. Откройте сверку заново."
+ },
+ "tea4a14e7946307": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Мои задания"
+ },
+ "tead515f884c098": {
+  "areas": [
+   "child"
+  ],
+  "source": "💰 Деньги · вывод средств"
+ },
+ "teadae8ac44eeee": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Текст страницы"
+ },
+ "tebbb7c95925592": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Команда управления не завершена. Проверьте worker перед удалением."
+ },
+ "tec21497983f163": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Включить автоочистку?"
+ },
+ "ted0f87bab2c735": {
+  "areas": [
+   "child",
+   "clicker"
+  ],
+  "source": "Нажмите /start"
+ },
+ "tedbd4d246bb812": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🛠 Обслуживание"
+ },
+ "tedf8e036987741": {
+  "areas": [
+   "gram"
+  ],
+  "source": "Главная · 🎮 GRAM Арена"
+ },
+ "tedfbea952e1831": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Заявки на вывод"
+ },
+ "tee1498a27057cb": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Счёт LavePay"
+ },
+ "tee2c2f69423e89": {
+  "areas": [
+   "creator"
+  ],
+  "source": "7. Срок и расторжение"
+ },
+ "tee79ff718fb455": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "💎 TGrass · диагностика"
+ },
+ "tef257a4c266a80": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "✅ Товар добавлен."
+ },
+ "tf01abaa5243e37": {
+  "areas": [
+   "starbot"
+  ],
+  "source": "Панель владельца · RefStars"
+ },
+ "tf0248c5900bdef": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Операция недоступна."
+ },
+ "tf11c75906cf17b": {
+  "areas": [
+   "microtasks"
+  ],
+  "source": "Выберите формат из списка."
+ },
+ "tf1e483eee45177": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "Кнопка устарела"
+ },
+ "tf34e9f75b2d496": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔄 Бот перезапущен"
+ },
+ "tf4de6f2c4e139c": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Продвижение через эту сеть отключено."
+ },
+ "tf4e2b990fc84a3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Пакетное подключение завершено"
+ },
+ "tf549848268cdea": {
+  "areas": [
+   "child"
+  ],
+  "source": "Отменено."
+ },
+ "tf6fa2cd75f26f9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Список изменился, откройте подключение заново"
+ },
+ "tf75a561ca6ac21": {
+  "areas": [
+   "digishop"
+  ],
+  "source": "Панель владельца · 🛍 Магазин"
+ },
+ "tf841a3f7d9932d": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📢 Пришлите сообщение для рассылки всем пользователям конструктора."
+ },
+ "tf87b2714f2ae7e": {
+  "areas": [
+   "clicker"
+  ],
+  "source": "Проверь событие"
+ },
+ "tf922ae0a3b7dc9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Бот не найден или вы не владелец."
+ },
+ "tf9688ea41e0343": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🔌 Подключения сетей"
+ },
+ "tf9c66e2b2cfeb9": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Напишите через «Оповестить о проблеме» — сообщение придёт администратору."
+ },
+ "tf9d7d42c26bc3a": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Экран не отправлен. Сохранённая форма доступна через «Продолжить»."
+ },
+ "tfa5702de8509c3": {
+  "areas": [
+   "creator"
+  ],
+  "source": "🏠 Окупаемость хостинга · сценарий"
+ },
+ "tfb4e284ce8cbc6": {
+  "areas": [
+   "creator"
+  ],
+  "source": "📂 Разделы"
+ },
+ "tfbe8d98c2e0371": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Предпросмотр черновика"
+ },
+ "tfcdf66920b76d8": {
+  "areas": [
+   "creator"
+  ],
+  "source": "💰 Сверка поступлений и расходов"
+ },
+ "tfd7787de6bc6f1": {
+  "areas": [
+   "child"
+  ],
+  "source": "Задания Boostly"
+ },
+ "tfd7cd80ad29b03": {
+  "areas": [
+   "creator",
+   "child"
+  ],
+  "source": "Не найден"
+ },
+ "tfe024288d98040": {
+  "areas": [
+   "child"
+  ],
+  "source": "Статистика"
+ },
+ "tfeb314b2911ae1": {
+  "areas": [
+   "creator"
+  ],
+  "source": "Пользовательское соглашение"
+ }
+}

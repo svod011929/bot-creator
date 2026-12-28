@@ -6,6 +6,7 @@ import html
 from aiogram import F, Router
 from aiogram.types import Message
 
+from child.inline_nav import entry as inline_entry
 from child.money import to_minor
 from child.referral_club import ReferralClub
 from child.referral_teams import ReferralTeams
@@ -40,6 +41,8 @@ INFO = TemplateInfo(
         Setting("channel_url", "Ссылка на канал (для приватных)", "-"),
         Setting("about", "Текст «О боте»", "Приглашайте друзей по своей ссылке. Награда начисляется, "
                                         "когда друг подпишется на канал."),
+        Setting("tgrass_task_reward", "Награда за задание TGrass (0 — выкл.)", 0, "float"),
+        Setting("tgrass_task_budget", "Общий бюджет заданий TGrass", 0, "float"),
     ],
     version=3,
     capabilities=("campaigns", "qualification", "club_points", "quiz", "goals", "weekly_teams"),
@@ -49,7 +52,7 @@ BTN_INVITE = "👥 Пригласить друзей"
 BTN_TOP = "🏆 Топ рефоводов"
 BTN_ABOUT = "ℹ️ О боте"
 STATE_ESCAPE_TEXTS = (BTN_CLUB, BTN_TEAMS)
-ADMIN_BUTTONS = [("🚀 Кампании клуба", "club:admin:0")]
+ADMIN_BUTTONS = [("📋 Задания", "adm:tasks"), ("🚀 Кампании клуба", "club:admin:0")]
 
 
 def create_club(app):
@@ -106,6 +109,7 @@ def menu_rows(app) -> list[list[str]]:
 def build_router(app) -> Router:
     r = Router(name="refbot")
 
+    @inline_entry(r, BTN_INVITE)
     @r.message(F.text == BTN_INVITE)
     async def invite(message: Message) -> None:
         uid = message.from_user.id
@@ -119,6 +123,7 @@ def build_router(app) -> Router:
         kb = ikb([copy_btn("🔗 Копировать ссылку", link)]) if link else None
         await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
+    @inline_entry(r, BTN_TOP)
     @r.message(F.text == BTN_TOP)
     async def top(message: Message) -> None:
         pause_forms(app, message.from_user.id)
@@ -134,6 +139,7 @@ def build_router(app) -> Router:
             lines.append("Пока пусто — станьте первым!")
         await message.answer("\n".join(lines))
 
+    @inline_entry(r, BTN_ABOUT)
     @r.message(F.text == BTN_ABOUT)
     async def about(message: Message) -> None:
         pause_forms(app, message.from_user.id)

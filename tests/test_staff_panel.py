@@ -59,10 +59,10 @@ async def test_root_editor_preview_confirm_and_role_menu(env):  # noqa: F811
     await feed(cb_update(ADMIN, confirm))
     assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='staff_access'") == 1
     await feed(msg_update(STAFF, "/start"))
-    assert any(b.text == "🛠 Админ-панель" for r in latest(session).reply_markup.keyboard for b in r)
+    assert any(b.text == "🛠 Админ-панель" for r in latest(session).reply_markup.inline_keyboard for b in r)
     await feed(msg_update(STAFF, "/admin"))
     assert "Рабочая панель сотрудника" in latest(session).text
-    assert set(paths(session)) == {"staff:users:0:all", "staff:analytics"}
+    assert set(paths(session)) == {"staff:users:0:all", "staff:analytics","home:main"}
 
 
 async def test_staff_cannot_use_legacy_admin_actions_or_escalate(env):  # noqa: F811
@@ -134,7 +134,7 @@ async def test_revocation_removes_menu_and_rejects_old_buttons(env):  # noqa: F8
     await feed(cb_update(STAFF, "staff:finance:7"))
     assert not session.of(EditMessageText)
     await feed(msg_update(STAFF, "/start"))
-    assert all(b.text != "🛠 Админ-панель" for r in latest(session).reply_markup.keyboard for b in r)
+    assert all(b.text != "🛠 Админ-панель" for r in latest(session).reply_markup.inline_keyboard for b in r)
 
 
 async def test_groups_and_foreign_private_chats_denied(env):  # noqa: F811

@@ -206,7 +206,7 @@ def test_parallel_admins_only_one_revision_wins(db, cfg):
 
 
 @pytest.mark.parametrize("feature,lookup,setter", [("tgrass", "tgrass", "tgrass_set"),
-    ("piarflow", "pf", "pf_set"), ("boostly", "boostly", "boostly_set")])
+    ("piarflow", "pf", "pf_set")])
 def test_paused_application_does_not_change_existing_or_other_template(db, cfg, feature, lookup, setter):
     bot1 = create_bot(db, "clicker")
     bot2 = create_bot(db, "starbot")
@@ -227,7 +227,7 @@ def test_paused_application_does_not_change_existing_or_other_template(db, cfg, 
     assert p.submit_application(db, feature, bot3, OTHER, 100)
 
 
-@pytest.mark.parametrize("feature", ["tgrass", "piarflow", "boostly"])
+@pytest.mark.parametrize("feature", ["tgrass", "piarflow"])
 def test_request_requires_fresh_owner_and_existing_bot(db, feature):
     bid = create_bot(db, "clicker")
     with pytest.raises(p.PolicyError):

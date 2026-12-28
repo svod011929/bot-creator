@@ -22,17 +22,15 @@ WELCOME = (
     "👋 Добро пожаловать!\n\n"
     "💼 Баланс конструктора: 0 ₽\n\n"
     "Создайте своего первого Telegram-бота без программирования.\n\n"
-    "Три шага до запуска:\n1. Выберите шаблон\n2. Подключите токен от @BotFather\n3. Подтвердите заказ\n\n"
-    "После создания настройте оформление, контент и доступные способы заработка.\n\n"
-    "Выберите раздел в меню. Помощь — /help."
+    "Три шага до запуска · выберите шаблон, подключите токен от @BotFather и подтвердите заказ.\n\n"
+    "🔎 Найти функцию — /search"
 )
 RETURNING = WELCOME.replace("👋 Добро пожаловать!", "🏠 Главная")
 UNAVAILABLE = "Условия временно недоступны. Откройте выбор шаблона позже."
 MENU = [
-    ["🔨 Создать бота", "🤖 Мои боты"],
-    ["💼 Мой кабинет", "👥 Партнёры"],
-    ["🛒 Перепродажа", "📰 Информация"],
-    ["🏠 Главная"],
+    ["✨ Создать первого бота"],
+    ["🛒 Готовые боты", "💼 Кабинет"],
+    ["❓ Помощь", "Ещё ⋯"],
 ]
 
 
@@ -40,8 +38,8 @@ def plain(text):
     return html.unescape(re.sub(r"</?(?:b|code|blockquote(?: expandable)?)>", "", text))
 
 
-@pytest.fixture
-async def selection(tmp_path, bot, session):
+@pytest.fixture(name="selection")
+async def selection_fixture(tmp_path, bot, session):
     cfg = Config(data_dir=tmp_path, admin_ids={777})
     db = DB(cfg.db_path)
     sup = Supervisor(db, cfg)
@@ -67,7 +65,7 @@ async def test_welcome_new_and_returning(selection):
         await feed(msg_update(OWNER, "/start"))
         message = session.of(SendMessage)[-1]
         assert plain(message.text) == expected
-        assert [[b.text for b in row] for row in message.reply_markup.keyboard] == MENU
+        assert [[b.text for b in row] for row in message.reply_markup.inline_keyboard] == MENU
         assert await state.get_state() is None
     assert ctx.db.scalar("SELECT COUNT(*) FROM users") == 1
 
@@ -81,7 +79,7 @@ async def test_comparison_copy_and_buttons(selection):
     for copy in (
         "Игра с развитием, миссиями и событиями.",
         "Клуб для приглашений, кампаний и команд.",
-        "Звёзды, задания, коллекции и маршруты дня.",
+        "RefStars · задания, бусты, подарки и игры.",
         "Задания с проверкой и наградами.",
         "Продажа ключей, ссылок и кодов доступа.",
         "Создание и хостинг — в рублях. Гарантированного дохода нет.",
@@ -89,12 +87,12 @@ async def test_comparison_copy_and_buttons(selection):
         assert copy in text
     buttons = [b for row in message.reply_markup.inline_keyboard for b in row]
     assert [b.text for b in buttons] == [
-        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин", "🏠 Главная"
+        "⛏ Кликер бот", "👥 Реф. бот", "🌟 RefStars", "✅ Задания + проверка", "🛍 Цифровой магазин", "🏠 Главная"
     ]
     assert [b.callback_data for b in buttons] == [
         "tpl:clicker", "tpl:refbot", "tpl:starbot", "tpl:microtasks", "tpl:digishop", "home:main"
     ]
-    assert text.index("Кликер бот") < text.index("Реф. бот") < text.index("Звёздный бот") < text.index("Задания + проверка")
+    assert text.index("Кликер бот") < text.index("Реф. бот") < text.index("RefStars") < text.index("Задания + проверка")
     assert "@BotFather" not in text and "VIP" not in text
     assert len(text.encode("utf-16-le")) // 2 <= 4096
     assert await state.get_state() is None
@@ -231,7 +229,7 @@ async def test_global_start_cancel_reset_state(selection, active, action):
     if action == "/start":
         assert plain(session.texts()[-1]) == WELCOME
     if action != "cancel":
-        assert [[b.text for b in row] for row in session.of(SendMessage)[-1].reply_markup.keyboard] == MENU
+        assert [[b.text for b in row] for row in session.of(SendMessage)[-1].reply_markup.inline_keyboard] == MENU
 
 
 @pytest.mark.parametrize("key", ["", "bogus", "clicker:extra", "Clicker", "<b>SECRET</b>", "123456:SECRET"])

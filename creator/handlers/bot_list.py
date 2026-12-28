@@ -10,9 +10,10 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from creator.bot_list import STATUSES, cached, data, fresh, normalize_query, picker, remember, render
+from creator.bot_list import STATUSES, cached, data, fresh, normalize_query, picker, remember, render, template_label
 from creator.bot_setup import TOKEN_LIKE, bot_url
 from creator.keyboards import bot_card_kb, btn, ikb
+from creator.owner_catalog import pins
 from creator.services import Ctx
 from creator.states import BotList
 
@@ -20,9 +21,9 @@ router = Router(name="bot_list")
 EXPORT_CHUNK = 3500  # символов текста в одном сообщении экспорта (без учёта <pre>)
 EXPORT_MAX_PAGES = 100  # страницы 0..100, т.е. до 101 страницы за один экспорт
 REQUEST = re.compile(
-    r"bl:([0-9a-f]{8}):(search|back|reset|export|tpl|p:-?[0-9]{1,19}|"
+    r"bl:([0-9a-f]{8}):(search|back|reset|export|tpl|filter|p:-?[0-9]{1,19}|"
     r"f:(?:all|running|stopped|restarting|error)|"
-    r"t:(?:all|clicker|refbot|starbot|microtasks|digishop))"
+    r"t:(?:all|clicker|refbot|starbot|microtasks|digishop|gram))"
 )
 OPEN = re.compile(r"b:([1-9][0-9]{0,18}):open")
 STALE = "Список или действие устарели. Откройте «Мои боты» заново."
@@ -123,6 +124,13 @@ async def callbacks(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
             if current is not None and current.nonce == view.nonce:
                 await state.set_state(BotList.search)
                 await state.set_data({"list_nonce": view.nonce})
+    elif action == "filter":
+        filters = [btn(("✅ " if key == view.status else "") + label, data(view, "f:" + key))
+                   for key, label in STATUSES.items()]
+        markup = ikb(*[filters[i:i + 2] for i in range(0, len(filters), 2)],
+                     [btn(template_label(view), data(view, "tpl")), btn("Сбросить всё", data(view, "reset"))],
+                     [btn("← К списку", data(view, "back")), btn("🏠 Главная", "home:main")])
+        await send(cb, "Выберите статус или шаблон. Фильтры действуют и при экспорте.", markup)
     elif action == "tpl":
         text, markup = picker(view)
         await send(cb, text, markup)
@@ -251,7 +259,8 @@ async def open_card(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
         await alert(cb, "Бот не найден")
         return
     has_wh = bool(getattr(ctx, "unsub", None) and (ctx.db.tgrass(row["id"]) or ctx.db.pf(row["id"])))
-    if await send(cb, text, bot_card_kb(row, row["sale_price"] is not None, ctx.extra_earn, webhooks=has_wh)):
+    if await send(cb, text, bot_card_kb(row, row["sale_price"] is not None, ctx.extra_earn, webhooks=has_wh,
+                                pinned=row["id"] in pins(ctx.db, cb.from_user.id))):
         if unchanged() and await snapshot(state) == before and before[0] is not None:
             await state.clear()
     await cb.answer()

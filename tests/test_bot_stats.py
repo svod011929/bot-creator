@@ -59,7 +59,7 @@ async def test_card_has_stats_button_and_screen_definitions(env):  # noqa: F811
     kb = [(b.text, b.callback_data) for r in m.reply_markup.inline_keyboard for b in r]
     from creator.engagement import request
     assert kb == [("📈 Активность и возвращения", request(bot_id)),
-                  ("🔄 Обновить", f"bst:{bot_id}"), ("⬅️ К боту", f"b:{bot_id}:open")]
+                  ("🔄 Обновить", f"bst:{bot_id}"), ("⬅️ К боту", f"b:{bot_id}:open"), ("🏠 Главная", "home:main")]
     assert digest(path) == before and digest(ctx.cfg.db_path) == creator_before
 
 

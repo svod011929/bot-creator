@@ -126,7 +126,9 @@ async def test_forged_topup_rejected(lenv):
     # подделанный payload: неверный формат / сумма вне лимитов
     assert ctx.lave.quote(OWNER, "topup:100000:50") is None
     assert ctx.lave.quote(OWNER, "topup:100") is None
-    assert ctx.lave.quote(OWNER, "topup:5000") == 5000
+    assert ctx.lave.quote(OWNER, "topup:5000") is None
+    assert ctx.lave.quote(OWNER, "topup:9999") is None
+    assert ctx.lave.quote(OWNER, "topup:10000") == 10000
     await feed(cb_update(OWNER, "lp:t:10"))  # меньше минимума
     await feed(cb_update(OWNER, "lp:h:999:7"))  # чужой/несуществующий бот
     assert not fake.calls

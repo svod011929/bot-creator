@@ -5,3 +5,20 @@ __pycache__/
 data/
 .pytest_cache/
 .ruff_cache/
+
+# Local settings and persisted state
+.env.*
+!.env.example
+creator.config
+*.session
+*.session-*
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*-*
+*.log
+*.pem
+*.key
+backups/
+.DS_Store

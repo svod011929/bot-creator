@@ -8,8 +8,11 @@ from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, TelegramObject
 
+from child.inline_nav import clear_legacy_keyboard
 from creator.handlers.access import own_private_chat
-from creator.keyboards import BTN_ADMIN, BTN_HOME, MENU_BUTTONS, main_kb, workspace_kb
+from creator.keyboards import BTN_ADMIN, BTN_HOME, MENU_BUTTONS, btn, ikb, miniapp_btn
+from creator.miniapp import launch_url
+from creator.owner_catalog import home
 from creator.services import Ctx
 from creator.ui import show
 from creator.workspace import HOME_UNAVAILABLE, PUBLIC_WELCOME, home_text, owner_summary
@@ -51,6 +54,22 @@ async def start(message: Message, command: CommandObject, state: FSMContext, ctx
     ctx.bot_lists.pop(message.from_user.id, None)
     ctx.discard_pending_secrets(message.from_user.id)
     u = message.from_user
+    if command.args and command.args.startswith(("events_", "teams_", "pres_", "sub_", "lpayout_", "rs29_")):
+        if not own_private_chat(message):
+            await message.answer(PUBLIC_WELCOME)
+            return
+        chunks = command.args.split("_")[1:]
+        if len(chunks) != (2 if command.args.startswith("lpayout_") else 1):
+            await message.answer("Бот не найден. Ссылка устарела. Откройте /menu.")
+            return
+        if not all(s.isascii() and s.isdigit() and len(s) <= 19 and 0 < int(s) < 2**63 for s in chunks):
+            await message.answer("Бот не найден. Ссылка устарела. Откройте /menu.")
+            return
+    if command.args and command.args.startswith("rs29_"):
+        from creator.rs29_admin import open_panel
+        ctx.db.upsert_user(u.id, u.username, u.full_name, None)
+        await open_panel(message, ctx, int(command.args.removeprefix("rs29_")))
+        return
     if command.args and command.args.startswith("sub_"):
         from creator.handlers.subscription import screen
         try:
@@ -73,7 +92,7 @@ async def start(message: Message, command: CommandObject, state: FSMContext, ctx
         await open_from_start(message, ctx, bot_id, wid)
         return
     for prefix, label in (("events_", "События"), ("teams_", "Команды"),
-                          ("tracks_", "Треки"), ("pres_", "Оформление")):
+                          ("pres_", "Оформление")):
         if command.args and command.args.startswith(prefix):
             try:
                 bot_id = int(command.args.removeprefix(prefix))
@@ -85,19 +104,46 @@ async def start(message: Message, command: CommandObject, state: FSMContext, ctx
             if not b or b["owner_id"] != u.id:
                 await message.answer("Бот не найден или вы не владелец.")
                 return
+            from creator.content import callback
+            from creator.presentation import callback as appearance
+            if prefix == "pres_":
+                route = appearance(bot_id, "home")
+            elif b["template"] == {"events_": "clicker", "teams_": "refbot"}[prefix]:
+                route = callback(b, "home")
+            else:
+                await message.answer("Этот раздел недоступен для текущего шаблона. Откройте /menu.")
+                return
             await message.answer(
-                f"🔗 {label} бота ID {bot_id}. Откройте карточку бота в «Мои боты» для управления.",
-                reply_markup=main_kb(own_private_chat(message) and ctx.has_admin_panel(u.id)),
+                f"🔗 {label} бота ID {bot_id}",
+                reply_markup=ikb([btn(f"Открыть · {label}", route)], [btn("К карточке", f"b:{bot_id}:open")]),
             )
+            return
+    if own_private_chat(message) and (command.args or "").startswith("net_"):
+        import re
+        ticket=command.args[4:]
+        if re.fullmatch(r"[a-zA-Z0-9_-]{24}",ticket):
+            ctx.db.upsert_user(u.id,u.username,u.full_name,None)
+            await message.answer("🌐 Персональное задание сети. Награда поступит на ваш баланс Креатора.",
+                                 reply_markup=ikb([btn("Открыть задание",f"net:take:{ticket}")]))
+            return
+    if own_private_chat(message) and (command.args or "").startswith("job_"):
+        raw = command.args[4:]
+        if raw.isascii() and raw.isdigit() and len(raw) <= 18:
+            ctx.db.upsert_user(u.id, u.username, u.full_name, None)
+            await message.answer(f"Задание биржи №{int(raw)}", reply_markup=ikb(
+                [btn("Открыть задание", f"ad:job:{int(raw)}")], [btn("Все задания", "ad:jobs:0")]))
             return
     ref = None
     if command.args and command.args.startswith("ref") and command.args[3:].isdigit():
-        ref = int(command.args[3:])
+        raw = command.args[3:]
+        if raw.isascii() and len(raw) <= 16 and 0 < int(raw) < 2**52:
+            ref = int(raw)
     is_new = ctx.db.upsert_user(u.id, u.username, u.full_name, ref)
     if own_private_chat(message):
         summary = owner_summary(ctx.db, u.id)
         text = home_text(summary, new=is_new) if summary is not None else HOME_UNAVAILABLE
-        await message.answer(text, reply_markup=main_kb(ctx.has_admin_panel(u.id)))
+        await clear_legacy_keyboard(message, u.id)
+        await message.answer(text, reply_markup=home(ctx, u.id, summary))
     else:
         await message.answer(PUBLIC_WELCOME)
     if is_new and ref and ctx.db.user(u.id)["referrer_id"] == ref:
@@ -107,28 +153,61 @@ async def start(message: Message, command: CommandObject, state: FSMContext, ctx
             pass
 
 
+async def cancelled(target, state, ctx):
+    uid = target.from_user.id
+    data = await state.get_data()
+    current = await state.get_state()
+    await state.clear()
+    ctx.discard_pending_secrets(uid)
+    if own_private_chat(target) and ctx.is_admin(uid):
+        ctx.deletion_prompts.pop(uid,None)
+        if current and current.startswith(("Admin:", "StaffAccess:")):
+            from creator import bot_broadcast
+            bot_broadcast.clear_payload(uid)
+            return ikb([btn("← В админку","a:main"),btn(BTN_HOME,"home:main")])
+    if not own_private_chat(target):
+        return None
+    bid = data.get("bot_id")
+    if type(bid) is int and 0 < bid < 2**63:
+        row = ctx.db.bot(bid)
+        if row and row["owner_id"] == uid:
+            return ikb([btn("← К боту", f"b:{bid}:open"), btn(BTN_HOME, "home:main")])
+    if current == "BotList:search":
+        return ikb([btn("← К списку", "mybots"), btn(BTN_HOME, "home:main")])
+    ctx.bot_lists.pop(uid, None)
+    return home(ctx, uid, owner_summary(ctx.db, uid))
+
+
 @router.callback_query(F.data == "cancel")
 async def cancel_cb(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
-    await state.clear()
-    ctx.bot_lists.pop(cb.from_user.id, None)
-    ctx.discard_pending_secrets(cb.from_user.id)
-    await cb.message.edit_text("❌ Отменено. Можете начать заново или открыть меню.")
+    await show(cb, "Ввод отменён.", await cancelled(cb, state, ctx))
     await cb.answer()
 
 
 @router.message(F.text == "/cancel")
 async def cancel_cmd(message: Message, state: FSMContext, ctx: Ctx) -> None:
-    await state.clear()
-    ctx.bot_lists.pop(message.from_user.id, None)
-    ctx.discard_pending_secrets(message.from_user.id)
-    await message.answer("❌ Отменено. Можете начать заново или открыть меню.",
-                      reply_markup=main_kb(own_private_chat(message) and ctx.has_admin_panel(message.from_user.id)))
+    await message.answer("Ввод отменён.", reply_markup=await cancelled(message, state, ctx))
 
 
 @router.message(F.text == "/help")
 async def help_cmd(message: Message, ctx: Ctx) -> None:
-    from creator.handlers.info import help_text
-    await show(message, help_text(ctx), main_kb(own_private_chat(message) and ctx.has_admin_panel(message.from_user.id)))
+    from creator.handlers.info import help_kb, help_text
+    await show(message, help_text(ctx), help_kb(ctx))
+
+
+@router.message(Command("web"))
+async def web_cabinet(message: Message, ctx: Ctx, state: FSMContext) -> None:
+    if not own_private_chat(message):
+        await message.answer(PUBLIC_WELCOME)
+        return
+    if await state.get_state() is not None:
+        await message.answer("Завершите текущую настройку или нажмите /cancel.")
+        return
+    url = launch_url(ctx.cfg, ctx.miniapp_ready)
+    if not url:
+        await message.answer("Веб-кабинет пока не подключён. Используйте обычное меню.")
+        return
+    await show(message, "🌐 <b>Веб-кабинет</b>\nБоты, управление и отчёты. Платежи — в чате.", ikb([miniapp_btn(url)]))
 
 
 @router.message(Command("menu"))
@@ -144,7 +223,8 @@ async def workspace_menu(message: Message, state: FSMContext, ctx: Ctx) -> None:
     if summary is None:
         await message.answer(HOME_UNAVAILABLE)
         return
-    await show(message, home_text(summary), workspace_kb(bool(summary.total)))
+    await clear_legacy_keyboard(message, message.from_user.id)
+    await show(message, home_text(summary), home(ctx, message.from_user.id, summary))
 
 
 @router.callback_query(F.data.startswith("home:"))
@@ -152,16 +232,24 @@ async def workspace_nav(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
     if not own_private_chat(cb):
         await cb.answer("Откройте личный чат с ботом.", show_alert=True)
         return
-    if await state.get_state() is not None:
+    route = (cb.data or "").removeprefix("home:")
+    active = await state.get_state()
+    if active and active != "CRM:catalog":
         await cb.answer("Завершите текущую настройку или нажмите /cancel.", show_alert=True)
         return
-    route = (cb.data or "").removeprefix("home:")
+    if route == "main":
+        await state.clear()
+        ctx.bot_lists.pop(cb.from_user.id, None)
+        ctx.discard_pending_secrets(cb.from_user.id)
+    elif await state.get_state() is not None:
+        await cb.answer("Завершите текущую настройку или нажмите /cancel.", show_alert=True)
+        return
     if route == "main":
         summary = owner_summary(ctx.db, cb.from_user.id)
         if summary is None:
             await cb.answer(HOME_UNAVAILABLE, show_alert=True)
             return
-        await show(cb, home_text(summary), workspace_kb(bool(summary.total)))
+        await show(cb, home_text(summary), home(ctx, cb.from_user.id, summary))
     elif route == "create":
         from creator.handlers.create import choose_cb
         await choose_cb(cb, state, ctx)

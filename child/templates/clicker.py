@@ -15,6 +15,7 @@ from child.clicker_events_views import BTN_EVENTS
 from child.clicker_events_views import build_router as events_router
 from child.clicker_game import ClickerGame
 from child.db import fmt
+from child.inline_nav import entry as inline_entry
 from child.money import to_minor
 from child.templates import Setting, TemplateInfo
 from child.ui import btn, copy_btn, ikb, screen
@@ -44,6 +45,8 @@ INFO = TemplateInfo(
         Setting("withdraw_details_prompt", "Текст запроса реквизитов", "Укажите реквизиты для выплаты:"),
         Setting("required_channel", "Обязательный канал", "", "channel"),
         Setting("channel_url", "Ссылка на канал (для приватных)", "-"),
+        Setting("tgrass_task_reward", "Награда за задание TGrass (0 — выкл.)", 0, "float"),
+        Setting("tgrass_task_budget", "Общий бюджет заданий TGrass", 0, "float"),
     ],
     version=3,
     capabilities=("missions", "expeditions", "skills", "collection", "xp_ranking", "events"),
@@ -107,6 +110,7 @@ def build_router(app) -> Router:
         kb = ikb([btn(f"👆 ТАП (+{power})", "tap", ButtonStyle.SUCCESS)])
         return text, kb
 
+    @inline_entry(r, BTN_CLICK)
     @r.message(F.text == BTN_CLICK)
     async def click_screen(message: Message) -> None:
         u = app.db.user(message.from_user.id)
@@ -151,6 +155,7 @@ def build_router(app) -> Router:
                  [btn("🌿 Выбрать навык за XP", "adv:skills")])
         return text, kb
 
+    @inline_entry(r, BTN_UPGRADE)
     @r.message(F.text == BTN_UPGRADE)
     async def upgrades(message: Message) -> None:
         u = app.db.user(message.from_user.id)
@@ -177,11 +182,13 @@ def build_router(app) -> Router:
             pass
         await cb.answer("✅ Улучшено!")
 
+    @inline_entry(r, BTN_TOP)
     @r.message(F.text == BTN_TOP)
     async def top(message: Message) -> None:
         text, kb = ranking_view(app)
         await message.answer(text, reply_markup=kb)
 
+    @inline_entry(r, BTN_INVITE)
     @r.message(F.text == BTN_INVITE)
     async def invite(message: Message) -> None:
         uid = message.from_user.id
@@ -197,3 +204,5 @@ def build_router(app) -> Router:
     r.include_router(adventure_router(app))
     r.include_router(events_router(app))
     return r
+
+ADMIN_BUTTONS = [("📋 Задания", "adm:tasks")]

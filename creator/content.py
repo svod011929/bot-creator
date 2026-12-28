@@ -24,8 +24,8 @@ from child.star_tracks import SCHEMA as TRACK_SCHEMA
 from child.star_tracks import StarTracks
 from creator.bot_setup import MAX_JSON, TOKEN_LIKE, _read_object
 
-KINDS = {"r": "refbot", "s": "starbot", "c": "clicker", "t": "starbot"}
-CODES = {"refbot": "r", "starbot": "s", "clicker": "c"}
+KINDS = {"r": "refbot", "c": "clicker"}
+CODES = {"refbot": "r", "clicker": "c"}
 SCHEMAS = {"r": CLUB_SCHEMA, "s": STAR_SCHEMA, "c": EVENT_SCHEMA, "t": TRACK_SCHEMA}
 ENGINES = {"r": ReferralClub, "s": StarJourney, "c": ClickerEvents, "t": StarTracks}
 FORM_FIELDS = {"r": WIZARD_FIELDS, "s": EDITOR_FIELDS, "c": EVENT_FIELDS, "t": TRACK_FIELDS}
@@ -69,7 +69,7 @@ def decode(value):
 
 
 def callback(row, action, *, code=None):
-    code = code or CODES[row["template"]]
+    code = code or CODES.get(row["template"])
     if KINDS.get(code) != row["template"]:
         raise ContentError("Откройте каталог заново.")
     value = f"cnt:{encode(row['id'])}:{code}:{action}"

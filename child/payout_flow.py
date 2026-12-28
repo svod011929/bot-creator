@@ -51,12 +51,19 @@ def payout_keyboard(wid: int, app: ChildApp, *, can_reject: bool) -> InlineKeybo
 
 def build_job(app: ChildApp, destination: dict[str, Any], amount: float) -> dict:
     cfg = app.cfg if isinstance(app.cfg, dict) else {}
+    if app.info.key == "gram":
+        from child.files import read_config
+        cfg = read_config(app.dir)
     payload: dict[str, Any] = {
         "bot_id": int(cfg.get("bot_id") or 0),
         "method": "usdt_trc20",
         "status": JOB_AWAITING,
         "destination": dumps_destination(destination),
     }
+    if app.info.key == "gram":
+        from decimal import Decimal
+        payload["amount_asset"] = format(Decimal(amount) / 10000, "f")
+        return payload
     kind = cfg.get("lavepay_unit_kind")
     rate = cfg.get("lavepay_unit_rate")
     if kind == "usdt" and rate:
@@ -172,6 +179,10 @@ def build_payout_router(app: ChildApp) -> Router:
             return
         data = await state.get_data()
         await state.clear()
+        if app.info.key == "gram":
+            from child.gram_game import enabled
+            if not enabled(app, message.from_user.id):
+                return await message.answer("Вывод временно недоступен.")
         dest = {"address": address}
         await finish_request(message, app, data["amount"], dest, "usdt_trc20", public_details("usdt_trc20", dest))
 

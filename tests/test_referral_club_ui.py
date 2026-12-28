@@ -38,7 +38,7 @@ async def onboard(feed, session, uid):
 
 async def test_complete_club_session_preserves_legacy_cash_reward(tmp_path, bot, session):
     app, feed, clock = await setup(tmp_path, bot)
-    assert "🚀 Клуб" in [b.text for row in session.of(SendMessage)[-1].reply_markup.keyboard for b in row]
+    assert "🚀 Клуб" in [b.text for row in session.of(SendMessage)[-1].reply_markup.inline_keyboard for b in row]
     await feed(msg_update(A, "🚀 Клуб"))
     await onboard(feed, session, A)
     assert app.club.summary(A)["member"]["points"] == 20

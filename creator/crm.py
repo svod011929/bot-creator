@@ -21,6 +21,7 @@ BOT_STATUS = {"all": "Все", "running": "Запущены", "stopped": "Ост
               "restarting": "Перезапуск"}
 BOT_FLAGS = {"all": "Все", "vip": "VIP", "sale": "На продаже", "empty": "Нет остатка хостинга"}
 CLIENT_FLAGS = {"all": "Все", "paused": "Заказы на паузе", "banned": "Заблокированы", "withbots": "Есть боты"}
+WEB_CLIENT_FLAGS = {**CLIENT_FLAGS, "withoutbots": "Нет ботов", "errors": "Есть ошибки", "vip": "Есть VIP"}
 PAGE = 8
 TTL = 600
 MAX_SQL_ID = 2**63 - 1
@@ -144,7 +145,7 @@ class Draft:
 
 def preview(db: DB, cfg: Config, actor: int, uid: int, action: str, value: str, *, ts: int | None = None) -> Draft:
     _validate(cfg, actor, uid, action, value)
-    with db.tx():
+    with db.read_snapshot():
         if not db.user(uid):
             raise CRMError("Клиент не найден")
         p = profile(db, uid)
@@ -173,7 +174,7 @@ class Page:
 def _page(db: DB, fields: str, source: str, where: str, args: list, order: str, page: int) -> Page:
     if type(page) is not int or page < 0:
         raise CRMError("Некорректная страница")
-    with db.tx():
+    with db.read_snapshot():
         total = db.scalar(f"SELECT COUNT(*) FROM {source} WHERE {where}", *args)
         pages = max(1, (total + PAGE - 1) // PAGE)
         page = min(page, pages - 1)
@@ -215,21 +216,31 @@ def _search(db: DB, query: str, alias: str, name: str) -> tuple[str, list]:
     return f"(instr(crm_fold({alias}.username),?)>0 OR instr(crm_fold({alias}.{name}),?)>0)", [text, text]
 
 
-def clients(db: DB, stage: str = "all", flag: str = "all", query: str = "", page: int = 0) -> Page:
-    if not isinstance(stage, str) or not isinstance(flag, str) or stage not in ("all", *STAGES) or flag not in CLIENT_FLAGS:
+def clients(db: DB, stage: str = "all", flag: str = "all", query: str = "", page: int = 0,
+            *, extended: bool = False) -> Page:
+    flags = WEB_CLIENT_FLAGS if extended else CLIENT_FLAGS
+    if not isinstance(stage, str) or not isinstance(flag, str) or stage not in ("all", *STAGES) or flag not in flags:
         raise CRMError("Неизвестный фильтр")
     where, args = ["1=1"], []
     if stage != "all":
         where.append("COALESCE(p.stage,'normal')=?")
         args.append(stage)
     where.append({"all": "1=1", "paused": "p.orders_paused=1", "banned": "u.banned=1",
-                  "withbots": "EXISTS(SELECT 1 FROM bots b WHERE b.owner_id=u.id AND b.deleted=0)"}[flag])
-    with db.tx():
+                  "withbots": "EXISTS(SELECT 1 FROM bots b WHERE b.owner_id=u.id AND b.deleted=0)",
+                  "withoutbots": "NOT EXISTS(SELECT 1 FROM bots b WHERE b.owner_id=u.id AND b.deleted=0)",
+                  "errors": "EXISTS(SELECT 1 FROM bots b WHERE b.owner_id=u.id AND b.deleted=0 AND b.status='error')",
+                  "vip": "EXISTS(SELECT 1 FROM bots b WHERE b.owner_id=u.id AND b.deleted=0 AND b.vip=1)"}[flag])
+    with db.read_snapshot():
         predicate, params = _search(db, query, "u", "full_name")
         where.append(predicate)
         fields = ("u.id,u.username,u.full_name,u.banned,COALESCE(p.stage,'normal') AS stage,"
                   "COALESCE(p.orders_paused,0) AS orders_paused,"
                   "(SELECT COUNT(*) FROM bots b WHERE b.owner_id=u.id AND b.deleted=0) AS bots")
+        if extended:
+            fields += (",u.created_at,"
+                       "(SELECT COUNT(*) FROM bots b WHERE b.owner_id=u.id AND b.deleted=0 AND b.status='running') AS running,"
+                       "(SELECT COUNT(*) FROM bots b WHERE b.owner_id=u.id AND b.deleted=0 AND b.status='error') AS errors,"
+                       "(SELECT COUNT(*) FROM bots b WHERE b.owner_id=u.id AND b.deleted=0 AND b.vip=1) AS vip")
         return _page(db, fields, "users u LEFT JOIN crm_clients p ON p.user_id=u.id", " AND ".join(where),
                      args + params, "u.id DESC", page)
 
@@ -248,7 +259,7 @@ def bots(db: DB, status: str = "all", template: str = "all", flag: str = "all", 
             args.append(value)
     where.append({"all": "1=1", "vip": "b.vip=1", "sale": "b.sale_price IS NOT NULL",
                   "empty": "b.hosting_balance<=0"}[flag])
-    with db.tx():
+    with db.read_snapshot():
         predicate, params = _search(db, query, "b", "title")
         where.append(predicate)
         fields = "b.id,b.owner_id,b.template,b.username,b.title,b.status,b.vip,b.sale_price,b.hosting_balance"

@@ -246,19 +246,19 @@ def calendar(content, page):
 def bot_list(ctx, uid, page=0):
     if not 0 <= page <= 1000000:
         raise ContentError("Откройте список заново.")
-    where = "owner_id=? AND deleted=0 AND template IN ('refbot','starbot','clicker')"
+    where = "owner_id=? AND deleted=0 AND template IN ('refbot','clicker')"
     total = ctx.db.scalar(f"SELECT COUNT(*) FROM bots WHERE {where}", uid)
     page = min(page, max(0, (total - 1) // 6))
     records = ctx.db.all(f"SELECT id,template,username FROM bots WHERE {where} ORDER BY id DESC LIMIT 6 OFFSET ?", uid, page * 6)
     text = (
         f"📚 <b>Контент моих ботов</b>\nСтраница {page + 1} · ботов: {total}\n\n"
-        "Выберите кликер, клуб или созвездия для работы с материалами."
+        "Выберите кликер или клуб для работы с материалами."
     )
     rows = []
     for row in records:
         name = row["username"] or ""
         label = "@" + name if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", name) else f"бот {row['id']}"
-        title = {"refbot": "🚀 Клуб", "starbot": "🌌 Созвездия", "clicker": "🎉 События"}[row["template"]] + " · " + label
+        title = {"refbot": "🚀 Клуб", "clicker": "🎉 События"}[row["template"]] + " · " + label
         rows.append([btn(title, callback(row, "home"))])
     if not records:
         text += "\n\nПока нет ботов с контентом. Создайте бот нужного шаблона."

@@ -13,6 +13,7 @@ from aiogram.filters import Filter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from child.inline_nav import entry as inline_entry
 from child.referral_club import INTERESTS, ONBOARD_OPTIONS, WIZARD_FIELDS, ClubError
 from child.withdrawals import is_owner
 
@@ -336,6 +337,7 @@ async def refresh_access(app, cb):
 def build_router(app):
     r = Router(name="referral-club")
 
+    @inline_entry(r, BTN_CLUB)
     @r.message(F.text == BTN_CLUB)
     async def open_club(message: Message, state: FSMContext):
         if message.chat.type != "private":

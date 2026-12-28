@@ -96,6 +96,16 @@ def child_flags(cfg, db, bot_id: int) -> dict[str, Any]:
     if not row or row["template"] not in PAYOUT_TEMPLATES:
         return flags
     shop = db.owner_lavepay_public(bot_id)
+    if row["template"] == "gram":
+        if not shop or shop.get("owner_id") != row["owner_id"] or not shop.get("merchant_id"):
+            return flags
+        prefix = f"{bot_id}:{row['owner_id']}:{shop['merchant_id']}:"
+        members = [int(x.strip()[len(prefix):]) for x in getattr(cfg, "gram_access", "").split(",")
+                   if x.strip().startswith(prefix) and re.fullmatch(r"[1-9][0-9]{0,17}", x.strip()[len(prefix):])]
+        live = bool(members and shop.get("payouts_enabled") and shop.get("status") == "active")
+        flags.update(gram_live=live, gram_members=members, gram_merchant=int(shop["merchant_id"]),
+                     lavepay_payouts_enabled=live, lavepay_unit_kind="usdt", lavepay_unit_rate="0.01")
+        return flags
     defaults = templates.info(row["template"]).defaults()
     settings = read_settings(Path(cfg.bots_dir) / str(bot_id), defaults)
     ready, kind, rate = unit_ready(row["template"], settings, shop)

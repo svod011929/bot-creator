@@ -14,9 +14,7 @@ from creator.db import now
 from creator.handlers import monetization as routes
 from creator.platform_config import change
 from tests.conftest import cb_update, msg_update
-from tests.test_creator_selection import OWNER
-
-pytest_plugins = ("tests.test_creator_selection",)
+from tests.test_creator_selection import OWNER, selection_fixture  # noqa: F401
 
 OTHER = 200
 ADMIN = 777
@@ -69,11 +67,11 @@ async def test_legacy_earn_entry_opens_new_bot_view_for_every_template(selection
     await feed(cb_update(OWNER, f"b:{bid}:g:earn"))
     assert "Заработок · 30 дней" in last(session).text
     assert "нет записи о заявке" in last(session).text
-    assert {f"mon:terms:{bid}:30", f"b:{bid}:bl", f"b:{bid}:mgram", f"b:{bid}:open"} <= set(paths(session))
+    assert {f"mon:terms:{bid}:30", f"b:{bid}:mgram", f"b:{bid}:open"} <= set(paths(session))
     assert (f"olp:{bid}" in paths(session)) == (template != "starbot")
     await feed(cb_update(OWNER, f"mon:terms:{bid}:30"))
     assert "Условия подключения" in last(session).text
-    assert {f"b:{bid}:tgr", f"b:{bid}:pf", f"b:{bid}:bl", f"b:{bid}:mgram"} <= set(paths(session))
+    assert {f"b:{bid}:tgr", f"b:{bid}:pf", f"b:{bid}:mgram"} <= set(paths(session))
     assert all(len(p.encode()) <= 64 for p in paths(session))
     assert len(last(session).text.encode("utf-16-le")) // 2 < 4096
 
@@ -132,8 +130,7 @@ async def test_terms_use_current_policy_prices_and_child_activity(selection):
     before = path.read_bytes(), ctx.db.conn.total_changes
     await feed(cb_update(OWNER, f"mon:terms:{bid}:7"))
     text = last(session).text
-    for expected in ("1,23 ₽", "минимум 2", "новые заявки приостановлены", "MGRAM / задания",
-                     "выполнено по базе бота (7 дней): 1", "Пользователей в базе: 1"):
+    for expected in ("1,23 ₽", "минимум 2", "новые заявки приостановлены", "Рассылки", "Пользователей в базе: 1"):
         assert expected in text
     assert before == (path.read_bytes(), ctx.db.conn.total_changes)
 
@@ -219,7 +216,7 @@ async def test_admin_conditions_reachable_and_private(selection):
     assert not session.of(EditMessageText)
 
 
-@pytest.mark.parametrize("action", ["tgr", "pf", "bl", "mgram"])
+@pytest.mark.parametrize("action", ["tgr", "pf", "mgram"])
 async def test_existing_network_screens_return_to_new_earn_menu(selection, action):
     ctx, feed, session, _ = selection
     bid = bot(ctx)

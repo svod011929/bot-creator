@@ -12,7 +12,6 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     LinkPreviewOptions,
-    ReplyKeyboardMarkup,
 )
 
 NO_PREVIEW = LinkPreviewOptions(is_disabled=True)
@@ -40,7 +39,7 @@ def screen(header: str, *main: str, details_lines: list[str] | None = None, expa
     return "\n\n".join(parts)
 
 
-async def show(target, text: str, kb: InlineKeyboardMarkup | ReplyKeyboardMarkup | None = None) -> None:
+async def show(target, text: str, kb: InlineKeyboardMarkup | None = None) -> None:
     """Редактирует сообщение на месте; при ошибке — answer. Превью отключено."""
     if isinstance(target, CallbackQuery):
         try:
@@ -86,7 +85,8 @@ def grid(buttons: list[InlineKeyboardButton], cols: int = 2) -> list[list[Inline
 
 
 def ikb(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[list(r) for r in rows if r])
+    from creator.menu_history import contextual
+    return InlineKeyboardMarkup(inline_keyboard=contextual([list(r) for r in rows if r]))
 
 
 def with_nav(rows: list[list[InlineKeyboardButton]], back_data: str | None = None,

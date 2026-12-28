@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import sqlite3
 import time
@@ -11,6 +12,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
+from creator import autoplan
 from creator import economics as ec
 from creator.finance_center import CASH_IN, CASH_OUT, MAX_AMOUNT, MIN_MONTH, current_month, shift_month, usd_minor
 from creator.handlers.access import private_admin
@@ -21,7 +23,7 @@ from creator.ui import btn, ikb, screen, show
 
 router = Router(name="economics")
 MONTH = re.compile(r"eco:(month|boostly):([0-9]{4}-(?:0[1-9]|1[0-2]))")
-INPUT = re.compile(r"eco:input:(hosting|withdrawal|tgrass|piarflow|boostly|mgram)")
+INPUT = re.compile(r"eco:input:(hosting|withdrawal|tgrass|piarflow|mgram|boostly)")
 TTL = 900
 DENIED = "Нет доступа"
 UNAVAILABLE = "Расчёт временно недоступен. Попробуйте позже."
@@ -60,10 +62,11 @@ def _home_view(ctx: Ctx):
                   details_lines=["Отчёт показывает внесённые поступления, выписки и локальные начисления раздельно.",
                                  "Калькуляторы используют ваши допущения. Они не меняют цены, выплаты и балансы."],
                   expandable=True)
-    return text, ikb([btn("📊 Отчёт по экономике", f"eco:month:{month}", "primary")],
+    return text, ikb([btn("⚡ Авторасчёт · доходы и ставки","eco:auto","primary")],
+                     [btn("📊 Отчёт по экономике", f"eco:month:{month}", "primary")],
                      [btn("🏠 Хостинг", "eco:input:hosting"), btn("💸 Комиссия вывода", "eco:input:withdrawal")],
                      [btn("📈 Сценарии рекламных ставок", "eco:net")],
-                     [btn("🚀 Сопоставление Boostly", f"eco:boostly:{month}")],
+                     [btn("📜 Архив Boostly", f"eco:boostly:{month}")],
                      [btn("⬅️ Финансы", "a:g:fin"), btn("📈 Монетизация", "a:g:integ")],
                      [btn("🏠 Админ-панель", "a:main")])
 
@@ -101,7 +104,7 @@ def _month_view(ctx: Ctx, month: str):
                   details_lines=lines + ["Импорт может быть неполным. Даже совпадение сумм не подтверждает полноту выписки.",
                                          "Начисления не вычитаются из поступлений: даты, валюты, расходы и обязательства "
                                          "могут различаться. Это не бухгалтерская прибыль."], expandable=True)
-    return text, ikb(_month_nav("month", month), [btn("🚀 Boostly · сопоставление", f"eco:boostly:{month}")],
+    return text, ikb(_month_nav("month", month), [btn("📜 Архив Boostly", f"eco:boostly:{month}")],
                      [btn("💰 Сверка", f"a:cash:{month}"), btn("🧾 Выписки", f"a:evidence:{month}")],
                      [btn("🛡 Обязательства", "a:obligations")], [btn("⬅️ Экономика", "eco:home"), btn("🏠 Панель", "a:main")])
 
@@ -122,19 +125,20 @@ def _boostly_view(ctx: Ctx, month: str):
                                  "Курс — только математический порог покрытия наград; без комиссий, налогов и иных расходов. "
                                  "Оплата внутри сети не является банковским поступлением.",
                                  "Существующие правила удержаний, ставок и доступности вывода не изменены."], expandable=True)
-    return text, ikb(_month_nav("boostly", month), [btn("🧮 Оценить ставку Boostly", "eco:input:boostly", "primary")],
+    return text, ikb(_month_nav("boostly", month),
                      [btn("🔎 Сверка Boostly", "a:blreview:0"), btn("📊 К отчёту", f"eco:month:{month}")],
                      [btn("⬅️ Экономика", "eco:home"), btn("🏠 Панель", "a:main")])
 
 
 def _network_view(ctx: Ctx):
-    lines = [f"{name}: {_money(_rate(ctx, key))} / задание" for key, name in ec.NETWORK_NAMES.items() if key != "mgram"]
+    lines = [f"{name}: {_money(_rate(ctx, key))} / задание"
+             for key, name in ec.NETWORK_NAMES.items() if key in ("tgrass", "piarflow")]
     text = screen("📈 Сценарии рекламных ставок", *lines, "MGRAM: нет единой ставки владельца в креаторе.",
                   details_lines=["Выберите сеть и введите предполагаемое поступление в рублях после комиссий сети "
                                  "и конвертации. Отдельно задайте награду, прочие расходы и резерв риска.",
                                  "Для MGRAM расчёт — произвольная модель, не расчёт существующих выплат."], expandable=True)
     return text, ikb([btn("TGrass", "eco:input:tgrass"), btn("PiarFlow", "eco:input:piarflow")],
-                     [btn("Boostly", "eco:input:boostly"), btn("MGRAM", "eco:input:mgram")],
+                     [btn("MGRAM · рассылки", "eco:input:mgram"), btn("Boostly · архив", "eco:input:boostly")],
                      [btn("⬅️ Экономика", "eco:home"), btn("🏠 Панель", "a:main")])
 
 
@@ -252,6 +256,16 @@ async def open_economics(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None
     try:
         if data == "eco:home":
             text, kb = _home_view(ctx)
+        elif data == "eco:auto":
+            text,kb = await asyncio.to_thread(autoplan.report,ctx)
+        elif data == "eco:ledger":
+            text,kb = await asyncio.to_thread(autoplan.ledger,ctx)
+        elif data == "eco:setup":
+            kind = "auto"
+            text = ("<b>Сервер и целевая маржа</b>\n\nВведите два числа через пробел. Стоимость сервера за 30 дней в ₽ "
+                    "и желаемый процент прибыли от выручки (от 0 до 99,99).\n\nПример · <code>3000 25</code>\n"
+                    "Настройка общая для Creator. Цены не меняются.")
+            kb = ikb([btn("Отмена","eco:auto")])
         elif data == "eco:net":
             text, kb = _network_view(ctx)
         elif match := MONTH.fullmatch(data):
@@ -290,19 +304,26 @@ async def scenario_input(message: Message, state: FSMContext, ctx: Ctx) -> None:
         return
     data = await state.get_data()
     kind, issued = data.get("kind"), data.get("issued")
-    if (kind not in ("hosting", "withdrawal", *ec.NETWORK_NAMES) or type(issued) is not int
+    if (kind not in ("auto", "hosting", "withdrawal", *ec.NETWORK_NAMES) or type(issued) is not int
             or not 0 <= int(time.time()) - issued <= TTL):
         await state.clear()
         await message.answer("Расчёт устарел. Откройте раздел заново.", reply_markup=ikb([btn("🧮 Экономика", "eco:home")]))
         return
     try:
-        if kind == "hosting":
+        if kind == "auto":
+            plan = autoplan.parse(message.text or "")
+            ctx.db.kv_set(autoplan.KEY,json.dumps(plan))
+            text,kb = await asyncio.to_thread(autoplan.report,ctx)
+        elif kind == "hosting":
             text, kb = _host_result(ctx, ec.parse_hosting(message.text or ""))
         elif kind == "withdrawal":
             text, kb = _withdrawal_result(ctx, ec.parse_withdrawal(message.text or ""))
         else:
             text, kb = _network_result(ctx, kind, ec.parse_network(message.text or ""))
     except ValueError:
+        if kind=="auto":
+            await message.answer("Введите цену и маржу, например 3000 25. Маржа должна быть меньше 100%.")
+            return
         hint = "Три значения; сумма заявки больше нуля." if kind == "withdrawal" else "Пять значений; дни 1–366, резерв 0–100%."
         await message.answer(f"Проверьте числа и разделители. {hint} Суммы до двух знаков, проценты 0–100%. Или /cancel.")
         return

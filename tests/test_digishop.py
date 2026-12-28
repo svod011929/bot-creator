@@ -165,6 +165,7 @@ async def test_admin_prices_show_unset_price(env):  # noqa: F811
     ctx.cfg.prices.pop("PRICE_DIGISHOP", None)
     await feed(msg_update(ADMIN, "/start"))
     await feed(cb_update(ADMIN, "a:prices"))
+    await feed(cb_update(ADMIN, "a:tariff:0"))
     labels = [b.text for b in inline(session.of(EditMessageText)[-1])]
     assert "Шаблон «Цифровой магазин», ₽: не задана" in labels
     await feed(cb_update(ADMIN, "a:price:PRICE_DIGISHOP"))
@@ -185,7 +186,10 @@ async def test_admin_bot_filters_have_labels_and_compact_rows(env):  # noqa: F81
         assert "Боты" in m.text
         assert all(len(row) <= 4 for row in m.reply_markup.inline_keyboard)
     assert "магазин" in m.text and "@my_shop_bot" in str(m.reply_markup)
-    filter_cbs = [b.callback_data for b in inline(m) if b.callback_data.startswith("a:bots:0:")]
+    await feed(cb_update(ADMIN,"a:filter:bots:0:digishop"))
+    m=session.of(EditMessageText)[-1]
+    filter_cbs = [b.callback_data for r in m.reply_markup.inline_keyboard[:-1] for b in r]
+    assert m.reply_markup.inline_keyboard[-1][0].callback_data=="a:bots:0:digishop"
     assert filter_cbs == [f"a:bots:0:{f}" for f in BOT_FILTERS]
 
 
@@ -433,7 +437,7 @@ async def test_child_catalog_and_admin_are_paged(tmp_path, bot, session):
         store.add_product(app.db, f"Item {i}", "", 100 + i, f"C{i}")
     await feed(msg_update(A, "/start"))
     menu = session.of(SendMessage)[-1]
-    assert [b.text for row in menu.reply_markup.keyboard for b in row][:2] == [digishop.BTN_CATALOG,
+    assert [b.text for row in menu.reply_markup.inline_keyboard for b in row][:2] == [digishop.BTN_CATALOG,
                                                                                digishop.BTN_MY_ORDERS]
     await feed(msg_update(A, digishop.BTN_CATALOG))
     m = session.of(SendMessage)[-1]
@@ -510,6 +514,7 @@ async def test_default_price_10_rub_on_sale_and_editable(env):  # noqa: F811
     assert ctx.template_on_sale("digishop") is True
     await feed(msg_update(ADMIN, "/start"))
     await feed(cb_update(ADMIN, "a:prices"))
+    await feed(cb_update(ADMIN, "a:tariff:0"))
     labels = [b.text for b in inline(session.of(EditMessageText)[-1])]
     assert any(lbl.startswith("Шаблон «Цифровой магазин», ₽: 10") for lbl in labels), labels
     await feed(msg_update(OWNER, "/start"))

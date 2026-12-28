@@ -39,7 +39,7 @@ async def test_help_screen_with_links(env):  # noqa: F811
     ctx, feed, session = env
     ctx.cfg.chat_url, ctx.cfg.channel_url, ctx.cfg.admin_url = CHAT, CHANNEL, "https://t.me/DDDDEVELOPER"
     await feed(msg_update(OWNER, "/start"))
-    assert "Помощь — /help" in session.of(SendMessage)[-1].text
+    assert ("❓ Помощь", "info:help") in kb(session.of(SendMessage)[-1])
     await feed(msg_update(OWNER, "📰 Информация"))
     assert ("❓ Помощь", "info:help") in kb(session.of(SendMessage)[-1])
     assert ("📄 Документы", "info:docs") in kb(session.of(SendMessage)[-1])
@@ -53,7 +53,8 @@ async def test_help_screen_with_links(env):  # noqa: F811
     assert LAVEPAY_SIGNUP_URL not in screen.text.replace(f'href="{LAVEPAY_SIGNUP_URL}"', "")
     assert screen.link_preview_options is not None and screen.link_preview_options.is_disabled is True
     assert kb(screen) == [("💬 Чат", CHAT), ("📢 Канал", CHANNEL), ("👑 Администратор", "https://t.me/DDDDEVELOPER"),
-                          ("⛔ Оповестить о проблеме", "info:report"), ("⬅️ Назад", "info:back")]
+                          ("⛔ Оповестить о проблеме", "info:report"), ("Биржа", "ad:home"),
+                          ("Сеть и ОП", "net:home"), ("📰 Информация", "info:back"), ("🏠 Главная", "home:main")]
     new = session.requests[before:]
     assert not [m for m in new if isinstance(m, SendMessage)]  # nothing sent to anyone
     await feed(cb_update(OWNER, "info:back"))
@@ -67,7 +68,8 @@ async def test_help_without_links_invents_nothing(env):  # noqa: F811
     await feed(cb_update(OWNER, "info:help"))
     screen = session.of(EditMessageText)[-1]
     assert "Оповестить о проблеме" in screen.text
-    assert kb(screen) == [("⛔ Оповестить о проблеме", "info:report"), ("⬅️ Назад", "info:back")]
+    assert kb(screen) == [("⛔ Оповестить о проблеме", "info:report"), ("Биржа", "ad:home"),
+                          ("Сеть и ОП", "net:home"), ("📰 Информация", "info:back"), ("🏠 Главная", "home:main")]
 
 
 async def test_invalid_configured_link_is_not_rendered(env):  # noqa: F811

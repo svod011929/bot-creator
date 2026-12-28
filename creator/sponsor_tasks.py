@@ -19,9 +19,9 @@ log = logging.getLogger("creator.sponsor_tasks")
 SOCK_NAME = "sponsor_tasks.sock"
 STATE = web.AppKey("sponsor_state", object)
 UPSTREAM_TIMEOUT = 10.0
-# Only the endpoints child gates actually call (child/tgrass.py, child/piarflow.py).
+# Only the endpoints the child gates and voluntary task center actually call.
 ALLOWED_PATHS: dict[str, frozenset[str]] = {
-    "tgrass": frozenset({"/offers", "/check"}),
+    "tgrass": frozenset({"/offers", "/check", "/tasks", "/task-check"}),
     "piarflow": frozenset({"/sponsors", "/sponsors/check"}),
 }
 
@@ -70,10 +70,35 @@ def check_path(provider: str, raw_path: str) -> tuple[str | None, int, str]:
     return path, 200, ""
 
 
+def task_center_allowed(db, bot_id: int) -> bool:
+    row = db.tgrass(bot_id)
+    if not row or row["status"] != "approved" or row["mode"] != "factory" or not row["api_key"]:
+        return False
+    return not db.one("SELECT 1 FROM tgrass_bots WHERE bot_id!=? AND status='approved' AND api_key=?",
+                      bot_id, row["api_key"])
+
+
 async def _request(request: web.Request) -> web.Response:
     state: State = request.app[STATE]
     auth = request.headers.get("Authorization", "")
     token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+    if request.match_info["provider"]=="network" and request.match_info["path"]=="offers":
+        from creator.ad_network import distribute
+        from creator.exchange import MarketDB
+        bid=state.db.scalar("SELECT bot FROM net_sites WHERE secret=?",token) if token else None
+        if bid is None:
+            return _error("unauthorized",404)
+        try:
+            payload=await request.json()
+        except (ValueError,TypeError):
+            return _error("bad_json",400)
+        uid=payload.get("uid") if isinstance(payload,dict) else None
+        if type(uid) is not int or not 0<uid<2**52:
+            return _error("bad_user",400)
+        if payload.get("op") is True:
+            from creator.op22 import check
+            return web.json_response({"url":await check(state,MarketDB(state.db),bid,uid)})
+        return web.json_response({"offers":distribute(MarketDB(state.db),bid,uid)})
     bot_id = state.db.sponsor_proxy_bot(token) if token else None
     if bot_id is None:
         return _error("unauthorized", 404)
@@ -88,6 +113,8 @@ async def _request(request: web.Request) -> web.Response:
     row = state.db.tgrass(bot_id) if provider == "tgrass" else state.db.pf(bot_id)
     if not row or row["status"] != "approved" or not row["api_key"]:
         return _error("not_approved", 403)
+    if provider == "tgrass" and path in ("/tasks", "/task-check") and not task_center_allowed(state.db, bot_id):
+        return _error("tasks_require_individual_key", 403)
     try:
         body = await request.json()
     except Exception:  # noqa: BLE001
@@ -97,7 +124,8 @@ async def _request(request: web.Request) -> web.Response:
     body.pop("bot_id", None)
     try:
         if provider == "tgrass":
-            data = await state.client("tgrass").request("POST", path, row["api_key"], body)
+            data = await state.client("tgrass").request("POST", "/check" if path == "/task-check" else path,
+                                                        row["api_key"], body)
         else:
             data = await state.client("piarflow").request("POST", path, body, auth=row["api_key"])
     except (TGrassError, PiarFlowError) as exc:

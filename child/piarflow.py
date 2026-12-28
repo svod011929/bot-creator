@@ -11,14 +11,17 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, User
 
 from child import sponsor_log as slog
 from child.db import ChildDB
 from child.sponsor_proxy import SponsorProxy
+from child.sponsor_rotation import BatchResult, SponsorOffer, link_identity, select_offers, unavailable_http
+
+if TYPE_CHECKING:
+    from aiogram.types import InlineKeyboardMarkup, User
 
 log = logging.getLogger("child.piarflow")
 
@@ -36,6 +39,7 @@ CREATE TABLE IF NOT EXISTS pf_shown (
     shown_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, link)
 );
+CREATE INDEX IF NOT EXISTS ix_pf_shown_at ON pf_shown(shown_at);
 CREATE TABLE IF NOT EXISTS pf_done (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -170,7 +174,64 @@ class PiarFlowGate:
         return items
 
     @staticmethod
+    def _rotation_items(data: dict | None) -> dict[str, str] | None:
+        if not isinstance(data, dict) or data.get("status") != "ok":
+            return None
+        rows = data.get("sponsors")
+        if not isinstance(rows, list) or len(rows) > 500:
+            return None
+        items: dict[str, str] = {}
+        for row in rows:
+            if not isinstance(row, dict) or link_identity(row.get("link")) is None:
+                return None
+            link, status = row["link"], row.get("status")
+            if status not in (*DONE_STATUSES, "unsubscribed") or (link in items and items[link] != status):
+                return None
+            items[link] = status
+        return items
+
+    async def _rotation_verify_links(self, uid: int, links: list[str]) -> tuple[dict[str, str] | None, bool]:
+        status, data, ms = await self._post("/sponsors/check", {"user_id": uid, "links": links})
+        items = self._rotation_items(data)
+        if items is None or set(items) - set(links):
+            return None, unavailable_http(status)
+        self._mark_done(uid, list(items.items()))
+        slog.log_done(log, _NET, "/sponsors/check", http_status=status, duration_ms=ms, tasks=len(items),
+                      statuses=slog.status_counts(items.values()), result="verified")
+        return items, False
+
+    async def rotation_fetch(self, u: User, limit: int) -> BatchResult:
+        uid = int(u.id)
+        status, data, ms = await self._post("/sponsors", {"user_id": uid, "chat_id": uid, "max_sponsors": limit})
+        items = self._rotation_items(data)
+        if items is None:
+            if data is None and status in (403, 404):
+                return BatchResult("empty")
+            return BatchResult("error", unavailable=unavailable_http(status))
+        old = [link for link, state in items.items() if state in DONE_STATUSES
+               and self._was_shown(uid, link) and not self._is_done(uid, link)]
+        if old:
+            await self._rotation_verify_links(uid, old[:limit])
+        candidates = [SponsorOffer(link, link, "🤖 Запустить бота" if "?start=" in link else "📢 Подписаться")
+                      for link, state in items.items() if state == "unsubscribed"]
+        selected = select_offers(candidates, limit)
+        self._mark_shown(uid, [o.link for o in selected])
+        slog.log_done(log, _NET, "/sponsors", http_status=status, duration_ms=ms, tasks=len(items),
+                      statuses=slog.status_counts(items.values()), result="show_gate" if selected else "no_tasks")
+        return BatchResult("offers", selected) if selected else BatchResult("empty")
+
+    async def rotation_verify(self, u: User, pending: tuple[SponsorOffer, ...]) -> BatchResult:
+        items, unavailable = await self._rotation_verify_links(int(u.id), [o.link for o in pending])
+        if items is None:
+            return BatchResult("error", unavailable=unavailable)
+        # Missing response entries are unconfirmed, not successful subscriptions.
+        left = tuple(o for o in pending if items.get(o.link) not in DONE_STATUSES)
+        return BatchResult("offers", left) if left else BatchResult("complete")
+
+    @staticmethod
     def keyboard(links: list[str]) -> InlineKeyboardMarkup:
+        from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
         rows = []
         for i, link in enumerate(links, 1):
             label = "🤖 Запустить бота" if "?start=" in link else "📢 Подписаться"

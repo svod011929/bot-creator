@@ -12,9 +12,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # Ключи цен, которые админ может менять из панели.
 # Денежные значения — в копейках (MONEY_KEYS), остальные — целые числа.
 PRICE_KEYS = {
+    "PRICE_GRAM": "Шаблон «GRAM Арена», ₽",
     "PRICE_CLICKER": "Шаблон «Кликер бот», ₽",
     "PRICE_REFBOT": "Шаблон «Реф. бот», ₽",
-    "PRICE_STARBOT": "Шаблон «Звёздный бот», ₽",
+    "PRICE_STARBOT": "Шаблон «RefStars», ₽",
     "PRICE_MICROTASKS": "Шаблон «Задания + проверка», ₽",
     "PRICE_DIGISHOP": "Шаблон «Цифровой магазин», ₽",
     "HOSTING_DAY_PRICE": "Хостинг, ₽ в сутки",
@@ -29,15 +30,13 @@ PRICE_KEYS = {
     # PiarFlow (Доп заработок)
     "PIARFLOW_REWARD": "PiarFlow: награда владельцу за 1 задание, ₽",
     "PIARFLOW_MIN_USERS": "PiarFlow: минимум пользователей в боте",
-    # Boostly (Доп заработок)
-    "BOOSTLY_REWARD": "Boostly: награда владельцу за 1 задание, ₽",
-    "BOOSTLY_MIN_USERS": "Boostly: минимум пользователей для заявки",
     # Вывод заработанного
     "WITHDRAW_MIN": "Вывод: минимальная сумма, ₽",
     "WITHDRAW_FEE_PERCENT": "Вывод: комиссия, %",
 }
 
 MONEY_KEYS = frozenset({"PRICE_CLICKER", "PRICE_REFBOT", "PRICE_STARBOT", "PRICE_MICROTASKS", "PRICE_DIGISHOP",
+                        "PRICE_GRAM",
                         "HOSTING_DAY_PRICE", "VIP_PRICE",
                         "TGRASS_REWARD", "PIARFLOW_REWARD", "BOOSTLY_REWARD", "WITHDRAW_MIN"})
 
@@ -114,17 +113,20 @@ class Config:
     piarflow_base_url: str = "https://piarflow.com/v1"
     piarflow_hub_api_key: str = ""  # API key хаб-бота для режима «трансляция» (или data/piarflow_hub.json)
     tgrass_hub_api_key: str = ""    # auth_token хаб-бота TGrass для «трансляции» (или data/tgrass_hub.json)
-    mgram_hub_api_key: str = ""     # Bot API key хаб-бота MGRAM для заданий в microtasks (или data/mgram_hub.json)
-    boostly_hub_api_key: str = ""   # API-ключ площадки Boostly (или data/boostly_hub.json); never given to children
+    mgram_hub_api_key: str = ""     # Retired compatibility field, never loaded
+    boostly_hub_api_key: str = ""   # Retired compatibility field, never loaded
     boostly_base_url: str = "https://www.boostlyofficial.online"
     webhook_public_base: str = ""   # public origin for dashboard URLs, e.g. https://bnbb.tech
     webhook_listen_host: str = "127.0.0.1"
     webhook_listen_port: int = 0    # 0 — listener off; Caddy should proxy /webhooks/* here
+    gram_access: str = ""
     child_lavepay_payouts: bool = False  # global flag; default OFF, no real child payouts
     child_lavepay_payouts_auto: bool = False
     child_lavepay_daily_limit_rub: int = 0  # 0 — no platform daily cap
     child_runtime: str = "process"  # process | shared
     owner_payout_key: str = ""  # Fernet or passphrase; never given to children
+    miniapp_url: str = ""  # dedicated HTTPS origin + /miniapp/
+    miniapp_port: int = 0  # loopback listener; 0 disables
 
     @property
     def approver(self) -> int | None:
@@ -241,15 +243,15 @@ def load_config(env_file: Path | None = None) -> Config:
         piarflow_base_url=(os.environ.get("PIARFLOW_BASE_URL", "").strip() or "https://piarflow.com/v1").rstrip("/"),
         piarflow_hub_api_key=os.environ.get("PIARFLOW_HUB_API_KEY", "").strip(),
         tgrass_hub_api_key=os.environ.get("TGRASS_HUB_API_KEY", "").strip(),
-        mgram_hub_api_key=os.environ.get("MGRAM_HUB_API_KEY", "").strip(),
-        boostly_hub_api_key=os.environ.get("BOOSTLY_HUB_API_KEY", "").strip(),
-        boostly_base_url=(os.environ.get("BOOSTLY_BASE_URL", "").strip() or "https://www.boostlyofficial.online").rstrip("/"),
         webhook_public_base=(os.environ.get("WEBHOOK_PUBLIC_BASE", "").strip() or "").rstrip("/"),
         webhook_listen_host=os.environ.get("WEBHOOK_LISTEN_HOST", "").strip() or "127.0.0.1",
         webhook_listen_port=_int("WEBHOOK_LISTEN_PORT", 0),
+        gram_access=os.getenv("GRAM_ACCESS", ""),
         child_lavepay_payouts=_flag("CHILD_LAVEPAY_PAYOUTS", False),
         child_lavepay_payouts_auto=_flag("CHILD_LAVEPAY_PAYOUTS_AUTO", False),
         child_lavepay_daily_limit_rub=max(0, _int("CHILD_LAVEPAY_DAILY_LIMIT_RUB", 0)),
         child_runtime=(os.environ.get("CHILD_RUNTIME", "process").strip().lower() or "process"),
         owner_payout_key=os.environ.get("OWNER_PAYOUT_KEY", "").strip(),
+        miniapp_url=os.environ.get("MINIAPP_URL", "").strip(),
+        miniapp_port=_int("MINIAPP_PORT", 0),
     )

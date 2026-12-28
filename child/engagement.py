@@ -15,7 +15,7 @@ from aiogram.types import CallbackQuery, Message
 TZ = ZoneInfo("Europe/Moscow")
 COMMON = {"start", "access", "interaction"}
 EVENTS = COMMON | {
-    "tap",
+    "tap", "star_daily", "star_code", "star_gift",
     "mission",
     "expedition_start",
     "expedition_complete",
@@ -59,13 +59,20 @@ STEPS = {
     ),
     "starbot": (
         ("access", "Подтверждённый допуск"),
-        ("card_open", "Открыли карточку"),
-        ("card_complete", "Верно прошли карточку"),
-        ("constellation", "Собрали созвездие"),
-        ("track_join", "Начали тематический маршрут"),
-        ("track_step", "Прошли этап маршрута"),
-        ("track_complete", "Завершили маршрут"),
-        ("track_claim", "Получили значок маршрута"),
+        ("interaction", "Взаимодействия"),
+        ("tap", "Успешный клик"),
+        ("star_daily", "Ежедневный бонус"),
+        ("star_code", "Активация промокода"),
+        ("star_gift", "Заявка на подарок"),
+    ),
+    "microtasks": (
+        ("access", "Подтверждённый допуск"),
+        ("interaction", "Допущенное взаимодействие"),
+    ),
+    "gram": (("access", "Подтверждённый допуск"), ("interaction", "Взаимодействие")),
+    "digishop": (
+        ("access", "Подтверждённый допуск"),
+        ("interaction", "Допущенное взаимодействие"),
     ),
 }
 SCHEMA = """

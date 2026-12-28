@@ -10,6 +10,7 @@ from aiogram.filters import Filter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from child.inline_nav import entry as inline_entry
 from child.star_catalog import CATEGORIES, CONSTELLATIONS, MISSIONS, SYMBOLS
 from child.star_journey import EDITOR_FIELDS, JourneyError, period
 from child.withdrawals import is_owner
@@ -321,7 +322,8 @@ def editor_view(app, uid):
             + "\nСохранение создаёт черновик; публикация подтверждается отдельно."
         )
         fields = [
-            button("✏️ " + label, f"sky:field:{field}:{version}") for field, label in zip(EDITOR_FIELDS, FIELD_LABELS, strict=True)
+            button("✏️ " + label, f"sky:field:{field}:{version}")
+            for field, label in zip(EDITOR_FIELDS, FIELD_LABELS, strict=True)
         ]
         rows = [[button("💾 Сохранить черновик", f"sky:save:{version}")]] + [fields[i : i + 2] for i in range(0, len(fields), 2)]
     else:
@@ -371,6 +373,7 @@ class ActiveEditor(Filter):
 def build_router(app):
     r = Router(name="star-journey")
 
+    @inline_entry(r, BTN_JOURNEY)
     @r.message(F.text == BTN_JOURNEY)
     async def open_menu(message: Message, state: FSMContext):
         await open_journey(message, state, app)

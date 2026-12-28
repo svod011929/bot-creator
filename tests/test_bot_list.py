@@ -135,6 +135,7 @@ async def test_dispatcher_page_search_filter_and_card_return(listing):
     await w.feed(msg_update(OWNER, "@DEMO_01_"))
     assert await w.state.get_state() is None
     assert "(1)" in last(w) and "Поиск: вкл" in last(w)
+    await w.feed(cb_update(OWNER, callback(w, ":filter")))
     await w.feed(cb_update(OWNER, callback(w, ":f:stopped")))
     assert "У вас пока нет ботов." in last(w) or "Боты по этому фильтру" in last(w)
     await w.feed(cb_update(OWNER, callback(w, ":reset")))
@@ -266,6 +267,7 @@ async def test_read_only_search_navigation_preserves_database_and_child_files(li
     await w.feed(cb_update(OWNER, callback(w, ":p:1")))
     await w.feed(cb_update(OWNER, callback(w, ":search")))
     await w.feed(msg_update(OWNER, "demo_"))
+    await w.feed(cb_update(OWNER, callback(w, ":filter")))
     await w.feed(cb_update(OWNER, callback(w, ":f:error")))
     await w.feed(cb_update(OWNER, callback(w, ":reset")))
     await w.feed(cb_update(OWNER, "mybots"))
@@ -446,11 +448,14 @@ async def test_my_bots_list_shows_user_counts(listing):
     await w.feed(msg_update(OWNER, "🤖 Мои боты"))
     text = last(w)
     assert f"ID {w.ids[0]}" in text and "2 👤" in text
-    labels = [b.text for row in keyboard(w) for b in row]
-    assert any("2 👤" in t and f"ID {w.ids[0]}" not in t and "@" in t for t in labels)
+    buttons = [b for row in keyboard(w) for b in row if b.callback_data == f"b:{w.ids[0]}:open"]
+    assert len(buttons) == 1
+    assert "@demo_01_bot · 2 👤" in buttons[0].text
+    assert f"ID {w.ids[0]} · @demo_01_bot · 2 👤" in text
 
 
 async def pick_template(w, key):
+    await w.feed(cb_update(OWNER, callback(w, ":filter")))
     await w.feed(cb_update(OWNER, callback(w, ":tpl")))
     await w.feed(cb_update(OWNER, callback(w, ":t:" + key)))
 
@@ -462,6 +467,9 @@ def _buttons(w):
 async def test_template_filter_is_one_compact_button_and_picker_submenu(listing):
     w = listing
     await w.feed(msg_update(OWNER, "🤖 Мои боты"))
+    assert sum(b.callback_data.endswith(":filter") for b in _buttons(w)) == 1
+    assert not any(":f:" in b.callback_data for b in _buttons(w))
+    await w.feed(cb_update(OWNER, callback(w, ":filter")))
     data = [b.callback_data for b in _buttons(w)]
     assert sum(1 for d in data if d.endswith(":tpl")) == 1 and not any(":t:" in d for d in data)
     assert any("Шаблон: Все" in b.text for b in _buttons(w))
@@ -470,12 +478,14 @@ async def test_template_filter_is_one_compact_button_and_picker_submenu(listing)
     await w.feed(cb_update(OWNER, callback(w, ":tpl")))
     assert "Выберите шаблон" in last(w)
     picks = [b.callback_data for b in _buttons(w) if ":t:" in b.callback_data]
-    assert len(picks) == 6 and all(len(d.encode()) <= 64 for d in picks)
+    assert len(picks) == 7 and all(len(d.encode()) <= 64 for d in picks)
     await w.feed(cb_update(OWNER, callback(w, ":back")))
     assert "Страница 1 из 3" in last(w) and "Шаблон: Все шаблоны" in last(w)
+    await w.feed(cb_update(OWNER, callback(w, ":filter")))
     await w.feed(cb_update(OWNER, callback(w, ":tpl")))
     await w.feed(cb_update(OWNER, callback(w, ":t:refbot")))
     assert "(7)" in last(w) and "Шаблон: Реферальный" in last(w)
+    await w.feed(cb_update(OWNER, callback(w, ":filter")))
     assert any(b.text == "✅ 🧩 Шаблон: Реферальный" for b in _buttons(w))
     await w.feed(cb_update(OWNER, callback(w, ":tpl")))
     assert any(b.text == "✅ Реферальный" for b in _buttons(w))
@@ -524,6 +534,7 @@ async def test_reset_clears_template_and_template_survives_pages_and_search(list
     await w.feed(cb_update(OWNER, callback(w, ":search")))
     await w.feed(msg_update(OWNER, "demo"))
     assert "Шаблон: Реферальный" in last(w) and "Поиск: вкл" in last(w)
+    await w.feed(cb_update(OWNER, callback(w, ":filter")))
     await w.feed(cb_update(OWNER, callback(w, ":f:running")))
     assert "Шаблон: Реферальный" in last(w) and "Статус: Запущен" in last(w)
     await w.feed(cb_update(OWNER, callback(w, ":reset")))

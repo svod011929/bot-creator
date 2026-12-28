@@ -10,13 +10,15 @@ from __future__ import annotations
 
 import logging
 import math
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import aiohttp
 from aiohttp import web
+
+from child.money import to_minor
 
 log = logging.getLogger("mgram.tasks")
 
@@ -47,11 +49,13 @@ def load_hub_key(cfg) -> str:
 
 
 def parse_reward(value: Any) -> float | None:
-    if value is None or value == "":
+    if value is None or value == "" or isinstance(value, bool):
         return None
     try:
         amount = float(value)
-    except (TypeError, ValueError):
+        if to_minor(value) != to_minor(amount):
+            return None
+    except (TypeError, ValueError, OverflowError):
         return None
     if not math.isfinite(amount) or amount < 0:
         return None
@@ -61,7 +65,7 @@ def parse_reward(value: Any) -> float | None:
 def _unwrap(payload: Any) -> dict | None:
     if not isinstance(payload, dict):
         return None
-    if payload.get("ok") is False:
+    if "ok" in payload and payload["ok"] is not True:
         return None
     inner = payload.get("data")
     if isinstance(inner, dict):
@@ -75,11 +79,13 @@ def _unwrap(payload: Any) -> dict | None:
 
 
 def _task_id(value: Any) -> int | None:
-    try:
+    if type(value) is int:
+        tid = value
+    elif isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 19:
         tid = int(value)
-    except (TypeError, ValueError):
+    else:
         return None
-    return tid if tid > 0 else None
+    return tid if 0 < tid <= 2 ** 63 - 1 else None
 
 
 def sanitize_task(raw: Any) -> dict | None:
@@ -90,10 +96,18 @@ def sanitize_task(raw: Any) -> dict | None:
         return None
     reward = parse_reward(raw.get("reward"))
     if reward is None:
+        if raw.get("reward") not in (None, ""):
+            return None
         reward = 0.0
     title = str(raw.get("title") or raw.get("button_text") or "Задание").strip() or "Задание"
     button = str(raw.get("button_text") or title).strip() or title
     link = str(raw.get("link") or "").strip()
+    try:
+        parsed = urlsplit(link)
+        if parsed.scheme not in {"http", "https", "tg"} or not parsed.netloc or parsed.username or parsed.password:
+            link = ""
+    except ValueError:
+        link = ""
     return {
         "id": tid,
         "title": title[:200],
@@ -117,7 +131,7 @@ def pending_tasks(payload: Any) -> list[dict]:
     seen: set[int] = set()
     for raw in rows:
         task = sanitize_task(raw)
-        if not task or task["status"] != "pending" or task["id"] in seen:
+        if not task or not task["link"] or task["status"] != "pending" or task["id"] in seen:
             continue
         seen.add(task["id"])
         public = {k: v for k, v in task.items() if k != "status"}
@@ -144,8 +158,10 @@ def completion_of(payload: Any, task_id: int) -> CheckResult:
         if not task or task["id"] != wanted:
             continue
         if task["status"] == COMPLETED:
-            return CheckResult(True, parse_reward(raw.get("reward")) if isinstance(raw, dict) else task["reward"],
-                               "completed", status=COMPLETED)
+            reward = parse_reward(raw.get("reward"))
+            if raw.get("reward") not in (None, "") and reward is None:
+                return CheckResult(False, None, "invalid_reward")
+            return CheckResult(True, reward, "completed", status=COMPLETED)
         status = task["status"] or "pending"
         return CheckResult(False, None, status, status=status)
     return CheckResult(False, None, "missing")
@@ -189,12 +205,12 @@ class MgramTasksClient:
             return None, "not_configured"
         sess = await self._sess()
         try:
-            async with sess.post(BASE + path, json=body) as resp:
+            async with sess.post(BASE + path, json=body, allow_redirects=False) as resp:
                 try:
                     data = await resp.json(content_type=None)
                 except Exception:
                     return None, "empty"
-                if resp.status >= 400:
+                if not 200 <= resp.status < 300:
                     return None, "error"
                 return data if isinstance(data, dict) else None, "ok" if isinstance(data, dict) else "empty"
         except TimeoutError:
@@ -260,7 +276,7 @@ async def handle_tasks(request: web.Request) -> web.Response:
     if bot_id is None:
         raise web.HTTPNotFound()
     body = await _read_json(request)
-    if body.get("bot_id") not in (None, bot_id) and _task_id(body.get("bot_id")) != bot_id:
+    if "bot_id" in body and _task_id(body["bot_id"]) != bot_id:
         raise web.HTTPNotFound()
     user_id = _task_id(body.get("user_id"))
     if user_id is None:
@@ -269,6 +285,8 @@ async def handle_tasks(request: web.Request) -> web.Response:
     if not client.enabled:
         return web.json_response({"ok": False, "reason": "not_configured", "tasks": []})
     tasks, reason = await client.fetch_pending(user_id)
+    if _auth_bot_id(request, state) != bot_id:
+        raise web.HTTPNotFound()
     if reason != "ok":
         return web.json_response({"ok": False, "reason": reason, "tasks": []})
     return web.json_response({"ok": True, "tasks": tasks})
@@ -280,7 +298,7 @@ async def handle_check(request: web.Request) -> web.Response:
     if bot_id is None:
         raise web.HTTPNotFound()
     body = await _read_json(request)
-    if body.get("bot_id") not in (None, bot_id) and _task_id(body.get("bot_id")) != bot_id:
+    if "bot_id" in body and _task_id(body["bot_id"]) != bot_id:
         raise web.HTTPNotFound()
     user_id = _task_id(body.get("user_id"))
     task_id = _task_id(body.get("task_id"))
@@ -290,6 +308,8 @@ async def handle_check(request: web.Request) -> web.Response:
     if not client.enabled:
         return web.json_response({"ok": False, "confirmed": False, "reason": "not_configured"})
     result = await client.check(user_id, task_id)
+    if _auth_bot_id(request, state) != bot_id:
+        raise web.HTTPNotFound()
     payload = {
         "ok": True,
         "confirmed": result.confirmed,
@@ -302,24 +322,12 @@ async def handle_check(request: web.Request) -> web.Response:
 
 
 def build_app(cfg, db, monitor=None) -> web.Application:
-    app = web.Application()
-    app[STATE] = ProxyState(cfg, db, monitor)
-    app.router.add_post("/tasks", handle_tasks)
-    app.router.add_post("/check", handle_check)
-    return app
+    """Retired endpoint; no external calls or financial mutations."""
+    return web.Application()
 
 
 async def start_proxy(cfg, db, monitor=None) -> web.AppRunner:
-    path = sock_path(cfg)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        path.unlink()
-    runner = web.AppRunner(build_app(cfg, db, monitor), access_log=None)
-    await runner.setup()
-    await web.UnixSite(runner, str(path)).start()
-    os.chmod(path, 0o600)
-    log.info("mgram tasks proxy listening on unix socket")
-    return runner
+    raise RuntimeError("MGRAM task integration retired")
 
 
 async def stop_proxy(runner: web.AppRunner | None, cfg=None) -> None:

@@ -10,12 +10,13 @@ from dataclasses import dataclass, replace
 from child import templates
 from creator.bot_setup import bot_url
 from creator.keyboards import STATUS_ICON, btn, ikb
+from creator.owner_catalog import pins
 from creator.tgrass import child_users_for_card
 
 STATUSES = {"all": "Все", "running": "Запущен", "stopped": "Остановлен",
             "restarting": "Перезапускается", "error": "Ошибка"}
 TEMPLATES = {"all": "Все шаблоны", "clicker": "Кликер", "refbot": "Реферальный",
-             "starbot": "Звёздный", "microtasks": "Микрозадачи", "digishop": "Магазин"}
+             "starbot": "RefStars", "microtasks": "Микрозадачи", "digishop": "Магазин", "gram": "GRAM"}
 SIZE, TTL, CACHE_LIMIT = 10, 900, 128
 NONCE = re.compile(r"[0-9a-f]{8}")
 QUERY = re.compile(r"[A-Za-z0-9_А-Яа-яЁё\- ]{1,32}")
@@ -94,10 +95,14 @@ def page(db, uid: int, view: View):
             args.append(int(query))
         else:
             text_query = query
+    pinned = pins(db, uid)
+    order = " ORDER BY id"
+    if pinned:
+        order = " ORDER BY (id IN (" + ",".join("?" for _ in pinned) + ")) DESC, id"
     if text_query:
         # SQLite LOWER/LIKE не понимают кириллицу, поэтому текст сверяем в Python (только боты владельца).
         found = [row for row in db.all("SELECT id,template,username,status,title FROM bots WHERE " + where
-                                        + " ORDER BY id", *args)
+                                        + order, *args, *pinned)
                  if text_query in str(row["username"] or "").casefold()
                  or text_query in str(row["title"] or "").casefold()]
         total = len(found)
@@ -107,7 +112,7 @@ def page(db, uid: int, view: View):
     total = db.one("SELECT COUNT(*) AS n FROM bots WHERE " + where, *args)["n"]
     view = replace(view, page=min(max(0, view.page), max(0, (total - 1) // SIZE)))
     rows = db.all("SELECT id,template,username,status FROM bots WHERE " + where
-                  + " ORDER BY id LIMIT ? OFFSET ?", *args, SIZE, view.page * SIZE)
+                  + order + " LIMIT ? OFFSET ?", *args, *pinned, SIZE, view.page * SIZE)
     return rows, total, view
 
 
@@ -139,13 +144,14 @@ def render(ctx, uid: int, view: View):
     # Компактный список; детали в expandable blockquote
     details = []
     buttons = []
+    pinned = pins(ctx.db, uid)
     for row in rows:
         try:
             title = templates.info(row["template"]).title
         except KeyError:
             title = "Неизвестный шаблон"
         name = "@" + row["username"] if bot_url(row) else "—"
-        n = child_users_for_card(ctx.cfg.bots_dir / str(row["id"]))
+        n = child_users_for_card(ctx.cfg.bots_dir / str(row["id"]), timeout=0.1)
         users_s = "н/д" if n is None else str(n)
         status_icon = STATUS_ICON.get(row["status"], "⚪")
         # Короткая метка на кнопке для компактности
@@ -153,6 +159,8 @@ def render(ctx, uid: int, view: View):
         short_name = name if len(name) <= 23 else name[:22] + "…"
         identity = f"ID {row['id']}" if name == "—" else short_name
         label = f"{status_icon} {identity} · {users_s} 👤 · {short_title}"
+        if row["id"] in pinned:
+            label = "📌 " + label
         buttons.append([btn(label, f"b:{row['id']}:open")])
         details.append(f"ID {row['id']} · {html.escape(name)} · {users_s} 👤 · {html.escape(title)}")
     if not rows:
@@ -174,12 +182,11 @@ def render(ctx, uid: int, view: View):
         nav.append(btn("Следующая ➡️", data(view, f"p:{view.page + 1}")))
     if nav:
         buttons.append(nav)
-    # Фильтры компактнее: активный помечен ✅, шаблон выбирается в подменю
-    filters = [btn(("✅ " if key == view.status else "") + label, data(view, "f:" + key))
-               for key, label in STATUSES.items()]
-    buttons.extend(filters[i:i + 2] for i in range(0, len(filters), 2))
-    buttons.append([btn(template_label(view), data(view, "tpl"))])
-    buttons.extend(([btn("🔎 Поиск", data(view, "search"))],
-                     [btn("📤 Экспорт", data(view, "export")), btn("Сбросить поиск и фильтр", data(view, "reset"))]))
+    if total or view.query or view.status != "all" or view.template != "all":
+        buttons.append([btn("🔎 Поиск", data(view, "search")), btn("Фильтры", data(view, "filter"))])
+        controls = [btn("📤 Экспорт", data(view, "export"))]
+        if view.query or view.status != "all" or view.template != "all":
+            controls.append(btn("Сбросить", data(view, "reset")))
+        buttons.append(controls)
     buttons.append([btn("🏠 Главная", "home:main")])
     return "\n".join(lines), ikb(*buttons), view

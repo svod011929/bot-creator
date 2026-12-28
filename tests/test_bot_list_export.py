@@ -58,6 +58,7 @@ async def test_export_lists_all_owner_bots_across_pages(listing):
 async def test_export_respects_status_filter(listing):
     w = listing
     await w.feed(msg_update(OWNER, "🤖 Мои боты"))
+    await w.feed(cb_update(OWNER, _button(w, ":filter")))
     await w.feed(cb_update(OWNER, _button(w, ":f:error")))
     rows = _rows(await _export(w))
     expected = sorted(r["id"] for r in w.ctx.db.all(
@@ -128,6 +129,7 @@ async def test_card_shows_hosting_ended_warning(listing):
 async def test_export_honors_template_filter(listing):
     w = listing
     await w.feed(msg_update(OWNER, "🤖 Мои боты"))
+    await w.feed(cb_update(OWNER, _button(w, ":filter")))
     await w.feed(cb_update(OWNER, _button(w, ":tpl")))
     await w.feed(cb_update(OWNER, _button(w, ":t:refbot")))
     rows = _rows(await _export(w))

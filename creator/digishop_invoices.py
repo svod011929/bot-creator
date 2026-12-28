@@ -82,12 +82,17 @@ class DigishopInvoiceService:
 
     async def poll_once(self) -> None:
         async with self._lock:
-            for bot in self.ctx.db.all("SELECT id FROM bots WHERE template=? AND deleted=0", TEMPLATE):
+            for bot in self.ctx.db.all("SELECT id,template FROM bots WHERE template IN (?, 'gram') AND deleted=0", TEMPLATE):
                 bot_id = bot["id"]
                 if not (self.bot_dir(bot_id) / "bot.db").exists():
                     continue
                 try:
-                    await self.process_bot(bot_id)
+                    if bot["template"] == "gram":
+                        from creator.gram_pay import process
+                        if getattr(self.ctx.cfg, "gram_access", ""):
+                            await process(self, bot_id)
+                    else:
+                        await self.process_bot(bot_id)
                 except Exception:  # noqa: BLE001
                     self.ctx.ops.item_failed("digishop")
                     log.exception("digishop poll failed bot=%s", bot_id)

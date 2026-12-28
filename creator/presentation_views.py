@@ -89,13 +89,13 @@ def home(studio):
         [button(studio, "👁 Действующее приветствие", "current:greeting")],
         [btn("🧩 Конструктор меню · 5A", f"dsg:{studio.row['id']}:open")],
     ]
-    if has_scene:
+    if has_scene and studio.template != "starbot":
         rows.append([btn("📚 Контент бота", content_callback(studio.row, "home"))])
     url = bot_url(studio.row)
     if url:
         rows.append([url_btn("🔗 Открыть дочернего бота", url)])
-    if has_scene:
-        text += "\n\nЧтобы участники увидели события или маршруты, подготовьте и опубликуйте контент в соответствующем разделе."
+    if has_scene and studio.template != "starbot":
+        text += "\n\nЧтобы участники увидели новые материалы, подготовьте и опубликуйте контент в соответствующем разделе."
     text += "\nПрименение сохраняет оформление. Запуск процесса и проверка ответа Telegram выполняются отдельно."
     rows.append([btn("🤖 Карточка бота", f"b:{studio.row['id']}:open")])
     return text, ikb(*rows)

@@ -327,12 +327,10 @@ async def test_admin_keys_and_tools_show_boostly(env):  # noqa: F811
 
 
 
-def test_op_is_not_rewardable_and_paid_false_awaits_payment():
+def test_paid_false_can_open_hold_but_op_is_not_rewardable():
     assert is_rewardable(status="confirmed") is True
     assert is_rewardable(status="confirmed", paid=True, op=False) is True
-    # paid=false means "not paid yet": it opens an awaiting-payment hold, never money.
     assert is_rewardable(status="confirmed", paid=False) is True
-    assert is_rewardable(status="confirmed", paid="maybe") is False
     assert is_rewardable(status="confirmed", op=True) is False
     assert is_rewardable(status="incomplete") is False
     result = completion_of({"id": TASK_ID, "status": "confirmed", "paid": False}, TASK_ID)

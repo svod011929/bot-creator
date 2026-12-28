@@ -22,6 +22,7 @@ from child.clicker_game import (
     skill_cost,
 )
 from child.db import fmt
+from child.inline_nav import entry as inline_entry
 
 BTN_ADVENTURE = "🧭 Приключение"
 SCOPES = {"story": "Старт", "day": "Сегодня", "week": "Неделя"}
@@ -211,6 +212,7 @@ def integer(raw: str) -> int:
 def build_router(app) -> Router:
     r = Router(name="clicker-adventure")
 
+    @inline_entry(r, BTN_ADVENTURE)
     @r.message(F.text == BTN_ADVENTURE)
     async def adventure(message: Message, state: FSMContext) -> None:
         if message.chat.type != "private":

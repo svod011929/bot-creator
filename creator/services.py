@@ -56,8 +56,11 @@ class Ctx:
     key_inputs: dict = field(default_factory=dict, repr=False)  # integration-key candidates, never FSM/DB
     subscription_checks: dict = field(default_factory=dict)
     bot_lists: dict = field(default_factory=dict)  # bounded ephemeral owner list views, no bot rows/credentials
+    admin_results: dict = field(default_factory=dict, repr=False)  # search result links only, no query text
     admin_bot_selections: dict[int, set[int]] = field(default_factory=dict, repr=False)
     ops: OpsMonitor = field(default_factory=OpsMonitor, repr=False)
+    deletion_prompts: dict = field(default_factory=dict, repr=False, init=False)
+    miniapp_ready: bool = False
     _runtime_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
     @property
@@ -67,6 +70,7 @@ class Ctx:
 
     async def delete_bot(self, bot_id: int) -> None:
         """Удаление бота: остановка, последняя синхронизация ОП TGrass, перенос файлов в корзину."""
+        self.db.assert_runtime_mutable(bot_id)
         await self.sup.stop(bot_id)
         if self.tgrass is not None:
             try:
@@ -126,7 +130,7 @@ class Ctx:
             if kind == "topup":
                 amount = int(rest[0])
                 ok = MIN_TOPUP_KOP <= amount <= MAX_TOPUP_KOP and len(rest) == 1
-                return (amount, "") if ok else (None, "Неверная сумма")
+                return (amount, "") if ok else (None, "Минимальное пополнение — 100 ₽.")
             if kind == "create":
                 d = self.db.draft(int(rest[0]))
                 if not d or d["user_id"] != uid or d["used"]:

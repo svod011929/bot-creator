@@ -14,9 +14,7 @@ from creator.presentation import callback as brand_callback
 from creator.states import Cabinet
 from tests.conftest import cb_update, msg_update
 from tests.test_child_bots import A, make
-from tests.test_creator_selection import OWNER
-
-pytest_plugins = ("tests.test_creator_selection",)
+from tests.test_creator_selection import OWNER, selection_fixture  # noqa: F401
 
 OTHER = 200
 TOKEN = "123456789:AAEexampleexampleexampleexample12345"
@@ -202,10 +200,10 @@ async def test_child_menu_and_public_page_use_published_design(tmp_path, bot, se
     await feed(msg_update(A, "/start"))
     doc = publish_child_design(app)
     await feed(msg_update(A, "/menu"))
-    menu = [[b.text for b in row] for row in last(session).reply_markup.keyboard]
+    menu = [[b.text for b in row] for row in last(session).reply_markup.inline_keyboard]
     assert menu[0] == [doc["current"]["order"][0]]
     assert design.BTN_PAGES in design.labels(menu)
-    assert "👤 Профиль" in design.labels(menu) and "💸 Вывод" in design.labels(menu)
+    assert "👤 Профиль" in design.labels(menu) and ("💳 Кошелёк" if template == "gram" else "💸 Вывод") in design.labels(menu)
     assert "⚙️ Админка" not in design.labels(menu)
     await feed(msg_update(A, design.BTN_PAGES))
     assert "Разделы" in last(session).text
@@ -215,7 +213,7 @@ async def test_child_menu_and_public_page_use_published_design(tmp_path, bot, se
     await feed(cb_update(A, data))
     assert session.of(AnswerCallbackQuery)[-1].show_alert
     await feed(msg_update(A, "/menu"))
-    assert design.BTN_PAGES not in [b.text for row in last(session).reply_markup.keyboard for b in row]
+    assert design.BTN_PAGES not in [b.text for row in last(session).reply_markup.inline_keyboard for b in row]
 
 
 async def test_child_pages_do_not_bypass_gate_or_accept_in_group(tmp_path, bot, session):

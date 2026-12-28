@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-import subprocess
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -12,15 +12,16 @@ from pathlib import Path
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramUnauthorizedError
+from aiogram.exceptions import TelegramAPIError, TelegramUnauthorizedError
 from aiogram.types import BotCommand
 
 from child import templates
 from child.files import write_config
+from child.premium_emoji import install as install_premium_emoji
 from creator.app import build_dispatcher
 from creator.billing import billing_loop
 from creator.child_payouts import ChildPayoutService
-from creator.config import PROJECT_ROOT, load_config
+from creator.config import load_config
 from creator.db import DB
 from creator.diagnostics import alert_loop
 from creator.lavepay import LavePayClient, LavePayService
@@ -32,6 +33,9 @@ log = logging.getLogger("creator")
 
 def dry_run() -> int:
     """Проверка без Telegram: БД, роутеры, сборка всех шаблонов дочерних ботов."""
+    from creator.rs29_mt import libraries
+    libraries()
+    print("[ok] автономные модули MTProto и QR")
     cfg = load_config()
     with tempfile.TemporaryDirectory() as tmp:
         cfg.data_dir = Path(tmp)
@@ -40,21 +44,38 @@ def dry_run() -> int:
         dp = build_dispatcher(ctx)
         print(f"[ok] конструктор: роутеров {len(dp.sub_routers)}, апдейты {dp.resolve_used_update_types()}")
         print(f"[ok] цены: { {k: ctx.price(k) for k in cfg.prices} }")
-        for t in templates.all_infos():
-            d = Path(tmp) / "bots" / t.key
-            write_config(d, {"token": "0:dry", "template": t.key, "owner_id": 1, "username": "dry_bot"})
-            res = subprocess.run([sys.executable, "-m", "child", "--dir", str(d), "--check"],
-                                 cwd=PROJECT_ROOT, capture_output=True, text=True)
-            status = "ok" if res.returncode == 0 else "FAIL"
-            print(f"[{status}] шаблон {t.button}: {res.stdout.strip() or res.stderr.strip()[-300:]}")
-            if res.returncode:
-                return 1
+        from child.__main__ import build_dispatcher as child_dispatcher
+        from child.core import ChildApp
+
+        try:
+            for t in templates.all_infos():
+                d = Path(tmp) / "bots" / t.key
+                write_config(d, {"token": "0:dry", "template": t.key, "owner_id": 1, "username": "dry_bot"})
+                app = ChildApp(d)
+                try:
+                    dispatcher = child_dispatcher(app)
+                    for uid in (1, 2):
+                        menu = app.menu(uid).inline_keyboard
+                        actions = [item.callback_data for row in menu for item in row if item.callback_data]
+                        if actions.count("tc:open") != 1 or any(len(value.encode()) > 64 for value in actions):
+                            raise ValueError(f"Недопустимая клавиатура {t.key}")
+                    print(f"[ok] шаблон {t.button} · {len(dispatcher.sub_routers)} роутеров")
+                finally:
+                    app.db.conn.close()
+        finally:
+            db.close()
     print("[ok] токен BOT_TOKEN " + ("задан" if cfg.bot_token else "НЕ задан — для запуска заполните .env"))
     print(f"[ok] админы: {len(cfg.admin_ids)}")
     print("[ok] TGrass: " + ("настроен источник или фабрика" if cfg.tgrass_enabled else "нет настроенного источника/фабрики"))
     print("[ok] PiarFlow: " + ("настроен источник или фабрика" if cfg.piarflow_enabled else "нет настроенного источника/фабрики"))
     return 0
 
+
+async def register_commands(bot, commands):
+    try:
+        await asyncio.wait_for(bot.set_my_commands(commands),timeout=5)
+    except (TelegramAPIError,TimeoutError,asyncio.TimeoutError):
+        log.warning("Telegram command registration unavailable. Continuing with existing commands.")
 
 async def run() -> None:
     cfg = load_config()
@@ -63,6 +84,11 @@ async def run() -> None:
     cfg.data_dir.mkdir(parents=True, exist_ok=True)
     db = DB(cfg.db_path)
     bot = Bot(cfg.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    from child.interface import Interface
+    bot.session.middleware(Interface(cfg.data_dir, "creator"))
+    owner = os.environ.get("CREATOR_BOT_OWNER_ID", "").strip()
+    if owner.isascii() and owner.isdigit() and 0 < len(owner) <= 19:
+        install_premium_emoji(bot, lambda: int(owner))
     try:
         me = await bot.get_me()
     except TelegramUnauthorizedError:
@@ -81,8 +107,6 @@ async def run() -> None:
     tasks: list[asyncio.Task] = []
     webhook_runner = None
     unsub_runner = None
-    mgram_proxy_runner = None
-    boostly_proxy_runner = None
     sponsor_proxy_runner = None
     from creator.integration_keys import value
     lave_key = value(cfg, "lavepay")
@@ -119,42 +143,55 @@ async def run() -> None:
     if cfg.webhook_listen_port:
         unsub_runner = await ctx.unsub.start(cfg.webhook_listen_host, cfg.webhook_listen_port)
         ctx.ops.listener_started("unsubscribe_webhook")
-    from creator.boostly import BoostlyService
-    from creator.boostly_tasks import events_loop as boostly_events_loop
-    from creator.boostly_tasks import start_proxy as start_boostly_proxy
-    from creator.boostly_tasks import stop_proxy as stop_boostly_proxy
-    from creator.mgram_hub import ensure_hub_key
-    from creator.mgram_tasks import start_proxy, stop_proxy
     from creator.sponsor_tasks import start_proxy as start_sponsor_proxy
     from creator.sponsor_tasks import stop_proxy as stop_sponsor_proxy
-    hub_status = await ensure_hub_key(
-        cfg,
-        bot_token=cfg.bot_token,
-        owner_id=cfg.approver or (next(iter(cfg.admin_ids), 0) if cfg.admin_ids else 0),
-    )
-    log.info("MGRAM hub ensure: %s", hub_status)
-    mgram_proxy_runner = await start_proxy(cfg, db, ctx.ops)
-    ctx.ops.listener_started("mgram")
     sponsor_proxy_runner = await start_sponsor_proxy(cfg, db, ctx.ops)
     ctx.ops.listener_started("sponsor")
-    ctx.boostly = BoostlyService(ctx)
-    boostly_proxy_runner = await start_boostly_proxy(cfg, db)
-    ctx.ops.listener_started("boostly")
-    tasks.append(ctx.ops.launch("boostly", boostly_events_loop(cfg, db, ctx.ops)))
     from creator.integrations import ensure_services, wait_and_sync
     ensure_services(ctx)
+    from child.emoji_packs import monitor as emoji_monitor
+    tasks.append(asyncio.create_task(emoji_monitor(bot,cfg.data_dir),name="creator:emoji-packs"))
+    from creator.autoplan import monitor
+    tasks.append(asyncio.create_task(monitor(ctx)))
+    from creator.rs29_worker import run as refstars_payments
+    tasks.append(asyncio.create_task(refstars_payments(ctx), name="creator:refstars-payments"))
     for network in ("tgrass", "piarflow"):
         tasks.append(ctx.ops.launch(network, wait_and_sync(ctx, network)))
     dp = build_dispatcher(ctx)
-    await bot.set_my_commands([BotCommand(command="start", description="Главное меню")])
+    commands = [BotCommand(command="start", description="Главное меню"),
+                BotCommand(command="bots", description="Мои боты"),
+                BotCommand(command="search", description="Найти функцию"),
+                BotCommand(command="help", description="Помощь"),
+                BotCommand(command="cancel", description="Отменить ввод")]
     started = await sup.start_all()
     tasks.append(ctx.ops.launch("runtime", ctx.runtime_loop()))
     log.info("Конструктор @%s запущен, поднято дочерних ботов: %s", me.username, started)
     billing = ctx.ops.launch("billing", billing_loop(ctx, notify))
     tasks.append(asyncio.create_task(alert_loop(ctx, notify_strict), name="creator:ops-alerts"))
+    miniapp_runner = None
     try:
-        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+        if cfg.miniapp_url or cfg.miniapp_port:
+            from creator.handlers.gate import _is_member, _targets
+            from creator.miniapp import start as start_miniapp
+
+            async def web_gate(uid: int) -> bool:
+                for target in _targets(ctx):
+                    if not await _is_member(bot, target["check"], uid):
+                        return False
+                return True
+
+            try:
+                miniapp_runner = await start_miniapp(db, cfg, web_gate, supervisor=sup, ops=ctx.ops)
+                ctx.miniapp_ready = True
+                log.info("Mini App: loopback listener started")
+            except Exception:  # noqa: BLE001 - optional feature; never log URL/credentials/exception contents
+                log.warning("Mini App: listener unavailable; Telegram menu remains available")
+        await register_commands(bot, commands)
+        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), close_bot_session=False)
     finally:
+        ctx.miniapp_ready = False
+        if miniapp_runner is not None:
+            await miniapp_runner.cleanup()
         billing.cancel()
         for t in tasks:
             t.cancel()
@@ -163,9 +200,7 @@ async def run() -> None:
             await webhook_runner.cleanup()
         if unsub_runner:
             await unsub_runner.cleanup()
-        await stop_proxy(mgram_proxy_runner, cfg)
         await stop_sponsor_proxy(sponsor_proxy_runner, cfg)
-        await stop_boostly_proxy(boostly_proxy_runner, cfg)
         shop_invoices.close()
         payouts = getattr(ctx, "payouts", None) or getattr(getattr(ctx, "lave", None), "payouts", None)
         if payouts is not None:

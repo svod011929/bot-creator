@@ -1,0 +1,7 @@
+[Unit]
+Description=Bot Creator - ежедневный бэкап баз
+
+[Service]
+Type=oneshot
+ExecStart=/opt/bot-creator/.venv/bin/python /opt/bot-creator/deploy/backup.py /opt/bot-creator/data /var/backups/bot-creator
+Nice=10

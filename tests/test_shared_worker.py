@@ -1,6 +1,11 @@
 """Shared worker: isolation, lifecycle, restricted environment. Process mode stays default."""
 import asyncio
+import json
+import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from child.core import ChildApp
 from child.files import write_config
@@ -162,3 +167,86 @@ async def test_crash_is_reported_in_status_and_other_bot_stays(tmp_path, monkeyp
     assert reply["ok"] and 2 in reply["running"]
     assert any(item["id"] == 1 for item in reply["exits"])
     await host.shutdown()
+
+
+async def test_duplicate_start_does_not_construct_second_app(tmp_path, monkeypatch):
+    from child import worker
+
+    path = tmp_path / "1"
+    _write_bot(path, 1, 10)
+    host = BotHost()
+    apps = []
+    original = worker.ChildApp
+
+    def counted(directory):
+        app = original(directory)
+        apps.append(app)
+        return app
+
+    async def fake_run(self, bot_id, app, bot):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(worker, "ChildApp", counted)
+    monkeypatch.setattr(BotHost, "_run", fake_run)
+    try:
+        replies = await asyncio.gather(host.start(path), host.start(path))
+        assert all(reply["ok"] for reply in replies)
+        assert len(apps) == 1
+    finally:
+        await host.shutdown()
+    with pytest.raises(sqlite3.ProgrammingError):
+        apps[0].db.scalar("SELECT 1")
+    assert not (await host.start(path))["ok"]
+
+
+async def test_worker_rejects_bad_command_and_wrong_bot_identity(tmp_path):
+    from child.worker import _handle
+
+    path = tmp_path / "1"
+    _write_bot(path, 1, 10)
+    host = BotHost()
+    for payload in ('[]', '{"cmd":[]}', '{"cmd":"stop","id":true}', '{"cmd":"start","id":2,"dir":"missing"}'):
+        assert not (await _handle(host, payload))["ok"]
+
+    assert not (await _handle(host, json.dumps({"cmd": "start", "id": 2, "dir": str(path)})))["ok"]
+    assert host.running_ids() == []
+
+
+async def test_worker_polling_stop_is_local_and_drains_updates():
+    host = BotHost()
+    entered, stopped, active = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    cleaned = asyncio.Event()
+    holder = {}
+
+    async def handler(event, data):
+        active.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cleaned.set()
+
+    def register(middleware):
+        holder["middleware"] = middleware
+
+    async def polling(bot, **kwargs):
+        assert kwargs["handle_signals"] is False and kwargs["close_bot_session"] is False
+        holder["update_task"] = asyncio.create_task(holder["middleware"](handler, None, {}))
+        entered.set()
+        await stopped.wait()
+
+    async def stop_polling():
+        stopped.set()
+
+    dp = SimpleNamespace(update=SimpleNamespace(outer_middleware=register), start_polling=polling,
+                         stop_polling=stop_polling, resolve_used_update_types=lambda: [])
+    task = asyncio.create_task(host._poll(dp, None))
+    try:
+        await asyncio.wait_for(entered.wait(), 1)
+        await asyncio.wait_for(active.wait(), 1)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        assert stopped.is_set() and cleaned.is_set()
+        assert holder["update_task"].done()
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)

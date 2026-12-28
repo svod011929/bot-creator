@@ -30,8 +30,8 @@ router = Router(name="staff")
 ROLE_LABELS = {"support": "Поддержка", "ops": "Техподдержка", "finance": "Финансы", "analyst": "Аналитик"}
 DURATION_LABELS = {"1d": "1 сутки", "7d": "7 дней", "30d": "30 дней", "forever": "Бессрочно"}
 # Known values only. Never display arbitrary database error strings or unknown templates.
-TEMPLATE_LABELS = {"clicker": "Кликер", "refbot": "Реф. бот", "starbot": "Звёздный бот",
-                   "microtasks": "Задания", "digishop": "Цифровой магазин"}
+TEMPLATE_LABELS = {"clicker": "Кликер", "refbot": "Реф. бот", "starbot": "RefStars",
+                   "microtasks": "Задания", "digishop": "Цифровой магазин", "gram": "GRAM Арена"}
 
 
 def _username(value: str | None) -> str:
@@ -209,7 +209,8 @@ def _staff_home(ctx: Ctx, uid: int, mask: int):
                (access.OPERATIONS, "🤖 Мониторинг ботов", "staff:bots:0:all"),
                (access.FINANCE, "💰 Финансовые отчёты", "staff:finance:7"),
                (access.ANALYTICS, "📊 Аналитика", "staff:analytics")]
-    rows = [[btn(label, path)] for bit, label, path in buttons if mask & bit]
+    rows = grid([btn(label, path) for bit, label, path in buttons if mask & bit],2)
+    rows.append([btn("🏠 В Креатор", "home:main")])
     return screen("🛠 Рабочая панель сотрудника", "Доступ только на чтение.", f"Срок: {_expiry(grant.expires_at)}",
                   details_lines=[label for bit, label in access.PERMISSIONS.items() if mask & bit]), ikb(*rows)
 

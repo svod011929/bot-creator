@@ -109,7 +109,13 @@ class Presentation:
 
     def effective(self, raw):
         defaults = templates.info(self.template).defaults()
-        return {key: raw.get(key, defaults.get(key, "")) for key in self.keys}
+        values = {key: raw.get(key, defaults.get(key, "")) for key in self.keys}
+        if self.template == "starbot":
+            from child.workspace import display_welcome
+            values["welcome"] = display_welcome(self.template, values["welcome"])
+            if values["launch_scene"] in ("academy", "focus", "off:academy", "off:focus"):
+                values.update(launch_scene="", launch_text="")
+        return values
 
     def clean(self, value):
         if isinstance(value, str):
@@ -149,6 +155,8 @@ class Presentation:
         d = dict(row)
         d["stale"] = d["identity_hash"] != self.identity
         d["values"] = json.loads(d.pop("values_json")) if not d["stale"] else {}
+        if self.template == "starbot" and not set(self.keys).issubset(d["values"]):
+            d.update(stale=True, values={})
         return d
 
     def _version(self, version):

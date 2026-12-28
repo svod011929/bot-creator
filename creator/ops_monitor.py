@@ -17,10 +17,9 @@ JOBS = {
     "digishop": ("Счета магазинов", 300),
     "tgrass": ("TGrass: локальные начисления", 300),
     "piarflow": ("PiarFlow: локальные начисления", 300),
-    "boostly": ("Boostly: опрос событий", 300),
 }
-PROVIDERS = ("tgrass", "piarflow", "mgram", "boostly")
-LISTENERS = ("sponsor", "mgram", "boostly", "lavepay_webhook", "unsubscribe_webhook")
+PROVIDERS = ("tgrass", "piarflow", "mgram")
+LISTENERS = ("sponsor", "lavepay_webhook", "unsubscribe_webhook")
 
 
 @dataclass

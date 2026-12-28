@@ -374,6 +374,7 @@ async def test_prices_screen_is_grouped(env):
     assert any("Цены и тарифы" in (t or "") for t in session.texts())
     last = session.of(EditMessageText)[-1]
     labels = [b.text for row in last.reply_markup.inline_keyboard for b in row]
-    assert any(t.startswith("— Шаблоны —") for t in labels)
-    assert any(t.startswith("— Хостинг и VIP —") for t in labels)
-    assert any("Кликер" in t for t in labels)
+    assert "Шаблоны" in labels and "Хостинг и VIP" in labels
+    await feed(cb_update(ADMIN,"a:tariff:0"))
+    last=session.of(EditMessageText)[-1]
+    assert any("Кликер" in b.text for row in last.reply_markup.inline_keyboard for b in row)

@@ -27,14 +27,15 @@ def paths(session):
 async def test_actual_admin_root_has_new_version_and_exact_layout(env):  # noqa: F811
     _, feed, session = env
     await feed(msg_update(ADMIN, "/admin"))
-    assert "меню 2.1" in latest(session).text
+    assert "меню 7Б.2" in latest(session).text
     assert rows(session) == [[link.data for link in row] for row in nav.ROOT]
     assert "/reply" not in latest(session).text
     await feed(cb_update(ADMIN, "a:main"))
     assert rows(session) == [[link.data for link in row] for row in nav.ROOT]
 
 
-@pytest.mark.parametrize("key", ["clients", "bots", "fin", "bc", "system", "settings", "integ", "maintenance", "providers"])
+@pytest.mark.parametrize("key", ["clients", "bots", "fin", "bc", "system", "settings",
+                                "integ", "maintenance", "providers", "reports", "more"])
 async def test_sections_render_and_return_to_panel(env, key):  # noqa: F811
     ctx, feed, session = env
     await feed(cb_update(ADMIN, f"a:g:{key}"))
@@ -43,7 +44,7 @@ async def test_sections_render_and_return_to_panel(env, key):  # noqa: F811
     assert expected.title in latest(session).text
     assert rows(session) == [[link.data for link in row] for row in expected.rows + (nav.footer(key),)]
     await feed(cb_update(ADMIN, "a:main"))
-    assert "меню 2.1" in latest(session).text
+    assert "меню 7Б.2" in latest(session).text
 
 
 @pytest.mark.parametrize("key", ["clients", "bots"])
@@ -58,9 +59,11 @@ async def test_direct_crm_catalog_returns_to_its_section(env, key):  # noqa: F81
     assert "Панель /" in latest(session).text
 
 
-async def test_team_visible_directly_and_legacy_links_still_resolve(env):  # noqa: F811
+async def test_team_visible_in_more_and_legacy_links_still_resolve(env):  # noqa: F811
     _, feed, session = env
     await feed(msg_update(ADMIN, "/admin"))
+    assert "a:g:more" in paths(session)
+    await feed(cb_update(ADMIN,"a:g:more"))
     assert "a:staff:0" in paths(session)
     await feed(cb_update(ADMIN, "a:staff:0"))
     assert "Команда и права" in latest(session).text and "a:main" in paths(session)

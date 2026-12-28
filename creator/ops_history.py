@@ -13,6 +13,7 @@ FILTERS = {
     "ref": ("Партнёрские", ("ref",)),
     "resale": ("Перепродажа", ("resale_buy", "resale_sell")),
     "withdraw": ("Вывод", ("withdraw", "withdraw_refund")),
+    "ads": ("Биржа", ("exchange_publisher", "exchange_reward", "exchange_reserve", "exchange_refund")),
     "other": ("Прочее", None),
 }
 GROUPED = tuple(k for _, kinds in FILTERS.values() if kinds for k in kinds)
