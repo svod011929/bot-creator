@@ -51,7 +51,7 @@ async def test_workspace_new_and_existing_owner(selection):
 @pytest.mark.parametrize("route,expected", [
     ("home:main", "Главная"), ("home:create", "Выберите шаблон"), ("home:bots", "Ваши боты"),
     ("home:cabinet", "Мой кабинет"), ("home:partners", "Партнёрская программа"),
-    ("home:market", "Перепродажа"), ("home:info", "Информация"),
+    ("home:market", "Перепродажа"), ("home:info", "Информация"), ("home:github", "GitHub"),
 ])
 async def test_workspace_all_routes_and_no_mutations(selection, route, expected):
     ctx, feed, session, state = selection
@@ -67,7 +67,7 @@ async def test_workspace_all_routes_and_no_mutations(selection, route, expected)
 
 
 @pytest.mark.parametrize("route", ["home:main", "home:create", "home:bots", "home:cabinet", "home:partners",
-                                  "home:market", "home:info"])
+                                  "home:market", "home:info", "home:github"])
 async def test_old_workspace_button_cannot_interrupt_active_wizard(selection, route):
     _, feed, session, state = selection
     await feed(msg_update(OWNER, "/start"))
@@ -96,7 +96,7 @@ async def test_new_private_screens_not_disclosed_in_group(selection, command):
 
 
 @pytest.mark.parametrize("route", ["home:main", "home:cabinet", "home:partners", "home:create", "home:bots", "tpl:clicker",
-                                  "create", "cab:main", "bal:create:1"])
+                                  "create", "cab:main", "bal:create:1", "home:github"])
 async def test_private_callbacks_reject_groups(selection, route):
     ctx, feed, session, state = selection
     await feed(msg_update(OWNER, "/start"))
@@ -108,6 +108,26 @@ async def test_private_callbacks_reject_groups(selection, route):
     assert not session.of(EditMessageText) and not session.of(SendMessage)
     assert await state.get_state() is None
     assert ctx.db.user(OWNER)["balance"] == before
+
+
+@pytest.mark.parametrize("has_bots", [False, True])
+async def test_creator_github_roundtrip(selection, has_bots):
+    ctx, feed, session, state = selection
+    await feed(msg_update(OWNER, "/start"))
+    if has_bots:
+        draft = ctx.db.create_draft(OWNER, "clicker", TOKEN, "fixture_bot", "Fixture")
+        ctx.db.materialize_draft(draft, 500)
+    await feed(msg_update(OWNER, "/menu"))
+    original = paths(session)
+    entries = [b for b in buttons(session) if b.text == "Хочу такой же Креатор"]
+    assert len(entries) == 1 and entries[0].callback_data == "home:github"
+    await feed(cb_update(OWNER, entries[0].callback_data))
+    assert "⭐" in latest(session).text and "Star" in latest(session).text
+    assert [b.url for b in buttons(session) if b.url] == ["https://github.com/svod011929/bot-creator/tree/main"]
+    assert paths(session) == ["home:main"]
+    await feed(cb_update(OWNER, "home:main"))
+    assert paths(session) == original
+    assert await state.get_state() is None
 
 
 async def test_cabinet_projection_and_copy_buttons(selection):

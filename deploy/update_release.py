@@ -28,9 +28,10 @@ APP = Path('/opt/bot-creator')
 SERVICE = 'bot-creator.service'
 BACKUPS = Path('/var/backups/bot-creator-updates')
 USER = 'botcreator'
-RELEASE = '7B.3'
+RELEASE = '7B.3.1'
 # Only explicitly reviewed runtimes are safe for code-only downgrade after startup.
 ROLLBACK_SAFE_RUNTIMES = {
+    '30cdf2fead54a1e8e64b28191f004efdf2db6652156c83e236c1220128436891': '7B.3',
     '546c8f5a530207f888ff8854046851d1425bd4470e4ddded4bfbb1abd49cb4f7': '7B.2',
     '572a88ad3e3afaf77bd4306a54019d349bc4a789c6fc5478004ad95ae16e5871': '7B.1',
     '6ea1dbf3c9dfbda8135c9bd905714a836be0be4f7ed92d5b24c5bb3349ee4b70': '7A.29.1',
@@ -446,6 +447,7 @@ QA_TARGET_TESTS = (
     'tests/test_refstars29.py',
     'tests/test_refstars291.py',
     'tests/test_creator_b1.py',
+    'tests/test_workspace_ui.py::test_creator_github_roundtrip',
     'tests/test_admin_b2.py',
     'tests/test_child_b3.py',
     *QA_6H2_TESTS,
@@ -508,6 +510,7 @@ QA_UI_TESTS = (
     'tests/test_refstars29.py',
     'tests/test_refstars291.py',
     'tests/test_creator_b1.py',
+    'tests/test_workspace_ui.py::test_creator_github_roundtrip',
     'tests/test_admin_b2.py',
     'tests/test_child_b3.py',
     'tests/test_child_workspace_ui.py',
@@ -568,7 +571,7 @@ def qa_validation_steps(python, work, base_release=None):
               '6G.5', '6G.5.1', '6G.6', '6H.1', '6H.2', '6H.3', '6H.4', '6H.4.1',
               '7A.1', '7A.2', '7A.2.1', '7A.3', '7A.4', '7A.5', '7A.6', '7A.7', '7A.8', '7A.9', '7A.10', '7A.11',
               '7A.12', '7A.13', '7A.14', '7A.15', '7A.16', '7A.17', '7A.18', '7A.19', '7A.20', '7A.21', '7A.22', '7A.23',
-              '7A.24', '7A.26', '7A.27', '7A.28', '7A.29', '7A.29.1', '7B.1', '7B.2'}
+              '7A.24', '7A.26', '7A.27', '7A.28', '7A.29', '7A.29.1', '7B.1', '7B.2', '7B.3'}
     targets = QA_UI_TESTS if base_release in recent else QA_TARGET_TESTS
     return (
         ('Ruff', [python, '-m', 'ruff', 'check', 'creator', 'child', 'tests', 'deploy', '--no-cache']),
@@ -883,7 +886,7 @@ def public_status(port=DEFAULT_PORT):
 
 
 def apply(source, manifest, *, full=False):
-    require(os.geteuid() == 0, 'Run as root: sudo bash update_7b3_interfaces.sh')
+    require(os.geteuid() == 0, 'Run as root: sudo bash update_7b3_1_github.sh')
     require(APP.is_dir() and not APP.is_symlink() and APP.resolve() == APP, 'Unsupported installation path')
     account = pwd.getpwnam(USER)
     base, names = plan(source, APP, manifest, verbose=True)
@@ -1000,7 +1003,7 @@ def console_link(bid, manifest):
     require(0<bid<2**63,"Неверный номер бота.")
     require(all(os.isatty(fd) for fd in (0,1,2)), "Подключение доступно только из личного терминала.")
     require(APP.is_dir() and not APP.is_symlink() and APP.resolve()==APP,'Unsupported installation path')
-    require(runtime_hash(APP)==manifest["runtime"],'Сначала установите обновление 7Б.3.')
+    require(runtime_hash(APP)==manifest["runtime"],'Сначала установите обновление 7Б.3.1.')
     require(safe_path(APP,"data/creator.db").is_file() and safe_path(APP,".env").is_file(),"Нет базы Креатора или .env")
     safe_path(APP,"data/.owner_payout_key")
     py=APP/".venv/bin/python"

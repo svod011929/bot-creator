@@ -11,7 +11,7 @@ from creator.handlers.access import own_private_chat
 
 TRAIL = ContextVar("owner_trail", default=None)
 SAFE = re.compile(
-    r"home:(?:main|info|market|partners|cabinet|create)|mybots|hub:(?:more|favs|found:[0-9]{1,3}|pick:[a-z]+:[0-9]{1,8}|rights:[0-9]{1,19})"
+    r"home:(?:main|info|market|partners|cabinet|create|github)|mybots|hub:(?:more|favs|found:[0-9]{1,3}|pick:[a-z]+:[0-9]{1,8}|rights:[0-9]{1,19})"
     r"|b:[0-9]+:(?:open|set|tips|g:(?:content|manage|hosting|earn)|vip|host|mgram|wh|tg)|bst:[0-9]+"
     r"|setup:[0-9]+:[a-z]+:(?:ready|settings|group:(?:appearance|rules))|olp:[0-9]+|dsg:[0-9]+:open"
     r"|brand:[a-zA-Z0-9]+:home|info:(?:help|docs|admin|doc:[a-z]+)|contest:view|ideas"

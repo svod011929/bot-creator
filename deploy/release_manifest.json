@@ -11,6 +11,7 @@
     "26942359068a5314b888baad2bbc67262292e07c58fee9ea9e4f3a069703ea02": "6B",
     "2ad0d985cd3a694c6e0c032bb071b3383128d12a38121f75506547b7930389d1": "6G.4",
     "2d412d6511504a18e876e5b6346a024f3fee7a9d32b700f8f7b9ae2a5fd5f2ec": "7A.19",
+    "30cdf2fead54a1e8e64b28191f004efdf2db6652156c83e236c1220128436891": "7B.3",
     "32bcb44bf38f80e0851b0ed896315fb56c18e7d1837e63332665d178eccac656": "7A.9",
     "33eba83d78d3d27b33f92aa3a2b667bc57c61ab58d888f37bf023d5794369d04": "7A.13",
     "38aa466689a4034d454db973dab367f9e6b3e34384f7fddbf2a77403922600eb": "7A.27",
@@ -80,9 +81,9 @@
     ".gitignore": "e523e8cae516928108ec214ad38bb8edfafbdb0021e9b93a88eec7a94a71baa6",
     "AI_AUDIT_TASK.md": "a684734dec80d44e360f68f77dd97bb1941b357017cf94d16ec7a7c3ad3dc95a",
     "AI_RULES.md": "394e6af2019dfbfa04bd39b8a5ec430238c84dbce4349f2a8ccd55c6f44a7622",
-    "CHANGES.md": "74a8ae50e17b0449e95f85c79c9d50e5b82750eeb909c1295eb35ce1003d25a5",
+    "CHANGES.md": "90e5c96dc144ac9bacff425245fed4f2a6aeb7f1c363aecc10aecd34f4a85970",
     "DESIGN.md": "6724975dbec73de96b8bbc9e3af9e2e73b6766d3d6f945e26bb5ea1a65481d23",
-    "README.md": "f68868c5cc80d408a499f2b1ea8d14c8e730e79820250e2e1e1bf1fce0958881",
+    "README.md": "f023e0bc7a1b344975c4dab25b8450b4637d9097bab313d52ef9c4e68a3d6ba4",
     "STAGE10_CHANGES.md": "e040cea6b14a7645e50af5740583f7bcb4ba532baad0aaa909d78c43fc4daf7a",
     "STAGE1_CHANGES.md": "8ddf2c9aefc4498ecfad8afda83fe15e474be2ed6231b93cd743a7a613ac6735",
     "STAGE2_CHANGES.md": "ae18858d5c15c7bb70aafc259089330cc406e6d6758abe0c345ace6f6add6e73",
@@ -221,7 +222,7 @@
     "creator/handlers/bot_setup.py": "bbb9a58b8ec465a320227987407eef6267170c82ec5b2de05d82110b47e858b9",
     "creator/handlers/bot_stats.py": "94f36ae84af791c17517e7c2a66223f5dd6502506fb4d224630b80d347be82b9",
     "creator/handlers/cabinet.py": "134d7de92c64a0d95893e41323ff6a56f61de5684e31be1b01fa1c875557cbbf",
-    "creator/handlers/common.py": "bd1c1719ba0ebe8d3779d08c6ec340c4307e10a0e85fb8dbbe15a7e33ad380b9",
+    "creator/handlers/common.py": "de11adb91c909fc6f6744c473c1d26f5219f07af24e696e57d9eb96f102635c1",
     "creator/handlers/content.py": "7fa21e4c512c98bcb73a321cfed13e5dae01288b708e68008d3932c5bd1bbd6f",
     "creator/handlers/contest.py": "5a5fdd55f2af5bbf742a3f101f74982c200f8dbad84668e73f8acf9ecf65005c",
     "creator/handlers/create.py": "1bdcff8cefc078a08d6abec269f1619b8d948fe8e977fd8ac7cbf4d9672e1f4c",
@@ -255,7 +256,7 @@
     "creator/income_center.py": "05842aa8e97dd7dd2b75ce5a71ca11c0313578a4084338463b0c9231eeb7532e",
     "creator/integration_keys.py": "4be158156a859d7a64b133adb180c916357f9eff0201e8ee3ce930e1bd821be1",
     "creator/integrations.py": "f1303fe2ec1f804e6228ff8b94a764fb7e41f9c573941e24d825a50c3a054961",
-    "creator/keyboards.py": "3bcb9844f2b264ff06a5eacc463cb43deda6af126832519abd8d36ae90ce5a9a",
+    "creator/keyboards.py": "ffbc750a153b456ed063bc470b9598e4b09e7f922c85fd7af95e5e24461a11d1",
     "creator/lavepay.py": "2e529ab8ef65d0a3457b3e3fb9c1b026f7baf7e3cc97af623bd37dcfece3145d",
     "creator/lavepay_signup.py": "8ef1072afc0690834b4a062190d9f4e863a4907b895137b499d5d076765a9561",
     "creator/legal.py": "8b0f8e3fbee19dec4a23a4ae6085270a5da755474ae76d705dc973c9b3f266c7",
@@ -277,7 +278,7 @@
     "creator/miniapp_security.py": "f58221d3fd3cec6de844a517d7f5e5ec3aafc5cab58672cb8a31aa9cf3bddc06",
     "creator/miniapp_settings.py": "5b6dd1bab02d98be6003a35ba9a26b07ea5bf33886ee67fdef72a9bc4675354c",
     "creator/miniapp_static/app.js": "f4c28a33f1e285ab006e86ef6f19c8376faa435aa87656da15226cc65aba0f52",
-    "creator/miniapp_static/index.html": "f406d1540c6f2e0081df8c9b0ddda6ff9e2dcf922833da7dbade454798e357ba",
+    "creator/miniapp_static/index.html": "a2cad4df131361cf9689d4815d7472339508426f8edc314d03e5a668699184c0",
     "creator/miniapp_static/rs29.css": "a4bfef36b3d9ff3ad11ba7e53392a503ce72a9dfee8e6104c845fd7026c663ce",
     "creator/miniapp_static/rs29.html": "32c29d7eba25d549e2e9613d442abb4670ec9b5d2044aea5d95a078c5a03fac0",
     "creator/miniapp_static/rs29.js": "b0688ce7c6fef24b64d65755b61af9e2d3c19d8a5d4901f02176ece7e4858139",
@@ -290,7 +291,7 @@
     "creator/ops_history.py": "21e9fd07d5d7c9754917658073c1b817c8311436bb503492d11b4f75b6fb8fb2",
     "creator/ops_monitor.py": "0bd872e121e2a617df173c413732298241a60d70c057588f38fa24c880bdc598",
     "creator/owner_catalog.py": "45ec891efdb8d207e5439bdb45551cecd4b14ba2fc88cacfd532f4c5de6d3e7e",
-    "creator/owner_nav.py": "d4593ec1153b5992410ade70dbb1ab1431b2bd1f53b24a7b4e1c96ca879e364d",
+    "creator/owner_nav.py": "8e78fef08b885821914040510547463f233a8af7dd574a92f0b18c9f19f47d14",
     "creator/owner_payouts.py": "1dbae4c0887c270b15b76eb7bb7743ed9a719d25ee8e44be9c74ec002f62c506",
     "creator/owner_ui.py": "b99066fcdd495753555397b3de563da0f3cf2a07cb94729cbee8288b9df33513",
     "creator/piarflow.py": "dbbf3ccda95603eb541bddbee742423474e61ad25835774c680c57b8d2c0a57d",
@@ -298,7 +299,7 @@
     "creator/presentation.py": "2061659d6a1310190f6a56f991e59fa47ccf5665794da88d214badf11cd7d3fd",
     "creator/presentation_views.py": "9ede7c4abdfdfd45fe7403eddbdabae9965bf96221e58e889809611c1c83536c",
     "creator/rs29.py": "48ab5d9bb0c9070701adb7c66a99ba3eac9fcf66c9cea526381973533faf67a8",
-    "creator/rs29_admin.py": "207f03b53ca37341256e40380810f9819b89169814bebbe5392f78bd00157e69",
+    "creator/rs29_admin.py": "286ba53efdd36f6f7837f3deb85b176d58015740f2f352c05b5d905271e29988",
     "creator/rs29_console.py": "798fca91cca57db0c894ae87f3c9061a6888fa96e5b257d3dd025ca6982f91e6",
     "creator/rs29_lib/pyaes-1.6.1-py3-none-any.whl": "d180ab8127a730312f65f7b822872cf2ef8c6ee43f596751ccfd280ee9bd7eb7",
     "creator/rs29_lib/pyasn1-0.6.5-py3-none-any.whl": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587",
@@ -328,7 +329,7 @@
     "deploy/bot-creator-backup.service": "3440b395e67af43c5516ce76c92f0422de1f766c7a6d1616d5f7d89d260a7955",
     "deploy/bot-creator-backup.timer": "ac4cc8f3569923e9bf7a22ffcc4145a60adab0aac3dff578c2aa2c3ac28c174d",
     "deploy/bot-creator.service": "3578c292262c880cd2d5bfcff46a48673fc6b0177f6e76fdb8fc19db85d380b2",
-    "deploy/update_release.py": "604997abcd8c7410910a265492c6e7a26b38b18213ca09f9ebd088c79b771651",
+    "deploy/update_release.py": "71c9dc81fa554f110ea17ca33f4c7b321b1cf3607d74e9b463f23fbf5d2d9b55",
     "docs/ADMIN_NAVIGATION_2_1_2026-12-12.md": "6751076f35abd8035c4b7cf003fd19d202d70191e5b0480204ca9f51a123e177",
     "docs/ADMIN_OPERATING_MODEL.md": "b5d53974dfe5b176c616f7a35c747ff4f61886ef85c60a763676b4f76aebb2b1",
     "docs/ADMIN_STAGE2A_2026-12-12.md": "43d5d8998a543d9c5cd7c81e3a1d9a4cb7f90d2c267661dd4ffbc29a51650e7b",
@@ -441,7 +442,7 @@
     "tests/test_clicker_events.py": "62c8d71462ccdd136a3acdab347fecdfa2e0189d916bf6bdd438c283a8f512cd",
     "tests/test_clicker_events_ui.py": "41d677409d9d7dbe22e40e1d0bf477fdcfe7e2e86212d59e06dc777a6ca5cbb4",
     "tests/test_contest.py": "817ebfb97739a390f9307bd8bbf56ad60b26c6c50d3002a79f775e597becc8b7",
-    "tests/test_creator_b1.py": "c59328651389161018cbe3eebf531db1bb7f77f6ebbe19dc7510d7263299bd0e",
+    "tests/test_creator_b1.py": "23fe82f2b360ab006903acb8ba31a07c0343ea4968ec37d21d6b7a1e9d73cb4a",
     "tests/test_creator_content.py": "ac2a2e4275ca851c0f88dac417707cd7d2ffe866019b7728daf8af2facf8db5d",
     "tests/test_creator_content_ui.py": "6dc3a270df89d6300c558ac932bd6532dcfa18398adc2c66f0ab624070f3bc47",
     "tests/test_creator_flow.py": "7d299549c21fa638e93710d56aa85434d093999e60a530b775f8d3031d208853",
@@ -558,7 +559,7 @@
     "tests/test_withdrawal_db.py": "1c07a3b548faa65c0c2416f01504c68e3f315fe95ab0550600a26fb25f348c08",
     "tests/test_withdrawal_history.py": "06a770bc2b4ab752f54faa2d5537c6318081961e0856a3ee0796e31d797ea282",
     "tests/test_workspace.py": "5ab9bfb95b79de37f917d3029d4a578f45b47f84315d6723d772290006076f7b",
-    "tests/test_workspace_ui.py": "18d04c9a2d06016200e0fb9bcfd8bc9fd9c041d0fb5fcbc9a0ba2c682a8473ba"
+    "tests/test_workspace_ui.py": "d0a6ad69871680ee4930c7e5d07c1c7df2218956762ff93c14bb210926fa597d"
   },
   "known": {
     ".cursorrules": [
@@ -575,7 +576,8 @@
       "e6d77ef04fba645ef6b769a1f4fcdaa1f7f2a7114e5ae73e8be255e5ba6fcfd2"
     ],
     ".gitignore": [
-      "923a437461105e4251ff5ff011f90d4d1c7c57969e1bf95abb41fe6de0f2fedc"
+      "923a437461105e4251ff5ff011f90d4d1c7c57969e1bf95abb41fe6de0f2fedc",
+      "e523e8cae516928108ec214ad38bb8edfafbdb0021e9b93a88eec7a94a71baa6"
     ],
     "AGENTS.md": [
       "e6d77ef04fba645ef6b769a1f4fcdaa1f7f2a7114e5ae73e8be255e5ba6fcfd2"
@@ -643,7 +645,8 @@
       "959458ee43b54d52b41909f5d0ee8c3907e70ebf1287311cefd27254d09fbc53",
       "5a4b5e8e55b182984d2cc7f63d861c35a082c68fcf70ccd2ad2770e9ac2b2717",
       "ac965fc5400ee2c9ed0516b3ec0ef45bbc57cd2f59d1c6024fb8d1c94d4b81b6",
-      "dfc53c30dda87803eeb1ffe73754ba74d0ce31ecf14874c3cee3c814a1c86938"
+      "dfc53c30dda87803eeb1ffe73754ba74d0ce31ecf14874c3cee3c814a1c86938",
+      "74a8ae50e17b0449e95f85c79c9d50e5b82750eeb909c1295eb35ce1003d25a5"
     ],
     "CLAUDE.md": [
       "e6d77ef04fba645ef6b769a1f4fcdaa1f7f2a7114e5ae73e8be255e5ba6fcfd2"
@@ -682,7 +685,8 @@
       "f0efd96526ccbf33f679a64c4ad41f005fd4aa27644bf8f5e54dd47cb748068e",
       "f5eb33e2909f742c190d14caf148402637c159e61472a81dfb1825f2e482fcd6",
       "fcc071af3c2dafca399d141d7c59293915d8874fbbeb9eb164677a4777d7a53d",
-      "e10169240f085ca2624710fd5eee6918acf43aa07c3b32e26bca8725db614697"
+      "e10169240f085ca2624710fd5eee6918acf43aa07c3b32e26bca8725db614697",
+      "f68868c5cc80d408a499f2b1ea8d14c8e730e79820250e2e1e1bf1fce0958881"
     ],
     "README_ARCHIVE.md": [
       "c17916ba331716d149fab0627c50c663c7f5bbc6b5c403190d29157b49f4cc0a"
@@ -780,6 +784,9 @@
     "child/clicker_game.py": [
       "360b195021c23c2e627f7c896d4f1e2afcd9044136347e02f0656382b3f9ff4e"
     ],
+    "child/compact.py": [
+      "5ab14de5cac3f35ab0c0546587d7ddd21f87b87253797080676041df97a1b05a"
+    ],
     "child/core.py": [
       "247306742d78119608a69d71b4ea893c82ead7f8d7308f569a1aa7df6440c731",
       "4a7541767e9cbc3171b3e795d6b56147485e9f0720f818fe5852b9e9ed66de7d",
@@ -808,7 +815,8 @@
       "dac891ed624723ed81ee7dc6711c9ac000f9abf3c804c1225b5965d1d4d866cd",
       "ef12afa75523cdf6cdf3651ff3e88829228bb1a5702ec42478b1803d46603b77",
       "73169fac0656328b12104060e854e2c349c59871b85357c8de44346f068938d3",
-      "fee6686e7412943518d05eafb425634f47a7b61c19b907066292b8ce979e99b3"
+      "fee6686e7412943518d05eafb425634f47a7b61c19b907066292b8ce979e99b3",
+      "0725d632948675d62537b723d24d558164c401787746ea344555ec80b3b0bd5c"
     ],
     "child/db.py": [
       "32f5f5231c524b3d411b7c5c767013a2f738e273a123aefc19a67fee294febff",
@@ -932,7 +940,8 @@
       "c5a4a3357cfc3f84c6819946cbf395fa15c48e44e3709e7ff07bb365b2310fa9",
       "27de18328a2bf49cde8f4b3de93104c0b5867fdaf0b222027166d6640abdc9cd",
       "5471603679bcf70f3790447fb8cfdbbbe7e88ba726246bd4767ba8f906598d2d",
-      "5625c7fd474d458c1bb97f925cea1390da50853149ea6c93c320b59571e9a6c3"
+      "5625c7fd474d458c1bb97f925cea1390da50853149ea6c93c320b59571e9a6c3",
+      "5444d2322f104ee969869b8cb8e1e139bee7f71340239525370b86ea409f5d50"
     ],
     "child/retention.py": [
       "d2a12a1da3d4ee4941bf288289dcdfbc36c78989952aa98cb0ee2ed377645144"
@@ -950,7 +959,8 @@
       "818e62527a124a856d3ed62ff449b9b7b35f42c8eafbb550764d508859113e10"
     ],
     "child/rs27_ui.py": [
-      "ec4126632efb4b091f3d32d3f68ded56bef4611a767f8ddd580fff398c667a44"
+      "ec4126632efb4b091f3d32d3f68ded56bef4611a767f8ddd580fff398c667a44",
+      "85f66016e0d5b755504df52d6f1f6eb21927f7ece8465f39c630538c4f5bbe1d"
     ],
     "child/rs28.py": [
       "70736ec7e2d9169d38b4550f53c2e7556178a9ecc87a415d73c561a331a277e4",
@@ -1116,7 +1126,8 @@
       "82756f060a45a3155d3941ce35921d463205affae4bd0b7e93a6acaf086713ef",
       "ec990b8f9ef0c8d88326076eb5ee2712f05953c42a480705bbc8775a1d30c4ef",
       "9091c47491f52d5bb34f709e77ca68cde1737dd4bda5cf74e502e262e51b5303",
-      "c4f3ce7aa78306d83b12efaf09f189b9d264b59eccf55bd52e5d33746354aa00"
+      "c4f3ce7aa78306d83b12efaf09f189b9d264b59eccf55bd52e5d33746354aa00",
+      "b9239bfc5a900010c29f233aa052048d7dfa877accda58b3c7e019fedee8d8ca"
     ],
     "config.example": [
       "173a5e8aa00cb88bfefdd1ee91f9b9fd295406b9078cac6b3ac8f7903184d167"
@@ -1728,7 +1739,8 @@
       "fff133412eee8fb07ae501cd1c922ae445963816d87063c357345ae783e20793",
       "c898f9c1f16e2f892133a7ced9a909001b680de4785a09d4017c422c0f8ea796",
       "933cedad3135df6487e8349673d327ca71727393688a9c63716157ce08083933",
-      "c42d6bf5c0797fd33265b693b79472456b7b3b1436d0e45a78a10abee3d308f9"
+      "c42d6bf5c0797fd33265b693b79472456b7b3b1436d0e45a78a10abee3d308f9",
+      "f4c28a33f1e285ab006e86ef6f19c8376faa435aa87656da15226cc65aba0f52"
     ],
     "creator/miniapp_static/index.html": [
       "02dc966ea4211dcc5c0b2145f2239edf22eb28484dc03f6af723d4d56143b6ab",
@@ -1783,7 +1795,8 @@
       "5dc49b05631a5ae114a4281a29f6ca299b339bcb11d2ccc4b43ece735415406e",
       "a094078513dd813b08456c026d9432fb00b732f64a67c1c2099ac08a7f745d99",
       "7e914391685ae6940ffef262be4bc8285c0174ee5c7c033ff53379daa28a56e6",
-      "33c80ba4583c746949b953064338c69a1428a682bcb7191e2c9396f5601d7bfd"
+      "33c80ba4583c746949b953064338c69a1428a682bcb7191e2c9396f5601d7bfd",
+      "f406d1540c6f2e0081df8c9b0ddda6ff9e2dcf922833da7dbade454798e357ba"
     ],
     "creator/miniapp_static/rs29.css": [
       "a4bfef36b3d9ff3ad11ba7e53392a503ce72a9dfee8e6104c845fd7026c663ce"
@@ -1817,7 +1830,8 @@
       "dbb26f3ce6a628d1891abd8672401c8a202751ecaa08ca1a733959bc5a6bc6e6",
       "ebf2fe1f8d319fc54e402730aa9e605e17a22a0b0081621e02e0168a39351755",
       "fde202ecb9a82a613e83c5fe632be3f1b1b4bcc01cf2d3e4ed213e97f4e10d14",
-      "fe853aec5d21a07ba290ce8f977f8e9b34333c4872aad5ffda6572580368a17b"
+      "fe853aec5d21a07ba290ce8f977f8e9b34333c4872aad5ffda6572580368a17b",
+      "e6c08539c26a827283b0a909256edcc7487b6aa087acf7fa5da5b4d6064a457b"
     ],
     "creator/miniapp_views.py": [
       "008cf0489b0f06eca8afbc05c5f30447638dc63e6fe317d020cb1c491a33d31d",
@@ -1898,7 +1912,8 @@
       "a1478114e354345f8c87a8ead953ca17d144b085f0b89c744f82fae370ba3f58",
       "1a64866993401247206dced74f842846c8662daff6ee57980c5299d045f383e6",
       "78d986c2ab5248906f549ac7b7af42c26cbd0182b40de6b5fce489d09d4c9648",
-      "829e802eba4a32ff32ada8833a9c3f79f5ac9807e957599f2ddeb46660b56446"
+      "829e802eba4a32ff32ada8833a9c3f79f5ac9807e957599f2ddeb46660b56446",
+      "207f03b53ca37341256e40380810f9819b89169814bebbe5392f78bd00157e69"
     ],
     "creator/rs29_console.py": [
       "798fca91cca57db0c894ae87f3c9061a6888fa96e5b257d3dd025ca6982f91e6"
@@ -2106,7 +2121,8 @@
       "266073e584f597ab798e80a6a9e9b9595e5233d51bcf0762709330860f2c0758",
       "1ec213bedeeb06b86c961ea4606b0575742653fad4a0112367e3534481107462",
       "9f0765eda833c09b903a1efb1e785eecc040da39eda0a88ccc3cbf6cc6608bdc",
-      "9bcd31fa64bf58b546e7a763e965064a059d4b742b09b82f71116caa89d15e05"
+      "9bcd31fa64bf58b546e7a763e965064a059d4b742b09b82f71116caa89d15e05",
+      "788393462d4360edae8e0db16bf8f482ae3eb1bc1aa1443ecbb3281dcbda8164"
     ],
     "deploy/update_release.py": [
       "055a2c291cd3c23fc84662c4600141f71d0e7f7b1d69af1f8e4d8e850217dce1",
@@ -2171,7 +2187,8 @@
       "ba80e9cf8ef5b2a1b35c4b026a4033f3685cffb3ab6036c6a74b51bf52859691",
       "9b71c346679ee686e44f66abe9a68b89a726a6b571f1e08c0966c36dafed72e6",
       "0de34091558ed81ed710a374b264ed0b2fba68e1734416a8bc0d4cfd9f4c6f4b",
-      "651e986bfb0296d7ffedd2ecbea65f1db04f46d81299ec2b810fa42ce334c257"
+      "651e986bfb0296d7ffedd2ecbea65f1db04f46d81299ec2b810fa42ce334c257",
+      "604997abcd8c7410910a265492c6e7a26b38b18213ca09f9ebd088c79b771651"
     ],
     "deploy/upload.sh": [
       "14275040ccedec17466fbba44a528993610ee9475dbfa92a2185b843d8832d20"
@@ -2433,7 +2450,8 @@
       "a69b58ee4c2f0ca50b686e4b41c9540b2ede131c2e7c361e65df3622848e179e"
     ],
     "tests/test_715.py": [
-      "3dc9d1d31759c3f43fc2b97e9695341c84ba69e1d9b40e67437d60360e4d8d27"
+      "3dc9d1d31759c3f43fc2b97e9695341c84ba69e1d9b40e67437d60360e4d8d27",
+      "ec2f2db96361052cd0c6f62e29336a0c64c616d481c679872e418d295ae64a8a"
     ],
     "tests/test_716.py": [
       "78c98cd28016b87c411f8733ebd83bfe57858da72cc7231e3afd79d816148137"
@@ -2531,12 +2549,16 @@
       "4d44aabba52a0124ae19063042f8c496e35780e9cb1d9d05c22771ba76cce946",
       "24c97182d3a9edfac8c82ebba6a57f1e573a954434f2763f72c8424ecf008546"
     ],
+    "tests/test_child_b3.py": [
+      "9efa590cec97266a2d7b87db8b07379342273be4386387e89d4376e83f843ae7"
+    ],
     "tests/test_child_bots.py": [
       "15094f2047bc37c8cd948d6c5a5d223f9c8e1fd293688460311048988e203e29",
       "65efa7a37aed51741ce12f1ab63fbbaee30864c260eac77cf244dc619500a878",
       "745ec488ac1e4ed4a5348d994b8c3fdebba1aef1e9aa1e321a9d01a7997e3610",
       "c6d67086cfce993fdfc3e2cd5aae77aa86bff724b3d905de99e3139ef59c4fc4",
-      "1e4136e789176d8c5d7f6d5f5051d02257179f38e79be86c2e71985f7107bcef"
+      "1e4136e789176d8c5d7f6d5f5051d02257179f38e79be86c2e71985f7107bcef",
+      "02ba7a73474c6a091e0513d688d9c0382d4f3340aa12254ce78d62e39c717abb"
     ],
     "tests/test_child_commands.py": [
       "1ce9b3b8e3094102fedc8ff8908fbf8ec772b3ba1e8165f8cae7bae8abfa108e",
@@ -2564,7 +2586,8 @@
       "8c999394a03c1be49e1188b8a0faa88707dadd0fd5098461f6f1f8fc1d4843fe",
       "9a2b8971c5d8586bd874038256bd0d5779509b89ec31f0254e46fb9a3a865e79",
       "ca84b0a96e80c73bd87ad3fe421dd16bb3ea4bedbf9015e6a1cf2e27447a31bf",
-      "174e0d1c8aecb252208046d064d33be0bb423d557317daa53821bc4aa22c51b2"
+      "174e0d1c8aecb252208046d064d33be0bb423d557317daa53821bc4aa22c51b2",
+      "66e8d65989b04c9b1e348860cd18a87d2a84d365f82dd1ac9be3c1ad72c7a103"
     ],
     "tests/test_cleanup_safety.py": [
       "43aaf75afd6c01051a511b2b1219840d90512e40458179b634ce44492f052d25"
@@ -2725,7 +2748,8 @@
     "tests/test_inline_navigation_7a4.py": [
       "e6e0cc66b1e3ec7f710b1d44cf99bbe1b8b0fb82de141f86c44a7dba2106650c",
       "c092afeb6876e01eb347f4b8d08f1547df41ea71e4108c376a1a711e53b71baf",
-      "5418fe2dc539df748248bc05218e04e1d53431998b698073f41b1799251a1310"
+      "5418fe2dc539df748248bc05218e04e1d53431998b698073f41b1799251a1310",
+      "573ba5924585f4edf7e73334c0b64fd1ea2cce1b3c2d6ac1b24c4e65dbbe5531"
     ],
     "tests/test_integration_keys.py": [
       "173807a1ea14ce7bab24626616c9bf48e9a75f139f9053eed154bca5ce074aa0"
@@ -2736,7 +2760,8 @@
       "3027a562158a7a8bcd4c27d6b20a530147b46cc308d6f555650bf7bbfc2e0433"
     ],
     "tests/test_menu23.py": [
-      "c5d6b9a4a38062c5dfb18608eeddad8e8c0bb3b4634c57667864d10aab932027"
+      "c5d6b9a4a38062c5dfb18608eeddad8e8c0bb3b4634c57667864d10aab932027",
+      "c7cf6696905b7476a96b452c6f6e7147c52d86ab763ddfa80f51bfe3b8c5c329"
     ],
     "tests/test_menus_77.py": [
       "39d44aeeda7103a25cf84463b8c8d07fedc8d2cce81303b73f46d4e61acff2ec",
@@ -2903,13 +2928,15 @@
       "52305936e587125fbeaa5fffcbe7e77d990e24fb0953cd709ca583d008ed6161"
     ],
     "tests/test_refstars26.py": [
-      "77700469a5180b28a05cf54577354fdc832a30359266cc067a3bbed3feb875db"
+      "77700469a5180b28a05cf54577354fdc832a30359266cc067a3bbed3feb875db",
+      "48cbf2b70193d5f5f37c40cda6b76ae9ea9d5edae7a10c2e843fcabc86192b1e"
     ],
     "tests/test_refstars27.py": [
       "80b43fe4ca875b9e1eb87a11ce18b78a765ebf53de7f4cd67361e780971eaf02"
     ],
     "tests/test_refstars28.py": [
-      "a891e2f7a3beb6a284f1c4a5858e78b9c2dd0006079a53032f61f45ee62e3b96"
+      "a891e2f7a3beb6a284f1c4a5858e78b9c2dd0006079a53032f61f45ee62e3b96",
+      "60e5dd8a488fbcb2724a9d8d1fab20419f735b0676b1fddaae12e83a77d37ba5"
     ],
     "tests/test_refstars29.py": [
       "e60424b3665921f8e000a91cbce50e50d8273ea53264730f6309290d9b145f9a",
@@ -2942,7 +2969,8 @@
       "d9b9e508123a84d9c6ea2191a702011c7864348de46cacb96f52bc13329a98c9",
       "dde93bf1e49e639dcf3a2358c87dbd4d86c56e086c25d17b85d0886f0556f7f0",
       "f094a79691e8172c5ed64b579eb32fc3802935ad50a265a771d5cb2aab78a0c9",
-      "4c14da2c8e9947d468299ffaf6a70faac75b54a533a1f029aae27d919c162cb3"
+      "4c14da2c8e9947d468299ffaf6a70faac75b54a533a1f029aae27d919c162cb3",
+      "29e6f19a3e89dd51fa8f368ce9247fe1d548dac82e1ba273ea4556e82a1b38a2"
     ],
     "tests/test_reliability_6h2.py": [
       "3737b25a35f91bad9723b181039dd7bbdfa09a2e7c23861777fedc8123a83b18",
@@ -3076,7 +3104,7 @@
       "f3ff234a3ae93f9a5b81ee4f87f972b2a73b3c102666b76ab21b4630af0f9820"
     ]
   },
-  "release": "7B.3",
+  "release": "7B.3.1",
   "required_runtime": [
     "child/__init__.py",
     "child/__main__.py",
@@ -3201,7 +3229,7 @@
     "pyproject.toml",
     "requirements.txt"
   ],
-  "runtime": "30cdf2fead54a1e8e64b28191f004efdf2db6652156c83e236c1220128436891",
+  "runtime": "6ba4ee9c2c7a0ee77af82ac70ec58e6e7bb2481804a49b4a0f79933a4a0cc3a9",
   "runtime_by_release": {
     "0": {
       "child/__init__.py": "533b6482eef3b32bc00a37d2ed2d9e57affc99dfd43367eb584b937911f4e82f",
@@ -15739,6 +15767,236 @@
       "creator/presentation_views.py": "9ede7c4abdfdfd45fe7403eddbdabae9965bf96221e58e889809611c1c83536c",
       "creator/rs29.py": "48ab5d9bb0c9070701adb7c66a99ba3eac9fcf66c9cea526381973533faf67a8",
       "creator/rs29_admin.py": "829e802eba4a32ff32ada8833a9c3f79f5ac9807e957599f2ddeb46660b56446",
+      "creator/rs29_console.py": "798fca91cca57db0c894ae87f3c9061a6888fa96e5b257d3dd025ca6982f91e6",
+      "creator/rs29_lib/pyaes-1.6.1-py3-none-any.whl": "d180ab8127a730312f65f7b822872cf2ef8c6ee43f596751ccfd280ee9bd7eb7",
+      "creator/rs29_lib/pyasn1-0.6.5-py3-none-any.whl": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587",
+      "creator/rs29_lib/qrcode-8.2-py3-none-any.whl": "16e64e0716c14960108e85d853062c9e8bba5ca8252c0b4d0231b9df4060ff4f",
+      "creator/rs29_lib/rsa-4.9.1-py3-none-any.whl": "68635866661c6836b8d39430f97a996acbd61bfa49406748ea243539fe239762",
+      "creator/rs29_lib/telethon-1.46.0-py3-none-any.whl": "c56e55e4a1f95fde556fe13459a542fc758e8ba501c0bf76f2fc5d8409fa81cb",
+      "creator/rs29_mt.py": "406ec6e1cb4559a2e50ada893d767c4fa20c0c1d8591c9f314309cf2165f0456",
+      "creator/rs29_pair.py": "7243719975284907c0bd4d6dfcf94978e24562d8b61842c0c0c98490f0cfaf2e",
+      "creator/rs29_worker.py": "e22f84688b514b6617edaf39387ea0211d136fafaf86aa7e679fc07f157d29b6",
+      "creator/secretbox.py": "edb441b58984ed52b3c37dd43e0116a03943689b93ec3aa0d981470a7d5e1d8a",
+      "creator/services.py": "7cc3f2e96f8507c9d8d11435a8bbeec2c9536e553e64ad797657ed7794609c8d",
+      "creator/showcase.py": "5891f446a3189bcd3d066b574d7273fc311a91e1c666a8a558a57ee7f81a132d",
+      "creator/sponsor_sources.py": "a1a54e422164633c69fbed198aa37318cc08bad4037a03b7ffffe5fb4a259d53",
+      "creator/sponsor_tasks.py": "1e51da34a657f88dc4aa9c816bdf8ec8d46628ff0f45548064f098510572b60e",
+      "creator/staff_access.py": "213389a73d0b80c689d8eed0ec9223c83de165409118fe6e2899efd12e4aa2ff",
+      "creator/staff_views.py": "97991a692194378da473c1d0a9fdb98496bbcef5ab5444955d9debd9b17b665b",
+      "creator/states.py": "a302ce1fb7c5b812ed6d0f03cfef8b8d1490b02d4d3be4b3ab88e47cabea9c4a",
+      "creator/supervisor.py": "881c1f24f5b7d52ed763127d485a0564121e3d68d77dc74ba1657e1470cb4fbb",
+      "creator/template_selection.py": "425b7541b0c0b6cae02404c77eba0657da5df8e57d08024faab267873dd27215",
+      "creator/tgrass.py": "c7ec29ae207af1db53f292884ec151d61b39de706fb8c9863c243ada76a7734e",
+      "creator/ui.py": "16fd8c0e39ebf328421fbe66316425bf6ce914574c533a7d630ccea3f3c0d182",
+      "creator/ui_catalog.json": "aef09174f714be23eb3ce940f5010237c80a9cc84f409aa5ebc6df4e9a60c2e2",
+      "creator/unsubscribe_webhooks.py": "f5ef90ae6c42802b60896709ccd97391ba6d2de12b38a2e6c61a1aee08f5be45",
+      "creator/withdrawals.py": "f61e93e3404427731ba8fe1c5e6a52c0cc6eaa61fa9cb3989bad8b27450c3f4b",
+      "creator/workspace.py": "12c058d42ae64e5ae6d020f3ad08969da023325e16a72a99b70dfa2c84fc47d6",
+      "pyproject.toml": "c4c42ecf4d8d71f209303a2f32ccfc22342933653e685a8db12dfba72de2e4c2",
+      "requirements.txt": "91f2eafa4c677ea406d02dd3b8327e0f2384d34e24d2e01f31ed9b165db456ce"
+    },
+    "7B.3": {
+      "child/__init__.py": "533b6482eef3b32bc00a37d2ed2d9e57affc99dfd43367eb584b937911f4e82f",
+      "child/__main__.py": "78040febb89b18e489a698e9d35a85a0a22550ca594463b7e29201fdb1dcc0ff",
+      "child/ads.py": "485d672431187a6d863ae822127069a0920a130805d84238cf441aef2e4ff4c6",
+      "child/ads_ui.py": "7d389217bb958dc3cc955f3cad200dabb255ae1cab09de8951c2b5f273ea3fec",
+      "child/boostly.py": "d8980af6fd53003c09dc498207030bd79d4a1a0fb21f0cc593a630e691c70e96",
+      "child/checks.py": "928bcd555b7b6987abae6a587feae86f05f945e60664bae126ab5e8a019d12bb",
+      "child/clicker_adventure.py": "2e2d646f4c4bd4263e359b6f99b5760df368624792c9e8ac90392f0be507b07d",
+      "child/clicker_events.py": "f0fa6e32478f9db4dd8ae7140dcb42c56416ab0d828c9fc4f1f2481f78de54a3",
+      "child/clicker_events_views.py": "a9e1c66cd12f92de9e6eaae197c13ed57ac3d3788133901ee5041fadec3a18e5",
+      "child/clicker_game.py": "360b195021c23c2e627f7c896d4f1e2afcd9044136347e02f0656382b3f9ff4e",
+      "child/compact.py": "5ab14de5cac3f35ab0c0546587d7ddd21f87b87253797080676041df97a1b05a",
+      "child/core.py": "0725d632948675d62537b723d24d558164c401787746ea344555ec80b3b0bd5c",
+      "child/db.py": "134333447bd597f8336269b91619f84038bf1aed2abd36d3eb47c0a96a046b94",
+      "child/design.py": "c5775684873a7f84ec4094455717429a70782fcc2ad596d1cac987489109c3a7",
+      "child/digishop_store.py": "8518c9e8096ee696578d68051e44eb43b844d532f3e0108d3046d919ecddaa3e",
+      "child/emoji_map.json": "2d99194dab3f5b06067c04dfd92b7215b048667eab19f005a298be5fceeb63f9",
+      "child/emoji_packs.py": "e049c6457c34efe1171d969a02107ec03f42e16efb2af58ba2f4d66a6795ffe0",
+      "child/emoji_render.py": "9cb2b49d074ad955cc14bdc429c7bc1eae21e0879d8a668400ede5f80f1586cd",
+      "child/engagement.py": "6e207a9eed20e8bb90e8fba0058af6a5a9a3508ed8eb8bd582d143d453277a86",
+      "child/files.py": "704d6d7328e885cd8bf852df7f08cf1eba4e776ccfe107765245af6504af3922",
+      "child/gram_game.py": "b065a60042b423a7da19aca2731d4af4545895298ae3b58c0de8eb1e5cfcb90c",
+      "child/inline_nav.py": "d73181147f268c112dee7fcce91d6c0703a455e233ef3e1183be0b337bcbee8a",
+      "child/interface.py": "234e871435affd2d76547a6034c51ca73b10659dfd828edab1af1fbcda59a6da",
+      "child/lavepay_signup.py": "6b49daca4cc482b4ea3011a3fd3bc6f10caaa240810da6ae3d681de703798f54",
+      "child/mgram_proxy.py": "d81e508ce8f01d3c69d8fefdf17bb9bbfca380ad420f9399304f4f4f96c64ad6",
+      "child/money.py": "82b6dc247c1d62cd34feed1861cdff6cfb3a9adf96ad7dddaf92f3bdc46d49e4",
+      "child/money_migrate.py": "536bf470cc966c4cf3bbd3aede46ed5c0d21ba4ff6fa98f84617875bc98a3681",
+      "child/network_feed.py": "455cee6929e21d5c001fa44fc3e7154a74fc96a31e7691cd89ed6ebdccdb4f99",
+      "child/news_emoji.json": "5541a4bbdb13b92939b5e475747a2c8c01843a891c5b051006ea464272595cbb",
+      "child/payout_flow.py": "895c4f6372312d59c44f41fd06e319f69d04bbfdc13f2553344eb436cd703514",
+      "child/payouts.py": "9dd89282c1007e6d4789dc4651821c4fc9ae49287da978006266698f87b0eced",
+      "child/piarflow.py": "cf90e50ee3d8b7e9e1441a62b6d3490cce9853878acdf65ac6c66c985498a587",
+      "child/premium_emoji.py": "e10df992aaf24cef311341635465a86c2ece4400ca0eb6410022024b744d9126",
+      "child/presentation.py": "0066be58f3f21067a3ba128baa631b8f2f0e1c55e91cc570bbcf5c19052c2922",
+      "child/referral_club.py": "ae0eb0e6e35d4f42123cfe7024f3318185d577e4e965c5244bbdbf801053dd9d",
+      "child/referral_teams.py": "c1a8fec7b1258af9d72e5a082b35d09f6bd4e8bdec1baa02c59dc20a41dfcaec",
+      "child/referral_teams_views.py": "adbba348f8c7923fcf3192ea80ed5e9d3969a53202baa7bef73cc54536426e29",
+      "child/referral_views.py": "d21f76fec8cc1ba4dec254b871791c377f739d38fea9385ad95025f4e3997e6b",
+      "child/refstars.py": "288bf9a1f7a7a635d1895c6997aaa43fe64ddb67c7e1521483e80b58442fa445",
+      "child/refstars2.py": "5444d2322f104ee969869b8cb8e1e139bee7f71340239525370b86ea409f5d50",
+      "child/retention.py": "d2a12a1da3d4ee4941bf288289dcdfbc36c78989952aa98cb0ee2ed377645144",
+      "child/retention_ui.py": "37fa39de2b77feeb38e0647e1ce1e68d941fc17f26cfdda563560095cac79d96",
+      "child/rotation_metrics.py": "a3d9926eaeaf86ab4e8fd66d35b0b96c2e62283e472c8199e709bc7db4e73248",
+      "child/rs27.py": "86df9478d438c01f42fc12f48f4b56e9c40efeef5ea12dc6cbcc795c0de63cd5",
+      "child/rs27_support.py": "818e62527a124a856d3ed62ff449b9b7b35f42c8eafbb550764d508859113e10",
+      "child/rs27_ui.py": "85f66016e0d5b755504df52d6f1f6eb21927f7ece8465f39c630538c4f5bbe1d",
+      "child/rs28.py": "054c4fdbafcc26a3f6ae68c8a71b7f2d03e95ba9f431b8685ad0deec1250e4cb",
+      "child/rs29.py": "371a4061c964469244c84840092e652533940e07c8bcc920a75c4c09f0c1fa44",
+      "child/rs29_ui.py": "8150a032364a86be4435f0aa83ea25cca9225624597135ac459093638848e66b",
+      "child/rsplus.py": "00b2ed6ef54b82565742db5dc2d19288f3bb9304ffb2fabe9611e5a22c8d8572",
+      "child/sponsor_log.py": "e5cd40ecaa766056b10f54e69c4128f176abafda47e2837ca072334dd21c4c12",
+      "child/sponsor_proxy.py": "9597ad83a9f1b19e12d95ac04b43ff04e708c120d927d60e972152a4cc40ef5c",
+      "child/sponsor_rotation.py": "370df6d195197020710c9810d57fbd7cbf81f2d9ef21ab20466d00fd57496fc9",
+      "child/star_catalog.py": "88f4397d14910525aab03e6afec836b13962b4465ba803855ce9337a734633b6",
+      "child/star_journey.py": "89f20b25ef41785fc91e7860fca02a87d53e11f33c13cd69f64ccebdd8b75c34",
+      "child/star_tracks.py": "a60e6378e89ed91c6ef9c667d8c8c17eeb53c64a0901783806e986628dc92144",
+      "child/star_tracks_views.py": "324c66e267f85967c4d9dea58086723d83b6a013b7f65387c8dc092d915a87ef",
+      "child/star_views.py": "c216ad93305269d9362503cb00a7336dbbff17852cecc94402ae8ad631e9d6dc",
+      "child/star_withdrawals.py": "5cf93592a6e5583e6ef327c513fd93b6ece7a6dc24183d71f93fd19f4e31a105",
+      "child/subscription.py": "d44151e8b1815cafead1a970f82ece31c82e8f49895fd17567895be0e653d991",
+      "child/task_admin.py": "42550c4275b9fc67c11285d0201373a03f043f2fd4e88381012fe6f57575ef1c",
+      "child/task_center.py": "5a385dce2cada0f937ee804eeb79961b842332d2f64c4a2e7509e58b67e57ac4",
+      "child/task_center_ui.py": "bb65610d2f6a0dba3a1c5853d6ffa809b1451dde8dd14726f54855d6d6939275",
+      "child/templates/__init__.py": "2ddb03c7e2c0b67dce9bfdfed429a17fb2f74295b942e201c3814a7aeff79515",
+      "child/templates/clicker.py": "bafc221cb703e2e2cf49255f5f04ccf5089017f6c2a6d29ea13829c426a87631",
+      "child/templates/digishop.py": "c27cadb97ef82d41c9be482b6a4c1b3744137cc4f93a3fa5fbe26c4a29187a9a",
+      "child/templates/gram.py": "a2be1f781b6a67595736c9ea6a6d81b0cc852bc2de4caafcf949a473d2444f4f",
+      "child/templates/microtasks.py": "6aa66604d703a3ee57250b0b006fd99faa4a6825097c44eafb857246c7f7e77f",
+      "child/templates/refbot.py": "57b2ae645e34dcc01997777d57dab03a0f6aee58c666cd0bfdf058c1d0a25ddd",
+      "child/templates/starbot.py": "d1c925de972f1fdabdc7ed762e68a9e27b5ae64f59ce5bd0438d9a7b27029c22",
+      "child/tgrass.py": "481a5d02ec3df6a9682359a52d0a40868d4cc19652cd23372a3ed57f3737d193",
+      "child/tgrass_contract.py": "ced22eeb4e5c0ddc5c72e325d0a6cb32b815b4a0e60b39458766d4ec98b32f71",
+      "child/ui.py": "baf9bc9898e85b28543c76cf34a1a26f3fc92d008541433107acbd3cc48ca685",
+      "child/withdrawals.py": "31741bf84793534eff6345ada33a421af2ce2016a77881fbd2d6ba3b436f0b4a",
+      "child/worker.py": "8fdcf1e025ff0b2abfa3f917fa7e8a6dcb1ce36e860ad2a9b99bd39a946ff571",
+      "child/workspace.py": "b9239bfc5a900010c29f233aa052048d7dfa877accda58b3c7e019fedee8d8ca",
+      "creator/__init__.py": "826bf9713b1a57e31708b07440aa9d898a7bc4aa11dee5434ccc2f3382a95227",
+      "creator/__main__.py": "a4043b9ba1bf029a21c669f51375ba7b12101fdb5a5f2295121f364aa9ab0238",
+      "creator/ad_network.py": "4076e29f3e1507dd51a9708c30ad7e2f55b084261d23cb13b750b95b4c6fcbc3",
+      "creator/ad_network_ui.py": "a43525a736ce181c69c291835814885b5a5125882587e22a83c215eaab1b0b2d",
+      "creator/admin_desk.py": "5ffa7ae4df63849aa3340fc016f35767b088fe3399d76a3939f337bd5f695986",
+      "creator/admin_navigation.py": "cfedc911d4c2354904aacf9fa9fdc67924ed3e7989060dd7cd7873683cd7c641",
+      "creator/admin_overview.py": "20ddf168c8b142d3393b65c52198b90194b74935ccba0ca1170bde7fe951e6a9",
+      "creator/app.py": "e759e36c2f9836bae2bdb41182ea53255901db66ec20a8a6f260371d66e81ac8",
+      "creator/autoplan.py": "db43683ab960a01c22cc2fba51e17ed5a276b49e4f8b1bf2aa4183fd424519be",
+      "creator/billing.py": "5057c7fe0dd1a2246f62613d4ff3a0e45a88613892fef35784db200f9bc70439",
+      "creator/boostly.py": "f725df3cac979d7598359f7940074edd1b6866c2126711160cd1a90a048fa299",
+      "creator/boostly_review.py": "18157b79756b540f78d2f2d5f9c471182de1646ed3c73df1536eead4b18bc3da",
+      "creator/boostly_rewards.py": "32807ce1778be22ab1d2ffea5cc94d7e8eba273857083c38786fe0facc984e2f",
+      "creator/boostly_tasks.py": "b2fdf7bc6730df14feb0fdb837dda0bf7ba2387db2b038ccadde503dda7c5fb2",
+      "creator/bot_broadcast.py": "1008023b90448fb3d298ee6cc43313c011d9f6abb9bac7fd5b173dc6880e4cf2",
+      "creator/bot_list.py": "ec186fe7dcf4023d4b0b5f6724613df9211d391e4aa08afea2d3944d18916b92",
+      "creator/bot_setup.py": "f3be3de9577e8bd22493a396f139757aeefb09761cbbcd2b82b74a51c78a3da2",
+      "creator/bot_stats.py": "3e06b6fc10f1528b07a05639694df1af58b4f020d2cfd5a65c6b5ff12b47c1ad",
+      "creator/child_payouts.py": "a93bd803c32b340fdf2ba842cf6425e8bd99295247c87f1906ef700dd61b96f9",
+      "creator/config.py": "d6ebdeb46b1332d3fc54e27c3237b9827d5ba8c79bfe64be0fe9851512651f10",
+      "creator/content.py": "5d9143dc3071004b963cc0b7fd72d34e89b8e119eba6e5b23569f39a81b8a504",
+      "creator/content_views.py": "d4bb1d79cbdf844f9bff5e0c74aec6c8ea92cbca60f3db80ce3ef819e888040a",
+      "creator/contest.py": "ea81b079ea499c3c51457ec48f9b4342b2bce07f36fca936daa6d1816790d0aa",
+      "creator/crm.py": "c3574c006f4ff902e6d00effceb08fa96739c726b8704bacfea096139c78372a",
+      "creator/db.py": "b3c2e96ae3fef74071b436740fe1efb226c6ca4443ed9b826bca37f69fe99558",
+      "creator/design.py": "c68af3fb5acc1c474c0130787fd15977dff001ea740d14061b9618e005851132",
+      "creator/diagnostics.py": "3af0a542b0b20d63d4070a101630f344bd631c2796cdaa48f0b709f31529ceca",
+      "creator/digishop_invoices.py": "a5041bc1bf4cbf243d77888d7406aedf30ba094f7c9433cd4076743c9187a002",
+      "creator/earnings_status.py": "f6605242151fdfedab882d804bf6e2f15ff74bc1cfd6d2712b7ceb8c920ab9e4",
+      "creator/economics.py": "751eb39c051a84ede79ee3a490019876ab243658d85fd389a9add49984d1eed8",
+      "creator/emoji_audit.py": "e3f111caea40a720f333cc149074b2c72cf22f131de77a4803f87e0f3f1edc39",
+      "creator/engagement.py": "67466f41c834ad5fbf1b971b28e0bfed547873f5139b11724bb5a2ce12610e3b",
+      "creator/exchange.py": "b11fc2b47b8c480f94aa8f0b26fa693ba2bb581dbf60b2cb0d0250bafc6735ef",
+      "creator/exchange_ui.py": "c375e39e092e7d9baa6394a092d592cfec06c9658f4e73e5684f4bc74f8d1563",
+      "creator/finance_center.py": "8c6f4615a9c20998d04e8073b17f8515dcb0d77715015a10baac47ebdc145f85",
+      "creator/finance_evidence.py": "0a99bb7d2c4ae807fdca032c0bebaa70a469ca8cdcbe74961ac39e41764c819a",
+      "creator/finance_import.py": "177dbadba776c0e5346ee31176718d3a05816e11e7c965f8b197109d724475df",
+      "creator/finance_obligations.py": "3d6b100078ba860bf658e01bf6d12e5c8e83f1b6e6aef3bf7e6ddf693b5760a1",
+      "creator/gram_pay.py": "326e80586e03d39c49d6c50a2b910ffc3906a9197890a23043c08d375e9e8d72",
+      "creator/handlers/__init__.py": "2c3abb8a26b6718abe9abf6a7f4b851e6999358194cdd780212496f5f801384d",
+      "creator/handlers/access.py": "d28c03ac063eee8c1d201cde34817f3e938b090cc963313b5d29f044dc978523",
+      "creator/handlers/admin.py": "2ff57ab9419d334102280cf6f9e75a946325103b913798b6b63ac001173aba47",
+      "creator/handlers/boostly.py": "2050ca72ca237d1bfe7497fb9f93872e1f0dd3dc738eed497b24927f9445d14c",
+      "creator/handlers/bot_list.py": "c6e16e88c8a38d4cb822c83c5edeee07752d7e2c0f2326aa32353441937f5746",
+      "creator/handlers/bot_setup.py": "bbb9a58b8ec465a320227987407eef6267170c82ec5b2de05d82110b47e858b9",
+      "creator/handlers/bot_stats.py": "94f36ae84af791c17517e7c2a66223f5dd6502506fb4d224630b80d347be82b9",
+      "creator/handlers/cabinet.py": "134d7de92c64a0d95893e41323ff6a56f61de5684e31be1b01fa1c875557cbbf",
+      "creator/handlers/common.py": "bd1c1719ba0ebe8d3779d08c6ec340c4307e10a0e85fb8dbbe15a7e33ad380b9",
+      "creator/handlers/content.py": "7fa21e4c512c98bcb73a321cfed13e5dae01288b708e68008d3932c5bd1bbd6f",
+      "creator/handlers/contest.py": "5a5fdd55f2af5bbf742a3f101f74982c200f8dbad84668e73f8acf9ecf65005c",
+      "creator/handlers/create.py": "1bdcff8cefc078a08d6abec269f1619b8d948fe8e977fd8ac7cbf4d9672e1f4c",
+      "creator/handlers/crm.py": "2fd3113dd0034946e25da2cd2ccf3dad154825a94f338259c4b7be40a22ba2a0",
+      "creator/handlers/design.py": "ca0d8f975f92e5a5eb7f336d66bd2933e41cb168c8819b923717be741db2884a",
+      "creator/handlers/diagnostics.py": "aa29ffd106ab5fde196f704f0ee9fef510c35b84e19af91af8ee9f14c092bfa8",
+      "creator/handlers/economics.py": "b94214bdd20af040bec1f4c12596ae84fae0f165c8a9fba226de203e3bec58f2",
+      "creator/handlers/engagement.py": "b1bf84b73dfc73312bab9ea6955355d9802bb2ddcd0486434f8e2184879de4ef",
+      "creator/handlers/finance.py": "7c294c5eb6363d2a566352c193e82f93d0b18b9a6c4bbfe44fb847c494bdad23",
+      "creator/handlers/gate.py": "e26a8d77fd44098b4abb9a88231048196db7686d00a22888f386175da50448f1",
+      "creator/handlers/ideas.py": "32f155f6e29608eddff3df0e80835090bab06c495a497ed7498e7f0a7cb8db62",
+      "creator/handlers/info.py": "38bd253bb2f4f921086a8cd8d98fa92801be26c79138f48639c36553bdd316ad",
+      "creator/handlers/integration_keys.py": "48a9b3c9f4b8a530c0e0f5ff1021963684e16f5caad951b2b880e4c3cb185ef7",
+      "creator/handlers/lavepay.py": "d1760a240ed64ddd0b093bd304ddd80a7d1200ff3ed7983676cf6ed67880db2e",
+      "creator/handlers/mgram.py": "f77e4acaa0bde268a467284c2aba36df19c416b353d324de90048764fadfed89",
+      "creator/handlers/mgram_admin.py": "eab7eda6a0655c74f99f337d3caab9208e2947c43c146e920da25673a32e8409",
+      "creator/handlers/monetization.py": "b3b3d18e5b3710e98a0d45ca1cabc0adbd58491e1b54adb08a857659361eaa83",
+      "creator/handlers/mybots.py": "13fe965cfda0abfa75049d5513ccd431fee08ac136100e56101b53dfd233df1b",
+      "creator/handlers/owner_payouts.py": "86b0fd957fef231266fb10a635f3adf8bc58dab040aa94bc402824051e630015",
+      "creator/handlers/piarflow.py": "adf1a1af47ad5933e82a4ffd10a3e64866d647ef9e997aafd2773e0ce99f2d89",
+      "creator/handlers/platform_config.py": "bf25719f4e5c014b3be3da3bb3d7eacc92966a2f87247dd30cae703bb12ea6c5",
+      "creator/handlers/presentation.py": "c2203a2c5a5cdb1aedd8fec354ee7ddde15a1bc2823d61a58ded9a709cb0ccf7",
+      "creator/handlers/resale.py": "53d153d4c10dd02adbaca122f7de1cfaf96e804c4b5d8b40d4c75fd9d30b7586",
+      "creator/handlers/sponsor_sources.py": "3b4b8a0b815b30a6dc97a0bb2210f47835f42b3d104c4dfe32ccc5f19c46c3ea",
+      "creator/handlers/staff.py": "b663e3684e87e01ff695dee90189bf3f1a8a6efc93fb9939bf1a2f8404b5db21",
+      "creator/handlers/studio.py": "5149340f5a09340dc472ca14453e8194aab3d7a9353fbdbb042d0d4d80434840",
+      "creator/handlers/subscription.py": "bc909f5850de7dc7b1ba05b02bea9ce298a7e78a9816f60dbc3987932f0471bf",
+      "creator/handlers/tgrass.py": "f168f93b2e4945d0b0b5024f1e100c16ee61275498ad913cdb5019bbbba9bac8",
+      "creator/handlers/webhooks.py": "2db3d6c31d2ab0d1f3b9526af40a67d210bacc697d97712c519e9ec5db957fd8",
+      "creator/handlers/withdrawals.py": "92b39b91a3f225fd8046e3d06a02c4ebdb8f1a6f99ea58f84780db42f29335b2",
+      "creator/income_center.py": "05842aa8e97dd7dd2b75ce5a71ca11c0313578a4084338463b0c9231eeb7532e",
+      "creator/integration_keys.py": "4be158156a859d7a64b133adb180c916357f9eff0201e8ee3ce930e1bd821be1",
+      "creator/integrations.py": "f1303fe2ec1f804e6228ff8b94a764fb7e41f9c573941e24d825a50c3a054961",
+      "creator/keyboards.py": "3bcb9844f2b264ff06a5eacc463cb43deda6af126832519abd8d36ae90ce5a9a",
+      "creator/lavepay.py": "2e529ab8ef65d0a3457b3e3fb9c1b026f7baf7e3cc97af623bd37dcfece3145d",
+      "creator/lavepay_signup.py": "8ef1072afc0690834b4a062190d9f4e863a4907b895137b499d5d076765a9561",
+      "creator/legal.py": "8b0f8e3fbee19dec4a23a4ae6085270a5da755474ae76d705dc973c9b3f266c7",
+      "creator/legal_files/agreement.pdf": "c76aad1ddd5a2be174d087780d3e16887526c22d899c1e627dc44aebb6e598ab",
+      "creator/legal_files/offer.pdf": "c0836f6e7c1be4e8e4afded098d9b54f19abf432017fab4e422d45fee05639e6",
+      "creator/legal_files/privacy.pdf": "c1683c156ff4053bdd7bd756da686c051e9de3cb5ecb1ad7290cdb4836e87e1a",
+      "creator/menu_history.py": "14e5a469a014c34724caa246a08d031304ffa179edf43e461b4d8ec118057448",
+      "creator/mgram_admin.py": "925b5d77134d2d1c66f12b9b2d2480267d96cd3258bdd1575a5201c7c95c797a",
+      "creator/mgram_factory.py": "7fb9a2921c7b5cb02c5fbe17264aff799e834db3ae8ca3c7abf13082fbe1f009",
+      "creator/mgram_hub.py": "631fd87345e15242a5706b277f33a18e5a6c9353940c41c52688dc4e37440ac9",
+      "creator/mgram_tasks.py": "0c8586d34d9184f77c3ec6cd9b4be1183a7a49194486f1211f0077ccaf468d7c",
+      "creator/miniapp.py": "d8a1689ecdf7d2492e43ab40cc5358a21e65f84bb7c670ca297a20ae7a3f43e9",
+      "creator/miniapp_admin_runtime.py": "63b8ef1fb393db82f2bf4b75a4481461cc3f7276faee09d80f011ffb61b90807",
+      "creator/miniapp_analytics.py": "8b1f16432bf67974326ef8332bbda6c5cfcc5f2af616a63d38d8e12c6428b868",
+      "creator/miniapp_design.py": "3fc79cbf805de224206809d918e806df53755723fdb3a582c6d97b2e094948df",
+      "creator/miniapp_finance.py": "7de70a625b9991cbb59d1973a1e388f974058d53fcbfb56a354b148e8f423f13",
+      "creator/miniapp_manage.py": "56431ef494c20b0f7acd61bf15739a11b2915566c7ab93cee47bb3469d90386e",
+      "creator/miniapp_runtime.py": "324ede6609039073d915ae7ab66976e9ef8e81a1a7923dc69b9f157696aa77b5",
+      "creator/miniapp_security.py": "f58221d3fd3cec6de844a517d7f5e5ec3aafc5cab58672cb8a31aa9cf3bddc06",
+      "creator/miniapp_settings.py": "5b6dd1bab02d98be6003a35ba9a26b07ea5bf33886ee67fdef72a9bc4675354c",
+      "creator/miniapp_static/app.js": "f4c28a33f1e285ab006e86ef6f19c8376faa435aa87656da15226cc65aba0f52",
+      "creator/miniapp_static/index.html": "f406d1540c6f2e0081df8c9b0ddda6ff9e2dcf922833da7dbade454798e357ba",
+      "creator/miniapp_static/rs29.css": "a4bfef36b3d9ff3ad11ba7e53392a503ce72a9dfee8e6104c845fd7026c663ce",
+      "creator/miniapp_static/rs29.html": "32c29d7eba25d549e2e9613d442abb4670ec9b5d2044aea5d95a078c5a03fac0",
+      "creator/miniapp_static/rs29.js": "b0688ce7c6fef24b64d65755b61af9e2d3c19d8a5d4901f02176ece7e4858139",
+      "creator/miniapp_static/style.css": "e6c08539c26a827283b0a909256edcc7487b6aa087acf7fa5da5b4d6064a457b",
+      "creator/miniapp_views.py": "6970f3d9ecf2341f2bd228957bdff4bb093db4d6f013d8de51fb1ca18d0094ab",
+      "creator/monetization.py": "5a10ac9e82d6c8310f0deb57e8fa310a8e24f352b0f8be6601b9dce6927919c5",
+      "creator/monetization_analytics.py": "c24484f2abed2a92d88e129cd7e34b29eef8f84f33924f6f0e597d42195a6bee",
+      "creator/money.py": "ba46c005fed60a898bca98d42572acaa9666310932ccef2499aae88311afcaaf",
+      "creator/op22.py": "a518cbf6dce87b24ac17f09e9b75cd940ded07125e263bb5fe6d23dbc4096a19",
+      "creator/ops_history.py": "21e9fd07d5d7c9754917658073c1b817c8311436bb503492d11b4f75b6fb8fb2",
+      "creator/ops_monitor.py": "0bd872e121e2a617df173c413732298241a60d70c057588f38fa24c880bdc598",
+      "creator/owner_catalog.py": "45ec891efdb8d207e5439bdb45551cecd4b14ba2fc88cacfd532f4c5de6d3e7e",
+      "creator/owner_nav.py": "d4593ec1153b5992410ade70dbb1ab1431b2bd1f53b24a7b4e1c96ca879e364d",
+      "creator/owner_payouts.py": "1dbae4c0887c270b15b76eb7bb7743ed9a719d25ee8e44be9c74ec002f62c506",
+      "creator/owner_ui.py": "b99066fcdd495753555397b3de563da0f3cf2a07cb94729cbee8288b9df33513",
+      "creator/piarflow.py": "dbbf3ccda95603eb541bddbee742423474e61ad25835774c680c57b8d2c0a57d",
+      "creator/platform_config.py": "4a49123fd05eb10f43c600a2eca51fcb4dd57e10e4e4214c52d871b83defcb76",
+      "creator/presentation.py": "2061659d6a1310190f6a56f991e59fa47ccf5665794da88d214badf11cd7d3fd",
+      "creator/presentation_views.py": "9ede7c4abdfdfd45fe7403eddbdabae9965bf96221e58e889809611c1c83536c",
+      "creator/rs29.py": "48ab5d9bb0c9070701adb7c66a99ba3eac9fcf66c9cea526381973533faf67a8",
+      "creator/rs29_admin.py": "207f03b53ca37341256e40380810f9819b89169814bebbe5392f78bd00157e69",
       "creator/rs29_console.py": "798fca91cca57db0c894ae87f3c9061a6888fa96e5b257d3dd025ca6982f91e6",
       "creator/rs29_lib/pyaes-1.6.1-py3-none-any.whl": "d180ab8127a730312f65f7b822872cf2ef8c6ee43f596751ccfd280ee9bd7eb7",
       "creator/rs29_lib/pyasn1-0.6.5-py3-none-any.whl": "4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587",
