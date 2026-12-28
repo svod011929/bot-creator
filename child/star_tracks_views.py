@@ -10,6 +10,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from child.inline_nav import entry as inline_entry
 from child.star_journey import TZ, day_date, period
 from child.star_tracks import FIELDS, TrackError
 
@@ -304,6 +305,7 @@ async def open_tracks(message, state, app):
 def build_router(app):
     router = Router(name="star-learning-tracks")
 
+    @inline_entry(router, BTN_TRACKS)
     @router.message(F.text == BTN_TRACKS)
     async def entry(message: Message, state: FSMContext):
         await open_tracks(message, state, app)

@@ -29,12 +29,12 @@ async def test_install_bot_commands_scopes_admin_to_owner():
     await install_bot_commands(bot, app)
     assert len(bot.calls) == 2
     default_cmds, default_scope = bot.calls[0]
-    assert [c.command for c in default_cmds] == ["start", "menu", "profile", "withdraw"]
+    assert [c.command for c in default_cmds] == ["start", "menu", "earn", "profile", "withdraw", "reminders"]
     assert all(isinstance(c, BotCommand) for c in default_cmds)
     assert default_cmds == list(USER_BOT_COMMANDS)
     assert default_scope is None
     owner_cmds, owner_scope = bot.calls[1]
-    assert [c.command for c in owner_cmds] == ["start", "menu", "profile", "withdraw", "admin"]
+    assert [c.command for c in owner_cmds] == ["start", "menu", "earn", "profile", "withdraw", "reminders", "admin"]
     assert owner_cmds[-1] == ADMIN_BOT_COMMAND
     assert isinstance(owner_scope, BotCommandScopeChat)
     assert owner_scope.chat_id == 99
@@ -44,7 +44,7 @@ async def test_install_bot_commands_skips_owner_scope_without_owner():
     bot = _FakeBot()
     await install_bot_commands(bot, SimpleNamespace(owner_id=0))
     assert len(bot.calls) == 1
-    assert [c.command for c in bot.calls[0][0]] == ["start", "menu", "profile", "withdraw"]
+    assert [c.command for c in bot.calls[0][0]] == ["start", "menu", "earn", "profile", "withdraw", "reminders"]
 
 
 async def test_install_bot_commands_survives_api_error():

@@ -25,6 +25,7 @@ log = logging.getLogger("unsubscribe")
 REJECT_REASON = "автоотклонена: штраф за отписку"
 PROVIDERS = ("tgrass", "piarflow")
 PENALTY_KIND = {"tgrass": "tgrass_penalty", "piarflow": "piarflow_penalty"}
+TGRASS_REASONS = frozenset({"unsubscribed", "wrong_lang", "from_other_link", "fake_subscriber"})
 HUB_BOT_ID = 0
 HUB_PATH = "hub"
 SHARED_PF_BOT_ID = -1
@@ -243,6 +244,11 @@ class UnsubscribeService:
     def apply_once(self, provider: str, bot_id: int, payload: dict) -> ApplyResult:
         if provider not in PROVIDERS:
             return ApplyResult(False, "no_op", provider=provider, bot_id=bot_id)
+        if provider == "tgrass" and payload.get("status") != "unsubscribed":
+            # Completion events have a similar payload but must never trigger a debit.
+            return ApplyResult(False, "no_op", provider=provider, bot_id=bot_id)
+        reason = payload.get("reason")
+        provider_reason = reason if provider == "tgrass" and isinstance(reason, str) and reason in TGRASS_REASONS else None
         db = self.ctx.db
         b = db.bot(bot_id)
         username = (b["username"] if b else "") or ""
@@ -286,9 +292,9 @@ class UnsubscribeService:
                 offer_key = str(op["offer_link"] if provider == "tgrass" else op["link"] or "")
                 cur = c.execute(
                     "INSERT INTO unsubscribe_penalties(provider,bot_id,op_id,tg_user_id,offer_key,amount,"
-                    "owner_id,withdrawal_request_id,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                    "owner_id,withdrawal_request_id,created_at,provider_reason) VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (provider, bot_id, op["id"], int(op["tg_user_id"]), offer_key, amount,
-                     owner_id, withdrawal_id, now()))
+                     owner_id, withdrawal_id, now(), provider_reason))
                 penalty_id = int(cur.lastrowid)
                 need_revert = True
                 already = ApplyResult(True, "applied", amount=amount, owner_id=owner_id,

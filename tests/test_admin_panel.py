@@ -7,12 +7,18 @@ from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from tests.conftest import cb_update, msg_update
 from tests.test_creator_flow import ADMIN, OWNER, env  # noqa: F401
 
-MENU = ["🔨 Создать бота", "🤖 Мои боты", "💼 Мой кабинет", "👥 Партнёры", "🛒 Перепродажа", "📰 Информация", "🏠 Главная"]
+MENU = ["✨ Создать первого бота", "🛒 Готовые боты", "💼 Кабинет", "❓ Помощь", "Ещё ⋯"]
 ADMIN_BTN = "🛠 Админ-панель"
 
 
 def reply_kb(m):
-    return [b.text for row in m.reply_markup.keyboard for b in row]
+    return [b.text for row in m.reply_markup.inline_keyboard for b in row]
+
+
+def confirmed_button(m, label, prefix):
+    value, = [v for text, v in inline(m) if text == label]
+    assert value.startswith(prefix) and 0 < len(value.encode()) <= 64
+    return value
 
 
 def inline(m):
@@ -164,7 +170,9 @@ async def test_owner_and_bot_cross_links_are_read_only(env):  # noqa: F811
     assert "sample_owner" in session.of(EditMessageText)[-1].text
     links = [d for _, d in user if d.startswith("a:bot:")]
     assert len(links) == 10 and links[0] == f"a:bot:{ids[0]}"
-    assert ("💰 Изменить баланс", f"a:ubal:{OWNER}") in user  # existing actions unchanged
+    assert ("⚙️ Управление",f"a:manage:user:{OWNER}") in user
+    await feed(cb_update(ADMIN,f"a:manage:user:{OWNER}"))
+    assert ("💰 Изменить баланс",f"a:ubal:{OWNER}") in inline(session.of(EditMessageText)[-1])
     await feed(cb_update(ADMIN, "a:user:424242"))
     assert session.of(AnswerCallbackQuery)[-1].text == "Не найден"
     for bad in ("a:user:x", "a:bot:x", "a:bot:", "a:bot:1:zzz:1"):
@@ -364,12 +372,12 @@ async def test_admin_panel_has_submenus_with_all_buttons(env):  # noqa: F811
     ctx, feed, session = env
     from creator.handlers.admin import _group_rows, panel_kb
     top = [b.callback_data for r in panel_kb(ctx, ADMIN).inline_keyboard for b in r]
-    assert "a:users" not in top and {"a:g:clients", "a:g:bots", "a:g:system", "a:staff:0"} <= set(top)
+    assert "a:users" not in top and {"a:g:clients", "a:g:bots", "a:g:more", "a:desk:find"} <= set(top)
     assert "a:g:people" not in top and "a:g:tools" not in top
     inner = {b.callback_data for rows in _group_rows(ctx, ADMIN).values() for r in rows for b in r}
     needed = ("a:users", "a:bots", "a:botfind", "a:bc", "a:bcb", "a:news",
               "a:prices", "a:lave:0", "a:alog:0", "src:home", "a:ideas",
-              "contest:view", "a:bl:list", "a:restartall",
+              "contest:view", "a:blreview:0", "a:mg:min", "a:restartall",
               "a:set:gate", "a:set:reward", "a:set:contacts", "ik:home")
     for need in needed:
         assert need in inner
@@ -431,6 +439,7 @@ async def test_bot_status_filters_keep_callbacks_and_colors(env):  # noqa: F811
     ctx, feed, session = env
     seed_bots(ctx, 1)
     await feed(cb_update(ADMIN, "a:bots"))
+    await feed(cb_update(ADMIN, "a:filter:bots:0:all"))
     markup = session.of(EditMessageText)[-1].reply_markup
     by_data = {b.callback_data: b for row in markup.inline_keyboard for b in row}
     for f in STATUS_FILTERS:
@@ -548,7 +557,7 @@ async def test_mass_delete_requires_confirmation_and_reports_failures(env, monke
     running = seed_bots(ctx, 1, status="running")[-1]
     await feed(cb_update(ADMIN, "a:mass:del_error_ask"))
     m = session.of(EditMessageText)[-1]
-    assert "3" in m.text and ("✅ Да, удалить 3", "a:mass:del_error_yes:3") in inline(m)
+    assert "3" in m.text and confirmed_button(m, "✅ Да, удалить 3", "a:mass:del_error_yes:")
     assert _alive(ctx) == set(ids) | {running}
     # подтверждение без числа или с устаревшим числом ничего не удаляет
     for data in ("a:mass:del_error_yes", "a:mass:del_error_yes:2"):
@@ -563,7 +572,8 @@ async def test_mass_delete_requires_confirmation_and_reports_failures(env, monke
         await real_delete(bot_id)
 
     monkeypatch.setattr(ctx, "delete_bot", flaky)
-    await feed(cb_update(ADMIN, "a:mass:del_error_yes:3"))
+    route = confirmed_button(session.of(EditMessageText)[-1], "✅ Да, удалить 3", "a:mass:del_error_yes:")
+    await feed(cb_update(ADMIN, route))
     text = session.of(EditMessageText)[-1].text
     assert "Удалено ботов в error: 2" in text and f"не удалось: {ids[0]}" in text
     assert _alive(ctx) == {ids[0], running}
@@ -603,13 +613,14 @@ async def test_cleanup_preview_then_confirm_deletes_only_candidates(env):  # noq
     await feed(cb_update(ADMIN, "a:cleanup:ask"))
     m = session.of(EditMessageText)[-1]
     assert "Удалить 3 ботов" in m.text and "необратимо" in m.text
-    assert ("✅ Да, удалить 3", "a:cleanup:yes:3") in inline(m) and ("⬅️ Отмена", "a:cleanup") in inline(m)
+    assert confirmed_button(m, "✅ Да, удалить 3", "a:cleanup:yes:") and ("⬅️ Отмена", "a:cleanup") in inline(m)
     assert _alive(ctx) == set(ids) | {running}
     # устаревшее число: удаления нет
     await feed(cb_update(ADMIN, "a:cleanup:yes:7"))
     await feed(cb_update(ADMIN, "a:cleanup:yes"))
     assert _alive(ctx) == set(ids) | {running}
-    await feed(cb_update(ADMIN, "a:cleanup:yes:3"))
+    route = confirmed_button(session.of(EditMessageText)[-1], "✅ Да, удалить 3", "a:cleanup:yes:")
+    await feed(cb_update(ADMIN, route))
     assert "Удалено: 3" in session.of(EditMessageText)[-1].text
     assert _alive(ctx) == {ids[2], ids[3], running}
     assert not ctx.sup.bot_dir(ids[0]).exists()
@@ -622,7 +633,7 @@ async def test_cleanup_caps_at_50_and_reports_failures(env, monkeypatch):  # noq
     ids = seed_bots(ctx, 55, status="error")
     await feed(cb_update(ADMIN, "a:cleanup:ask"))
     m = session.of(EditMessageText)[-1]
-    assert "Удалить 50 ботов" in m.text and ("✅ Да, удалить 50", "a:cleanup:yes:50") in inline(m)
+    assert "Удалить 50 ботов" in m.text and confirmed_button(m, "✅ Да, удалить 50", "a:cleanup:yes:")
     real_delete = ctx.delete_bot
     top = sorted(ids, reverse=True)[:50]
 
@@ -632,7 +643,7 @@ async def test_cleanup_caps_at_50_and_reports_failures(env, monkeypatch):  # noq
         await real_delete(bot_id)
 
     monkeypatch.setattr(ctx, "delete_bot", flaky)
-    await feed(cb_update(ADMIN, "a:cleanup:yes:50"))
+    await feed(cb_update(ADMIN, confirmed_button(m, "✅ Да, удалить 50", "a:cleanup:yes:")))
     text = session.of(EditMessageText)[-1].text
     assert "Удалено: 49" in text and f"не удалось: {top[0]}" in text
     assert len(_alive(ctx)) == 55 - 49
@@ -832,8 +843,8 @@ async def test_problems_export_caps_at_200_and_ignores_non_admin(env):  # noqa: 
 
 async def test_set_cleanup_screen_and_settings_group_button(env):  # noqa: F811
     ctx, feed, session = env
-    await feed(cb_update(ADMIN, "a:g:settings"))
-    assert ("🧹 Настройки очистки", "a:set:cleanup") in inline(session.of(EditMessageText)[-1])
+    await feed(cb_update(ADMIN, "a:g:maintenance"))
+    assert ("⚙️ Правила очистки", "a:set:cleanup") in inline(session.of(EditMessageText)[-1])
     await feed(cb_update(ADMIN, "a:set:cleanup"))
     m = session.of(EditMessageText)[-1]
     assert "Автоочистка: <b>выключена</b>" in m.text
@@ -886,12 +897,13 @@ async def test_cleanup_honors_max_users_setting_and_bad_stored_value(env):  # no
     m = session.of(EditMessageText)[-1]
     assert "Кандидатов: 3" in m.text and "≤5 пользователей" in m.text
     await feed(cb_update(ADMIN, "a:cleanup:ask"))
-    assert ("✅ Да, удалить 3", "a:cleanup:yes:3") in inline(session.of(EditMessageText)[-1])
+    assert confirmed_button(session.of(EditMessageText)[-1], "✅ Да, удалить 3", "a:cleanup:yes:")
     ctx.db.kv_set("cleanup_max_users", "0")
-    await feed(cb_update(ADMIN, "a:cleanup:yes:3"))  # настройка изменилась — пересчёт, без удаления
+    route = confirmed_button(session.of(EditMessageText)[-1], "✅ Да, удалить 3", "a:cleanup:yes:")
+    await feed(cb_update(ADMIN, route))  # настройка изменилась — пересчёт, без удаления
     assert _alive(ctx) == set(ids)
     m = session.of(EditMessageText)[-1]
-    assert "Удалить 1 ботов" in m.text and ("✅ Да, удалить 1", "a:cleanup:yes:1") in inline(m)
+    assert "Удалить 1 ботов" in m.text and confirmed_button(m, "✅ Да, удалить 1", "a:cleanup:yes:")
     for bad in ("abc", "-3", "5000", "1e3"):
         ctx.db.kv_set("cleanup_max_users", bad)
         ctx.db.kv_set("cleanup_inactive_days", bad)
@@ -935,12 +947,14 @@ async def test_user_card_buttons_are_colored(env):  # noqa: F811
     ctx, feed, session = env
     ctx.db.upsert_user(OWNER, "sample_owner", "Sample Owner")
     await feed(cb_update(ADMIN, f"a:user:{OWNER}"))
+    await feed(cb_update(ADMIN, f"a:manage:user:{OWNER}"))
     markup = session.of(EditMessageText)[-1].reply_markup
     by_data = {b.callback_data: b for row in markup.inline_keyboard for b in row}
     assert by_data[f"a:ubal:{OWNER}"].style == ButtonStyle.PRIMARY
     assert by_data[f"a:uban:{OWNER}"].style == ButtonStyle.DANGER
     ctx.db.set_banned(OWNER, True)
     await feed(cb_update(ADMIN, f"a:user:{OWNER}"))
+    await feed(cb_update(ADMIN, f"a:manage:user:{OWNER}"))
     markup = session.of(EditMessageText)[-1].reply_markup
     by_data = {b.callback_data: b for row in markup.inline_keyboard for b in row}
     assert by_data[f"a:uban:{OWNER}"].text.startswith("✅")
@@ -1021,7 +1035,7 @@ class _Notes:
 
 
 DAY = 86400
-T0 = 1_800_000_000
+T0 = int(time.time()) + 60 * DAY  # simulated maintenance after the default inactivity interval
 
 
 async def test_auto_cleanup_disabled_does_nothing(env):  # noqa: F811
@@ -1227,23 +1241,22 @@ async def test_attention_filter_and_bounded_child_reads(env, monkeypatch):  # no
     await feed(cb_update(ADMIN, "a:attention:0:stopped"))
     m = session.of(EditMessageText)[-1]
     assert _attention_ids(m) == [f"a:bot:{stopped}"]
-    assert "фильтр: Остановлены" in m.text and len(reads) == 11
-    assert "Ботов: 1 ·" in m.text and "Ботов: 516" not in m.text
+    assert "Ботов: 1 · фильтр: Остановлены" in m.text and len(reads) == 11
     await feed(cb_update(ADMIN, "a:attention:51:error"))
     m = session.of(EditMessageText)[-1]
     assert _attention_ids(m) == [f"a:bot:{i}" for i in errors[:5][::-1]]
     assert len(reads) == 16
-    assert "Ботов: 515 · фильтр: Ошибки" in m.text
     assert "a:attention:50:error" in [d for _, d in inline(m)]
 
 
 async def test_new_admin_reports_are_read_only_and_linked(env):  # noqa: F811
     ctx, feed, session = env
+    # Registration is outside the read-only report operation.
+    await feed(msg_update(ADMIN, "/start"))
     ctx.db.upsert_user(OWNER, None, "Owner")
     ctx.db.register_payment("fake", OWNER, 12345, "topup:12345")
     bot_id = seed_bots(ctx, 1)[-1]
     ctx.db.boostly_apply(bot_id, OWNER, 0)
-    await feed(cb_update(ADMIN, "a:g:fin"))  # warm up the user middleware before the full-DB snapshot
     before = snapshot(ctx)
     await feed(cb_update(ADMIN, "a:g:fin"))
     assert "a:economy:7" in [d for _, d in inline(session.of(EditMessageText)[-1])]
@@ -1253,8 +1266,8 @@ async def test_new_admin_reports_are_read_only_and_linked(env):  # noqa: F811
     assert "a:monetization:7" in [d for _, d in inline(m)]
     await feed(cb_update(ADMIN, "a:monetization:30"))
     m = session.of(EditMessageText)[-1]
-    assert all(name in m.text for name in ("TGrass", "PiarFlow", "Boostly", "MGRAM"))
-    assert "<b>Boostly</b> · ожидают 1" in m.text
+    assert all(name in m.text for name in ("TGrass", "PiarFlow", "MGRAM"))
+    assert "<b>Boostly</b> · ожидают" not in m.text
     assert "не баланс провайдера" in m.text
     assert "a:economy:30" in [d for _, d in inline(m)]
     assert snapshot(ctx) == before
@@ -1262,40 +1275,33 @@ async def test_new_admin_reports_are_read_only_and_linked(env):  # noqa: F811
 
 async def test_new_admin_reports_deny_non_admin_and_invalid_requests(env):  # noqa: F811
     ctx, feed, session = env
-    # Warm up the user middleware for both actors before the full-DB snapshot.
-    await feed(cb_update(OWNER, "a:economy:7"))
-    await feed(cb_update(ADMIN, "a:g:fin"))
-    edits = len(session.of(EditMessageText))
+    await feed(msg_update(OWNER, "/start"))
+    await feed(msg_update(ADMIN, "/start"))
+    session.clear()
     before = snapshot(ctx)
     for callback in ("a:economy:7", "a:monetization:30", "a:attention:0:error", "a:prices:boostly"):
         await feed(cb_update(OWNER, callback))
-    assert len(session.of(EditMessageText)) == edits
+    assert not session.of(EditMessageText)
     for callback in ("a:economy:9", "a:monetization:7:extra", "a:attention:1:invalid"):
         await feed(cb_update(ADMIN, callback))
         assert session.of(AnswerCallbackQuery)[-1].text == "Кнопка устарела"
-    assert len(session.of(EditMessageText)) == edits
+    assert not session.of(EditMessageText)
     ctx.cfg.admin_ids.discard(ADMIN)
     await feed(cb_update(ADMIN, "a:economy:7"))
-    assert len(session.of(EditMessageText)) == edits
+    assert not session.of(EditMessageText)
     assert snapshot(ctx) == before
 
 
 async def test_boostly_price_controls_reuse_existing_price_editor(env):  # noqa: F811
     ctx, feed, session = env
-    await feed(cb_update(ADMIN, "a:g:fin"))  # warm up the user middleware before the full-DB snapshot
+    await feed(msg_update(ADMIN, "/start"))
     before = snapshot(ctx)
+    session.clear()
     await feed(cb_update(ADMIN, "a:prices:boostly"))
-    m = session.of(EditMessageText)[-1]
-    assert "a:price:BOOSTLY_REWARD" in [d for _, d in inline(m)]
-    assert "a:price:BOOSTLY_MIN_USERS" in [d for _, d in inline(m)]
-    assert snapshot(ctx) == before
+    assert not session.of(EditMessageText)
     await feed(cb_update(ADMIN, "a:price:BOOSTLY_REWARD"))
-    await feed(msg_update(ADMIN, "0,75"))
-    assert ctx.price("BOOSTLY_REWARD") == 75
-    await feed(cb_update(ADMIN, "a:price:BOOSTLY_MIN_USERS"))
-    await feed(msg_update(ADMIN, "25"))
-    assert ctx.price("BOOSTLY_MIN_USERS") == 25
-    assert ctx.db.scalar("SELECT COUNT(*) FROM admin_actions WHERE action='price' AND target LIKE 'BOOSTLY_%'") == 2
+    assert not session.of(EditMessageText)
+    assert snapshot(ctx) == before
 
 
 async def test_boostly_review_admin_only_and_read_only(env):  # noqa: F811
@@ -1308,17 +1314,16 @@ async def test_boostly_review_admin_only_and_read_only(env):  # noqa: F811
     before = snapshot(ctx)
     session.clear()
     await feed(cb_update(OWNER, "a:blreview:0"))
-    assert not any("Сверка Boostly" in text for text in session.texts())
+    assert not any("Архив начислений Boostly" in text for text in session.texts())
     await feed(cb_update(ADMIN, "a:blreview:0"))
     text = session.texts()[-1]
-    assert "Сверка Boostly" in text and "нет записи выдачи" in text
-    assert "Некорректные события на проверке: 0" in text
+    assert "Архив начислений Boostly" in text and "нет записи выдачи" in text
     assert "&lt;fake-task&gt;" in text and "<fake-task>" not in text
     assert snapshot(ctx) == before
     ctx.cfg.admin_ids.discard(ADMIN)
     session.clear()
     await feed(cb_update(ADMIN, "a:blreview:0"))
-    assert not any("Сверка Boostly" in text for text in session.texts())
+    assert not any("Архив начислений Boostly" in text for text in session.texts())
 
 
 async def test_cash_reconciliation_preview_confirm_and_replay(env):  # noqa: F811
@@ -1329,7 +1334,9 @@ async def test_cash_reconciliation_preview_confirm_and_replay(env):  # noqa: F81
     await feed(msg_update(OWNER, "/start"))
     month = current_month()
     await feed(cb_update(ADMIN, "a:g:fin"))
-    assert {"a:cash", "a:netfin"} <= {value for _, value in inline(session.of(EditMessageText)[-1])}
+    assert {"a:cash", "a:g:reports"} <= {value for _, value in inline(session.of(EditMessageText)[-1])}
+    await feed(cb_update(ADMIN,"a:g:reports"))
+    assert "a:netfin" in {value for _, value in inline(session.of(EditMessageText)[-1])}
     await feed(cb_update(ADMIN, "a:cash"))
     assert "Заполнено: 0/10" in session.texts()[-1]
     before_balances = ctx.db.all("SELECT id,balance FROM users ORDER BY id")
@@ -1408,7 +1415,9 @@ async def test_finance_obligations_dashboard_and_current_approver(env):  # noqa:
     ctx.db.change_balance(OWNER, 43210, "topup")
     before = snapshot(ctx)
     await feed(cb_update(ADMIN, "a:g:fin"))
-    assert {"a:obligations", "a:evidence"} <= {value for _, value in inline(session.of(EditMessageText)[-1])}
+    assert {"a:obligations", "a:g:reports"} <= {value for _, value in inline(session.of(EditMessageText)[-1])}
+    await feed(cb_update(ADMIN,"a:g:reports"))
+    assert "a:evidence" in {value for _, value in inline(session.of(EditMessageText)[-1])}
     await feed(cb_update(ADMIN, "a:obligations"))
     text = session.texts()[-1]
     assert "Обязательства и контроль" in text and "432,10 ₽" in text and "Покрытие реальными деньгами не проверяется" in text

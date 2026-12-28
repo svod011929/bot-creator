@@ -281,5 +281,10 @@ def test_owner_indexes_idempotent_and_existing_rows_preserved(db):
 
 
 def test_admin_link_does_not_replace_previous_sections():
-    links = {link.data for row in sections()["integ"].rows for link in row}
-    assert {"a:mon:terms", "a:monetization:7", "a:netfin", "a:blreview:0", "a:diag:providers", "a:g:providers"} <= links
+    groups = sections()
+    links = {link.data for row in groups["integ"].rows for link in row}
+    assert {"a:mon:terms", "a:monetization:7", "a:g:providers", "a:g:reports"} <= links
+    reports = {link.data for row in groups["reports"].rows for link in row}
+    providers = {link.data for row in groups["providers"].rows for link in row}
+    assert {"a:netfin", "a:blreview:0"} <= reports
+    assert {"a:diag:providers", "cf:scope:all"} <= providers

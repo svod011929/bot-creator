@@ -15,6 +15,7 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.filters import Filter
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from child import star_withdrawals as stars
 from child.core import ChildApp, admin_home_text, admin_kb, safe_send, send_profile
 from child.db import fmt
 from child.files import read_config
@@ -109,7 +110,13 @@ async def show_list(cb: CallbackQuery, app: ChildApp, scope: str, page: int) -> 
     for w in records:
         status = STATUSES.get(w['status'], 'Статус неизвестен')
         lines.append(f"№{w['id']} · {format_date(w['created_at'])}\n{format_amount(w)} · {status}")
+        if scope != 'mine' and app.info.key == 'starbot':
+            lines.append(stars.applicant(app.db, w))
         rows.append([button(f"№{w['id']} · {status}", f"wh:detail:{scope}:{page}:{w['id']}")])
+    if scope != 'mine' and app.info.key == 'starbot':
+        rows.append([button("⏳ Очередь", "r8:queue:manual:0"), button("Найти заявку", "r8:find")])
+    if scope == 'pending' and records and app.info.key == 'starbot':
+        rows.append([button("↩️ Вернуть все заявки", "wh:refund")])
     if not records:
         lines.append(EMPTY[scope])
     nav = []
@@ -135,9 +142,19 @@ async def show_detail(cb: CallbackQuery, app: ChildApp, scope: str, page: int, w
              f'Сумма: {format_amount(w)}', f"Статус: {STATUSES.get(w['status'], 'Статус неизвестен')}",
              f'Обработка: {processed}']
     if scope != 'mine':
-        lines.append(f"Заявитель: <code>{w['user_id']}</code>")
+        who = stars.applicant(app.db, w) if app.info.key == 'starbot' else f"<code>{w['user_id']}</code>"
+        lines.append(f"Заявитель: {who}")
+    if app.info.key == 'starbot' and w['status'] == 'pending':
+        from child.rs28 import queue_line
+        info = queue_line(app.db, wid)
+        if info:
+            lines.append(info)
     job = app.db.payout_job(w['id'])
-    if job:
+    from child import rs29, rs29_ui
+    auto = job and job["method"] in rs29.METHODS
+    if auto:
+        lines.append(rs29.status_text(job, scope != "mine"))
+    elif job:
         labels = {'awaiting_approval': 'ждёт подтверждения владельца', 'queued': 'в очереди LavePay',
                   'submitted': 'отправляется через LavePay', 'completed': 'LavePay выплатил',
                   'failed': 'LavePay не выплатил', 'cancelled': 'отменена'}
@@ -150,7 +167,9 @@ async def show_detail(cb: CallbackQuery, app: ChildApp, scope: str, page: int, w
     lines.append(f"Реквизиты: <code>{html.escape(details[:600])}{'…' if len(details) > 600 else ''}</code>")
     rows = []
     if scope != 'mine' and w['status'] == 'pending':
-        if job and job['status'] == 'submitted':
+        if auto:
+            rows.extend(rs29_ui.decision_rows(job))
+        elif job and job['status'] == 'submitted':
             pass
         elif job and job['status'] in ('awaiting_approval', 'queued'):
             from child.payout_flow import constructor_link
@@ -161,6 +180,12 @@ async def show_detail(cb: CallbackQuery, app: ChildApp, scope: str, page: int, w
             rows.append(row)
         else:
             rows.append([button('✅ Отметить выплаченной', f'wd:ok:{wid}:{page}'), button('❌ Отклонить', f'wd:no:{wid}:{page}')])
+    if app.info.key == 'starbot':
+        if scope != 'mine':
+            rows.append([button('К участнику', f"r8:user:{w['user_id']}"),
+                         button('Очередь', 'r8:queue:jobs:0' if job else 'r8:queue:manual:0')])
+        if w['status'] == 'pending':
+            rows.append([button('Обновить статус', f'wh:detail:{scope}:{page}:{wid}')])
     rows.append([button('К списку', f'wh:list:{scope}:{page}')])
     rows.append([button('К профилю', 'wh:profile') if scope == 'mine' else button('К админке', 'wh:admin')])
     await render(cb, '\n'.join(lines), rows)
@@ -176,6 +201,10 @@ def build_history_router(app: ChildApp) -> Router:
             return
         parts = (cb.data or '').split(':')
         try:
+            if re.fullmatch(r"wh:refund(?::[0-9a-f]{24})?", cb.data or ""):
+                if app.info.key != "starbot" or not is_owner(app, cb.from_user.id):
+                    return await cb.answer("Доступ закрыт", show_alert=True)
+                return await stars.handle_bulk(cb, app, parts[2] if len(parts) == 3 else None)
             if cb.data == 'wh:profile':
                 await cb.answer()
                 await send_profile(cb.message, app, cb.from_user.id)
@@ -212,6 +241,11 @@ def build_history_router(app: ChildApp) -> Router:
             await cb.answer('Заявка недоступна', show_alert=True)
             return
         if action == 'resolve':
+            from child import rs29
+            job = app.db.payout_job(wid)
+            if job and job["method"] in rs29.METHODS:
+                await cb.answer("Используйте карточку автовыплаты.", show_alert=True)
+                return
             from child.payout_flow import owner_resolve
             action_name, w = owner_resolve(app, wid, parts[1] == 'ok')
             if action_name in {'already', 'missing'} or not w:

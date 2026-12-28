@@ -11,6 +11,7 @@ from aiogram.filters import Filter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from child.inline_nav import entry as inline_entry
 from child.referral_teams import CAPACITY, GOAL, GRACE, PERSONAL_GOAL, TZ, TeamError, week_window
 
 BTN_TEAMS = "🤝 Команды"
@@ -296,6 +297,7 @@ class ActiveTeamForm(Filter):
 def build_router(app):
     router = Router(name="referral-teams")
 
+    @inline_entry(router, BTN_TEAMS)
     @router.message(F.text == BTN_TEAMS)
     async def entry(message: Message, state: FSMContext):
         if not private(message):

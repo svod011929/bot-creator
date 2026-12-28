@@ -10,9 +10,10 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
+from creator import income_center
 from creator import monetization as m
 from creator.handlers.access import own_private_chat, private_admin
-from creator.handlers.mgram import MIN_USERS
+from creator.handlers.mgram import minimum
 from creator.integration_keys import value
 from creator.money import rub
 from creator.platform_config import allowed
@@ -27,7 +28,7 @@ LIST = re.compile(r"mon:list:(7|30|all):([0-9]{1,9})")
 DENIED = "Бот не найден или действие устарело."
 ACTIVE = "Завершите текущую настройку или нажмите /cancel."
 FIN_NOTE = ("Начисления по дате записи и корректировки по дате списания. Это не доступный баланс, "
-            "не выплаты рекламной сети и не чистая прибыль. Доход от рассылок и внутренние награды MGRAM не включены.")
+            "не выплаты рекламной сети и не чистая прибыль. Доход от рассылок не включён.")
 
 
 def _period_row(prefix: str, selected: str):
@@ -38,23 +39,25 @@ def _period_row(prefix: str, selected: str):
 def _configured(ctx: Ctx) -> dict[str, bool]:
     # Only booleans are returned. No probes or calls to remote networks.
     return {"tgrass": ctx.tgrass is not None, "piarflow": ctx.piarflow is not None,
-            "boostly": bool(value(ctx.cfg, "boostly_hub")), "mgram": bool(value(ctx.cfg, "mgram_partner")),
-            "mgram_tasks": bool(value(ctx.cfg, "mgram_hub"))}
+            "mgram": bool(value(ctx.cfg, "mgram_partner"))}
 
 
 def _home_view(ctx: Ctx, uid: int, period: str):
-    report = m.report(ctx.db, uid, period)
+    report, center = income_center.snapshot(ctx.db, uid, period)
     count = ctx.db.scalar("SELECT COUNT(*) FROM bots WHERE owner_id=? AND deleted=0", uid)
     funds = available(ctx.db, uid)
-    text = screen(f"📈 Монетизация · {m.PERIODS[period]}", f"Ботов в управлении: {count}",
+    text = screen(f"📈 Монетизация 2.0 · {m.PERIODS[period]}", f"Ботов в управлении: {count}",
                   f"Баланс: {rub(funds.balance)} · доступно к выводу: {rub(funds.available)}",
-                  *m.report_lines(report), details_lines=m.hold_lines(report.holds) + [
-                      "Доступно к выводу — по прежним правилам общего баланса; начисления Boostly пока "
-                      "не увеличивают эту сумму напрямую. Сумма доступности не зависит от выбранного периода.",
+                  *m.report_lines(report), *income_center.lines(center), details_lines=m.hold_lines(report.holds) + [
+                      "Доступно к выводу — по прежним правилам общего баланса; архивные удержания Boostly "
+                      "не увеличивают эту сумму автоматически. Сумма доступности не зависит от выбранного периода.",
                       "Личная история включает начисления и удержания ранее проданных или удалённых ботов, "
                       "если получателем были вы.", FIN_NOTE], expandable=True)
     return text, ikb(_period_row("mon:home", period),
                      [btn("🤖 Выбрать бота", f"mon:list:{period}:0", "primary")],
+                     [btn("🌐 Сеть Креатора", "net:home")],
+                     *[[btn(f"{i}. {b['label']} · {b['net']}", f"mon:bot:{b['id']}:{period}")]
+                       for i, b in enumerate(center['top'], 1)],
                      [btn("💼 Баланс и вывод", "cab:main"), btn("📜 История операций", "cab:history")],
                      [btn("🔄 Обновить", f"mon:home:{period}")], [btn("🏠 Главная", "home:main")])
 
@@ -76,9 +79,9 @@ def _list_view(ctx: Ctx, uid: int, period: str, page: int):
 
 def _bot_view(ctx: Ctx, b: m.OwnedBot, uid: int, period: str, *, terms: bool):
     configured = _configured(ctx)
-    statuses = (("tgrass", "TGrass", b.tgrass), ("piarflow", "PiarFlow", b.piarflow), ("boostly", "Boostly", b.boostly))
+    statuses = (("tgrass", "TGrass", b.tgrass), ("piarflow", "PiarFlow", b.piarflow))
     if terms:
-        users, done = m.read_child_activity(ctx.sup.bot_dir(b.id) / "bot.db", period, microtasks=b.template == "microtasks")
+        users, _ = m.read_child_activity(ctx.sup.bot_dir(b.id) / "bot.db", period, microtasks=b.template == "microtasks")
         users_label = "нет данных" if users is None else str(users)
         lines = [f"{b.label} · ID {b.id}", f"Пользователей в базе: {users_label}"]
         details = []
@@ -87,37 +90,39 @@ def _bot_view(ctx: Ctx, b: m.OwnedBot, uid: int, period: str, *, terms: bool):
             accept = allowed(ctx.db, key, b.template)
             hint = m.admission_hint(status, configured[key], accept, users, need)
             lines.append(f"<b>{name}</b> · {m.recorded_status(status)}\n"
-                         f"{rub(rate)} за {'оплаченное' if key == 'boostly' else 'зачтённое'} задание · минимум {need}\n{hint}")
+                         f"{rub(rate)} за зачтённое задание · минимум {need}\n{hint}")
         broadcast_hint = ("регистрация записана" if b.broadcasts else
-                          m.admission_hint(None, configured["mgram"], allowed(ctx.db, "mgram", b.template), users, MIN_USERS))
-        lines.append(f"<b>Рассылки</b> · минимум {MIN_USERS}\n{broadcast_hint}")
-        if b.template == "microtasks":
-            count = "нет данных" if done is None else str(done)
-            state = "ключ хаба настроен" if configured["mgram_tasks"] else "ключ хаба не настроен"
-            details.append(f"MGRAM / задания: {state}; выполнено по базе бота ({m.PERIODS[period]}): {count}. "
-                           "Включение в настройках дочернего бота; счётчик не является доходом владельца "
-                           "и может включать историю до передачи бота.")
-        details += ["Boostly: оплата внутри сети и гарантийное удержание от 3 дней; не банковская выплата.",
-                    "Условия отражают текущую конфигурацию. Реальная выдача заданий и доход не гарантированы."]
-        kb = ikb([btn("TGrass", f"b:{b.id}:tgr"), btn("PiarFlow", f"b:{b.id}:pf")],
-                 [btn("🚀 Boostly", f"b:{b.id}:bl"), btn("📢 Рассылки", f"b:{b.id}:mgram")],
+                          m.admission_hint(None, configured["mgram"], allowed(ctx.db, "mgram", b.template), users, minimum(ctx)))
+        lines.append(f"<b>Рассылки</b> · минимум {minimum(ctx)}\n{broadcast_hint}")
+        details.append("Условия отражают текущую конфигурацию. Реальная выдача заданий и доход не гарантированы.")
+        network = []
+        if b.template in ("clicker", "starbot", "refbot", "microtasks"):
+            lines.append("Сеть Креатора · владельцу 20% за задания и 80% за платные ОП. ОП включаются отдельно.")
+            network = [btn("🌐 Сеть и ОП", f"net:site:{b.id}")]
+        kb = ikb(network, [btn("TGrass", f"b:{b.id}:tgr"), btn("PiarFlow", f"b:{b.id}:pf")],
+                 [btn("📢 Рассылки", f"b:{b.id}:mgram")],
                  [btn("⬅️ К заработку", f"mon:bot:{b.id}:{period}")])
         return screen("🎚 Условия подключения", *lines, details_lines=details, expandable=True), kb
 
-    report = m.report(ctx.db, uid, period, bot_id=b.id)
+    report, center = income_center.snapshot(ctx.db, uid, period, b.id)
     details = m.hold_lines(report.holds) + [f"{name}: {m.recorded_status(status)}; "
                                          f"{'настроена' if configured[key] else 'не настроена'} в креаторе."
                                          for key, name, status in statuses]
     details += [f"Рассылки: {'регистрация записана' if b.broadcasts else 'нет записи о регистрации'}. "
                 "Сумма дохода неизвестна.", FIN_NOTE, "В отчёт входят только ваши начисления, не доход предыдущего владельца."]
     text = screen(f"💰 Заработок · {m.PERIODS[period]}", f"{b.label} · ID {b.id}", *m.report_lines(report),
+                  *income_center.lines(center),
                   details_lines=details, expandable=True)
     rows = [_period_row(f"mon:bot:{b.id}", period), [btn("🎚 Условия подключения", f"mon:terms:{b.id}:{period}", "primary")],
-            [btn("🚀 Boostly", f"b:{b.id}:bl"), btn("📢 Заработок на рассылках", f"b:{b.id}:mgram")]]
+            [btn("📢 Заработок на рассылках", f"b:{b.id}:mgram")]]
+    if b.template in ("clicker","refbot","starbot","microtasks"):
+        rows.append([btn("🌐 Сеть Креатора",f"net:site:{b.id}")])
     if ctx.extra_earn or b.tgrass is not None or b.piarflow is not None:
         rows.append([btn("💸 Доп заработок", f"b:{b.id}:tg")])
     extras = []
-    if b.template in {"clicker", "refbot", "microtasks"}:
+    if b.template == "starbot":
+        extras.append(btn("⚡ Автовыплаты", f"c29:{b.id}:home"))
+    if b.template in {"clicker", "refbot", "microtasks", "gram"}:
         extras.append(btn("💳 LavePay выплаты", f"olp:{b.id}"))
     elif b.template == "digishop":
         extras.append(btn("💳 LavePay оплата", f"olp:{b.id}"))
@@ -199,13 +204,15 @@ async def admin_terms(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         configured = _configured(ctx)
         lines = []
         for key, name, _ in m.NETWORKS:
+            if key not in ("tgrass", "piarflow"):
+                continue
             lines.append(f"{name}: {rub(ctx.price(key.upper() + '_REWARD'))} · от {ctx.price(key.upper() + '_MIN_USERS')} чел.\n"
                          f"{'настроена' if configured[key] else 'не настроена'}; "
                          f"новые заявки {'разрешены глобально' if allowed(ctx.db, key) else 'приостановлены глобально'}")
-        lines.append(f"MGRAM / рассылки: от {MIN_USERS} чел.; "
+        lines.append(f"MGRAM / рассылки: от {minimum(ctx)} чел.; "
                      f"{'Partner API настроен' if configured['mgram'] else 'Partner API не настроен'}; "
                      f"новые подключения {'разрешены глобально' if allowed(ctx.db, 'mgram') else 'приостановлены глобально'}")
-        lines.append(f"MGRAM / задания: {'ключ хаба настроен' if configured['mgram_tasks'] else 'ключ хаба не настроен'}")
+        lines.append("Сеть · задания 75% исполнителю, 20% площадке, 5% Креатору. ОП · 80% площадке, 20% Креатору.")
         text = screen("🎚 Монетизация / Условия сетей", *lines,
                       details_lines=["Ставки владельцам, а не цена рекламодателя или маржа креатора. "
                                      "Допуск также зависит от шаблона и аудитории; состояние API не проверено."], expandable=True)
@@ -215,10 +222,16 @@ async def admin_terms(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
     if not private_admin(cb, ctx):
         await cb.answer("Нет доступа", show_alert=True)
         return
-    kb = ikb([btn("💰 Ставки и тарифы", "a:prices"), btn("🎚 Допуск заявок", "cf:scope:all")],
+    kb = ikb([btn("Биржа", "ad:settings"), btn("Сеть и ОП", "net:admin")],
+             [btn("💰 Ставки и тарифы", "a:prices"), btn("🎚 Допуск заявок", "cf:scope:all")],
              [btn("🔑 Ключи", "ik:home"), btn("🩺 Состояние API", "a:diag:providers")],
              [btn("⬅️ Монетизация", "a:g:integ"), btn("🏠 Админ-панель", "a:main")])
     if await _edit(cb, text, kb):
         await cb.answer()
     else:
         await cb.answer(m.UNAVAILABLE, show_alert=True)
+
+
+@router.callback_query(F.data.regexp(r"^b:[0-9]+:bl(?:apply)?$"))
+async def retired_network(cb: CallbackQuery) -> None:
+    await cb.answer("Эта сеть отключена. Откройте раздел монетизации.", show_alert=True)

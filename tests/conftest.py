@@ -93,13 +93,13 @@ def msg_update(uid: int, text: str | None = None, **extra: Any) -> Update:
     return Update.model_validate({"update_id": next(_upd), "message": m})
 
 
-def cb_update(uid: int, data: str) -> Update:
+def cb_update(uid: int, data: str, *, chat: dict | None = None) -> Update:
     return Update.model_validate({
         "update_id": next(_upd),
         "callback_query": {
             "id": str(next(_ids)), "from": user(uid), "chat_instance": "x", "data": data,
             "message": {"message_id": next(_ids), "date": int(datetime.now().timestamp()),
-                        "chat": {"id": uid, "type": "private"}, "text": "old"},
+                        "chat": chat if chat is not None else {"id": uid, "type": "private"}, "text": "old"},
         },
     })
 

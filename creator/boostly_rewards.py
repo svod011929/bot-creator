@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 GUARANTEE_SECONDS = 3 * 86400
 MALFORMED_KEY = 'events_malformed_financial'
+REVIEWED_KEY = 'events_malformed_reviewed'
 
 
 def ensure_schema(db: DB) -> None:
@@ -118,6 +119,8 @@ def settle_due(db: DB, *, ts: int | None = None, limit: int = 500) -> int:
     ts = now() if ts is None else ts
     released = 0
     with db.tx() as c:
+        if unreviewed_malformed_count(db):
+            return 0
         rows = c.execute("SELECT * FROM boostly_rewards WHERE status='held' AND paid_at IS NOT NULL "
                          'AND eligible_at<=? ORDER BY eligible_at,tg_user_id,task_id LIMIT ?', (ts, limit)).fetchall()
         for row in rows:
@@ -199,18 +202,26 @@ def poll_health(db: DB) -> tuple[int, int, int]:
 
 
 def record_malformed(db: DB, raw: object, *, kind: str, reason: str, sequence: int | None = None,
-                     event_id: str | None = None, ts: int | None = None) -> bool:
+                     event_id: str | None = None) -> bool:
     """Journal a malformed financial/unknown event for manual review; never moves money.
 
     Deduplicated by the provider event id (or a content hash) so re-fetching the
     same row does not inflate the review counter. Stores no raw payload.
     """
-    if event_id:
-        key = f'malformed:{event_id}'[:200]
-    else:
-        body = json.dumps(raw, sort_keys=True, default=str, ensure_ascii=False)
-        key = 'malformed:' + hashlib.sha256(body.encode('utf-8')).hexdigest()[:40]
+    body = event_id or json.dumps(raw, sort_keys=True, default=str, ensure_ascii=True)
+    key = 'malformed:' + hashlib.sha256(body.encode('utf-8', 'surrogatepass')).hexdigest()
     with db.tx() as c:
+        # Recognize the previous VPS journal format without re-recording raw provider identifiers.
+        legacy_body = json.dumps(raw, sort_keys=True, default=str, ensure_ascii=False) if not event_id else None
+        legacy = (f'malformed:{event_id}'[:200] if event_id else
+                  'malformed:' + hashlib.sha256(legacy_body.encode('utf-8', 'surrogatepass')).hexdigest()[:40])
+        try:
+            legacy.encode('utf-8')
+        except UnicodeEncodeError:
+            pass
+        else:
+            if c.execute('SELECT 1 FROM boostly_events WHERE event_id=?', (legacy,)).fetchone():
+                return False
         fresh = db.boostly_record_event(key, sequence, f'invalid:{reason}:{kind}'[:64], None, None)
         if fresh:
             c.execute("INSERT INTO boostly_meta(key,value) VALUES(?,'1') ON CONFLICT(key) DO UPDATE SET "
@@ -222,3 +233,21 @@ def malformed_count(db: DB) -> int:
     """Number of malformed financial/unknown events journalled for review."""
     value = db.scalar('SELECT value FROM boostly_meta WHERE key=?', MALFORMED_KEY)
     return int(value) if str(value or '').isdigit() else 0
+
+
+def unreviewed_malformed_count(db: DB) -> int:
+    reviewed = db.scalar('SELECT value FROM boostly_meta WHERE key=?', REVIEWED_KEY)
+    total = malformed_count(db)
+    reviewed = int(reviewed) if str(reviewed or '').isdigit() else 0
+    return total - reviewed if 0 <= reviewed <= total else total
+
+
+def acknowledge_malformed(db: DB, expected_count: int) -> bool:
+    """Explicit operator attestation after reconciliation; no automatic money movement."""
+    with db.tx() as c:
+        total = malformed_count(db)
+        if expected_count <= 0 or total != expected_count or not unreviewed_malformed_count(db):
+            return False
+        c.executemany('INSERT INTO boostly_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+                      [(REVIEWED_KEY, str(total)), ('events_malformed_reviewed_at', str(now()))])
+    return True

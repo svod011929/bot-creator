@@ -154,10 +154,10 @@ def test_provider_statuses_current_and_historical_credits(db):
                   "VALUES(?,2,'fake',1,80,?)", (first, NOW))
         c.executemany("INSERT INTO mgram_bots(bot_id,registered_at) VALUES(?,?)", [(first, NOW), (deleted, NOW)])
     before = db.conn.total_changes
-    tg, pf, bl = provider_summaries(db, 7, NOW)
+    tg, pf = provider_summaries(db, 7, NOW)
     assert (tg.name, tg.approved, tg.pending, tg.count, tg.gross_credits) == ("TGrass", 1, 1, 2, 80)
     assert (pf.name, pf.rejected, pf.count, pf.gross_credits) == ("PiarFlow", 1, 1, 20)
-    assert (bl.name, bl.disabled, bl.count, bl.gross_credits) == ("Boostly", 1, 1, 80)
+    assert db.scalar("SELECT SUM(reward_kop) FROM boostly_ops") == 80
     assert provider_summaries(db, 30, NOW)[0].gross_credits == 150
     assert mgram_registrations(db) == 1
     assert "FAKE_KEY" not in repr(tg)

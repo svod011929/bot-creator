@@ -8,10 +8,10 @@ from child.templates.starbot import parse_task
 
 def test_registry():
     keys = [t.key for t in templates.all_infos()]
-    assert keys == ["clicker", "refbot", "starbot", "microtasks", "digishop"]
+    assert keys == ["clicker", "refbot", "starbot", "microtasks", "digishop", "gram"]
     for t in templates.all_infos():
         assert t.defaults()["welcome"]
-        assert "min_withdraw" in t.defaults()
+        assert ("min_withdraw" in t.defaults()) == (t.key != "gram")
 
 
 def test_setting_parse():

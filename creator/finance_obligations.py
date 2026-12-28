@@ -36,11 +36,12 @@ class Obligations:
     boostly_waiting_kop: int
     boostly_held_kop: int
     boostly_review_count: int
+    exchange_reserve_kop: int = 0
 
     @property
     def balance_reserve_indicator(self) -> int:
         """Positive balances + already-debited pending withdrawal gross (refund exposure)."""
-        return self.user_balance_kop + self.pending_gross_kop
+        return self.user_balance_kop + self.pending_gross_kop + self.exchange_reserve_kop
 
 
 def obligations(db: DB, *, ts: int | None = None) -> Obligations:
@@ -83,6 +84,7 @@ def obligations(db: DB, *, ts: int | None = None) -> Obligations:
                    COALESCE(SUM(status='review'),0) AS boostly_review_count
             FROM boostly_rewards
         )
-        SELECT * FROM user_totals CROSS JOIN hosting CROSS JOIN withdrawals CROSS JOIN jobs CROSS JOIN rewards
+        SELECT *, (SELECT coalesce(sum((qty-paid-returned)*(reward+fee)),0) FROM ad_campaigns) AS exchange_reserve_kop
+        FROM user_totals CROSS JOIN hosting CROSS JOIN withdrawals CROSS JOIN jobs CROSS JOIN rewards
     """, stamp - WITHDRAWAL_DELAY, stamp - PAYMENT_DELAY)
     return Obligations(**dict(row))

@@ -9,7 +9,7 @@ from aiogram.types import CallbackQuery, Message
 from child import templates
 from child.files import dir_size, human_size
 from creator import showcase
-from creator.db import InsufficientFunds
+from creator.db import InsufficientFunds, RuntimeBusy
 from creator.keyboards import BTN_RESALE, btn, ikb
 from creator.money import rub
 from creator.services import Ctx
@@ -32,7 +32,7 @@ def market(ctx: Ctx, uid: int, flt: str = "all", number: int = 0):
             for b in rows_db]
     if not rows_db:
         if flt == "all":
-            text += "\n\nСейчас нет ботов на продаже. Вы можете выставить своего бота из карточки (кнопка «🛒 Продать»)."
+            text += "\n\nСейчас нет ботов на продаже. Вы можете выставить своего бота через «Управление» → «Права и продажа»."
         else:
             text += "\n\nВ этом разделе ботов на продаже нет."
     rows.append([btn(("• " if k == flt else "") + t, f"rs:p:{k}:0") for k, t in FILTER_TITLES.items()])
@@ -120,6 +120,9 @@ async def buy(cb: CallbackQuery, ctx: Ctx) -> None:
         seller, price, income = ctx.db.buy_bot(cb.from_user.id, bot_id, ctx.price("RESALE_FEE_PERCENT"))
     except InsufficientFunds:
         await cb.answer("Недостаточно средств на балансе. Пополните в «💼 Мой кабинет».", show_alert=True)
+        return
+    except RuntimeBusy:
+        await cb.answer("Команда управления не завершена. Повторите позже или обратитесь к администратору.", show_alert=True)
         return
     except LookupError:
         await cb.answer("Бот уже продан или снят с продажи", show_alert=True)

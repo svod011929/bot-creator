@@ -196,17 +196,32 @@ class ChildDB:
 
     def add_balance(self, uid: int, amount: int, *, clicks: int = 0) -> int:
         amount = as_minor(amount)
-        if clicks < 0:
+        if type(clicks) is not int or clicks < 0:
             raise ValueError("Invalid clicks")
-        with self.lock:
-            if clicks:
-                self.exec(
-                    "UPDATE users SET balance=balance+?,clicks=clicks+? WHERE id=?",
-                    amount, clicks, uid,
-                )
-            else:
-                self.exec("UPDATE users SET balance=balance+? WHERE id=?", amount, uid)
-            return int(self.scalar("SELECT balance FROM users WHERE id=?", uid) or 0)
+        with self.tx():
+            row = self.one("SELECT balance, clicks FROM users WHERE id=?", uid)
+            if row is None:
+                return 0
+            # Old REAL columns retain their affinity even after conversion to minor units.
+            balance = as_minor(self._stored_number(row["balance"]) + amount)
+            count = as_minor(self._stored_number(row["clicks"] if row["clicks"] is not None else 0) + clicks)
+            self.exec("UPDATE users SET balance=?,clicks=? WHERE id=?", balance, count, uid)
+            saved = self.one("SELECT balance,clicks FROM users WHERE id=?", uid)
+            if tuple(saved) != (balance, count):
+                raise ValueError("Не удалось точно сохранить баланс.")
+            return balance
+
+    def claim_daily(self, uid: int, reward: int, *, ts: int, cooldown: int) -> bool:
+        """The claim marker and reward commit together, including on overflow."""
+        reward = as_minor(reward)
+        if reward < 0 or cooldown <= 0:
+            return False
+        with self.tx():
+            cur = self.exec("UPDATE users SET last_daily=? WHERE id=? AND last_daily<=?", ts, uid, ts - cooldown)
+            if cur.rowcount != 1:
+                return False
+            self.add_balance(uid, reward)
+            return True
 
     def try_spend(self, uid: int, amount: int) -> bool:
         try:
@@ -215,9 +230,24 @@ class ChildDB:
             return False
         if amount < 0:
             return False
-        with self.lock:
-            cur = self.exec("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?", amount, uid, amount)
-            return cur.rowcount == 1
+        with self.tx():
+            row = self.one("SELECT balance FROM users WHERE id=?", uid)
+            if not row:
+                return False
+            balance = self._stored_number(row["balance"])
+            if balance < amount:
+                return False
+            remaining = balance - amount
+            self.exec("UPDATE users SET balance=? WHERE id=?", remaining, uid)
+            if self.scalar("SELECT balance FROM users WHERE id=?", uid) != remaining:
+                raise ValueError("Не удалось точно сохранить баланс.")
+            return True
+
+    @staticmethod
+    def _stored_number(value):
+        if type(value) is int or (type(value) is float and value.is_integer() and abs(value) < 2**53):
+            return as_minor(value)
+        raise ValueError("Баланс или счётчик требуют проверки владельцем.")
 
     def reward_referrer_once(self, uid: int, reward: int) -> int | None:
         """Начисляет пригласившему награду за uid (один раз). Возвращает id пригласившего."""
@@ -324,7 +354,7 @@ class ChildDB:
             return cur.rowcount or 0
 
 
-    def complete_task(self, uid: int, tid: int, *, expected: tuple) -> int | None:
+    def complete_task(self, uid: int, tid: int, *, expected: tuple, credit=None) -> int | None:
         """Credit once, only if the checked task is still active and unchanged."""
         with self.tx():
             task = self.one("SELECT * FROM tasks WHERE id=? AND active=1", tid)
@@ -341,27 +371,24 @@ class ChildDB:
             )
             if not cur.rowcount:
                 return None
-            self.add_balance(uid, reward)
+            (credit or self.add_balance)(uid, reward)
             return reward
 
     def try_upgrade(self, uid: int, *, level: int, cost: int, max_level: int) -> bool:
-        """A single conditional statement changes both balance and level."""
+        """Debit and change level under the same writer lock."""
         try:
             cost = as_minor(cost)
         except ValueError:
             return False
         if cost < 0:
             return False
-        with self.lock:
-            cur = self.exec(
-                "UPDATE users SET balance=balance-?,level=level+1 WHERE id=? AND level=? AND level<? AND balance>=?",
-                cost,
-                uid,
-                level,
-                max_level,
-                cost,
-            )
-            return cur.rowcount == 1
+        with self.tx():
+            if level >= max_level or self.scalar("SELECT level FROM users WHERE id=?", uid) != level:
+                return False
+            if not self.try_spend(uid, cost):
+                return False
+            self.exec("UPDATE users SET level=level+1 WHERE id=?", uid)
+            return True
 
     def referrals(self, uid: int) -> int:
         return self.scalar("SELECT COUNT(*) FROM users WHERE referrer_id=?", uid) or 0
@@ -411,6 +438,11 @@ class ChildDB:
                     decided_at INTEGER
                 )
             """)
+            cols = {r[1] for r in self.conn.execute("PRAGMA table_info(micro_submissions)")}
+            for name, kind in (("decided_at", "INTEGER"), ("comment", "TEXT")):
+                if name not in cols:
+                    self.conn.execute(f"ALTER TABLE micro_submissions ADD COLUMN {name} {kind}")
+            self.conn.execute("CREATE TABLE IF NOT EXISTS micro_archive(task_id INTEGER PRIMARY KEY, archived_at INTEGER)")
             self.conn.execute("CREATE INDEX IF NOT EXISTS ix_micro_sub_user_status ON micro_submissions(user_id, status)")
             self.conn.execute("CREATE INDEX IF NOT EXISTS ix_micro_sub_status ON micro_submissions(status, created_at)")
             self.conn.execute("""

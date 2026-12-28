@@ -17,7 +17,7 @@ from creator.services import Ctx
 from creator.ui import screen
 
 APPEARANCE = frozenset({"welcome", "currency", "about", "adventure_title", "adventure_intro", "club_title", "club_intro",
-                        "sky_title", "sky_intro"})
+                        "arena_title", "arena_intro"})
 CHANNEL_KEYS = frozenset({"required_channel", "channel_url"})
 MAX_JSON = 256 * 1024
 TOKEN_LIKE = re.compile(r"\b[0-9]{5,15}:[A-Za-z0-9_-]{20,}")
@@ -191,15 +191,18 @@ def view(ctx: Ctx, row, action: str, arg: str | None = None) -> tuple[str, Inlin
                     rows.append([btn(label, callback(row, "edit:" + key))])
         det.append("Канал: " + _channel_text(snap))
         if action == "settings":
-            rows.extend(([btn("Оформление", callback(row, "group:appearance"))],
-                         [btn("Награды и вывод", callback(row, "group:rules"))]))
+            rows.extend(([btn("Тексты и валюта", callback(row, "group:appearance")),
+                          btn("Награды и вывод", callback(row, "group:rules"))],
+                         [btn("🎨 Оформление и контент", f"b:{row['id']}:g:content")]))
+            if row["template"] == "starbot":
+                rows.append([btn("⚡ Автовыплаты", f"c29:{row['id']}:home")])
         rows.append([btn("Обязательная подписка", callback(row, "channel"))])
         if action == "ready":
             det.append(DISCLAIMER)
             rows.append([btn("Все настройки", callback(row, "settings"))])
         else:
             rows.append([btn("Первый запуск", callback(row, "ready"))])
-    if snap.editable:
+    if snap.editable and action != "settings":
         rows.append([btn("🎨 Сценарий и оформление", presentation_callback(row["id"], "home"))])
     rows.append([btn("⬅️ К карточке", callback(row, "card"))])
     text = screen(f"{heading} · бот #{row['id']}", *main, details_lines=det if det else None, expandable=True)

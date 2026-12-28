@@ -29,7 +29,7 @@ async def setup(tmp_path, bot):
 
 async def test_complete_first_session_in_telegram(tmp_path, bot, session):
     app, feed, clock = await setup(tmp_path, bot)
-    assert "🧭 Приключение" in [b.text for row in session.of(SendMessage)[-1].reply_markup.keyboard for b in row]
+    assert "🧭 Приключение" in [b.text for row in session.of(SendMessage)[-1].reply_markup.inline_keyboard for b in row]
     await feed(msg_update(A, "🧭 Приключение"))
     assert "Экспедиция" in last_screen(session).text
     assert "adv:missions:story" in callbacks(last_screen(session))

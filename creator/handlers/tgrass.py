@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import html
 import logging
+import re
+from datetime import datetime, timedelta, timezone
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -251,11 +253,13 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx, bot_id: int) -> None:
             st = await ctx.tgrass.client.statistics(t["api_key"])
             lines.append(f"TGrass: баланс {bal}, сегодня (UTC) подписок {st.get('subs_count', 0)}, "
                          f"отписок {st.get('unsubs_count', 0)}, доход {st.get('income', 0)}")
-        except TGrassError as e:
-            lines.append(f"TGrass: не удалось получить статистику ({html.escape(e.message[:100])})")
+        except TGrassError:
+            lines.append("TGrass: не удалось получить корректный баланс или статистику.")
     if t["error"]:
         lines.append("⚠️ Записана ошибка подключения; причина не проверена.")
     kb = []
+    if mode == "factory" and t["api_key"] and t["status"] == "approved":
+        kb.append([btn("📊 7 дней", f"a:tgs:{bot_id}:7"), btn("📊 30 дней", f"a:tgs:{bot_id}:30")])
     if t["status"] == "approved":
         kb.append([btn("⛔ Отключить ОП в боте", f"tg:off:{bot_id}")])
     elif t["status"] in ("disabled", "pending"):
@@ -268,3 +272,30 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx, bot_id: int) -> None:
 async def tg_bot(cb: CallbackQuery, ctx: Ctx) -> None:
     await bot_card(cb, ctx, int(cb.data.split(":")[2]))
     await cb.answer()
+
+
+@router.callback_query(F.data.regexp(r"^a:tgs:[1-9][0-9]{0,17}:(7|30)$"))
+async def tg_statistics(cb: CallbackQuery, ctx: Ctx) -> None:
+    match = re.fullmatch(r"a:tgs:([1-9][0-9]{0,17}):(7|30)", cb.data or "")
+    if match is None:
+        await cb.answer("Кнопка устарела", show_alert=True)
+        return
+    bot_id, days = map(int, match.groups())
+    t, b = ctx.db.tgrass(bot_id), ctx.db.bot(bot_id)
+    if not t or not b or b["deleted"] or t["status"] != "approved" or t["mode"] != "factory" or not t["api_key"]:
+        await cb.answer("Статистика недоступна", show_alert=True)
+        return
+    await cb.answer()
+    end = datetime.now(timezone.utc).date()
+    start = end - timedelta(days=days - 1)
+    lines = [f"📊 <b>TGrass · {days} дней</b>", f"{start} — {end} (UTC)"]
+    try:
+        rows = await ctx.tgrass.client.statistics_range(t["api_key"], start.isoformat(), end.isoformat())
+        lines += [f"Подписки: {sum(row['subs_count'] for row in rows)}",
+                  f"Аннулировано: {sum(row['unsubs_count'] for row in rows)}",
+                  f"Доход по данным сети: {sum(row['income'] for row in rows):f}",
+                  "Сумма в единицах API TGrass, не баланс владельца и не подтверждённая выплата."]
+    except TGrassError:
+        lines.append("Сеть не вернула корректную статистику за период. Попробуйте позже.")
+    await _edit(cb, "\n".join(lines), ikb([btn("7 дней", f"a:tgs:{bot_id}:7"), btn("30 дней", f"a:tgs:{bot_id}:30")],
+                                           [btn("⬅️ К боту", f"a:tgb:{bot_id}")]))

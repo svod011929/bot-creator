@@ -12,6 +12,7 @@ from aiogram.types import CallbackQuery, Message
 from child import templates
 from creator.bot_setup import CHANNEL_KEYS, TOKEN_LIKE, load_snapshot, view
 from creator.keyboards import bot_card_kb, cancel_kb
+from creator.owner_catalog import pins
 from creator.services import Ctx
 from creator.states import BotEdit
 from creator.ui import NO_PREVIEW
@@ -115,7 +116,8 @@ async def handle(cb: CallbackQuery, state: FSMContext, ctx: Ctx, legacy: bool = 
             if row["token"]:
                 text = text.replace(row["token"], "[скрыто]")
             text = TOKEN_LIKE.sub("[скрыто]", text)
-            markup = bot_card_kb(row, row["sale_price"] is not None, ctx.extra_earn)
+            markup = bot_card_kb(row, row["sale_price"] is not None, ctx.extra_earn,
+                                 pinned=row["id"] in pins(ctx.db, cb.from_user.id))
         elif action == "edit":
             if not load_snapshot(ctx, row).editable:
                 await cb.answer("Сведения временно недоступны.", show_alert=True)

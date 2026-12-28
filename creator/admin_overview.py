@@ -111,8 +111,7 @@ class ProviderSummary:
 
 
 # Internal fixed table names, never provided by callbacks.
-PROVIDERS = (("TGrass", "tgrass_bots", "tgrass_ops"), ("PiarFlow", "pf_bots", "pf_ops"),
-             ("Boostly", "boostly_bots", "boostly_ops"))
+PROVIDERS = (("TGrass", "tgrass_bots", "tgrass_ops"), ("PiarFlow", "pf_bots", "pf_ops"))
 
 
 def provider_summaries(db: DB, days: int = 7, now_ts: int | None = None) -> list[ProviderSummary]:

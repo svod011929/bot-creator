@@ -46,6 +46,9 @@ def validate_design(value, rows):
         raise DesignError("Неизвестный формат оформления.")
     mode, order, enabled, pages = (value[k] for k in ("mode", "order", "enabled", "pages"))
     original = labels(rows)
+    if "🚀 Буст" in original and isinstance(order, list) and all(isinstance(t, str) for t in order):
+        mapping = {"🌌 Созвездия": "🎮 Игры", "🧭 Маршруты": "🚀 Буст"}
+        order = [mapping.get(t, t) for t in order]
     if (not isinstance(mode, str) or mode not in MODES or not isinstance(order, list)
             or not all(isinstance(item, str) for item in order) or sorted(order) != sorted(original)
             or len(set(original)) != len(original) or type(enabled) is not bool):

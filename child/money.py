@@ -8,6 +8,15 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 SCALE = 100
+MIN_MINOR = -(2 ** 63)
+MAX_MINOR = 2 ** 63 - 1
+
+
+def _bounded(value: int) -> int:
+    if not MIN_MINOR <= value <= MAX_MINOR:
+        raise ValueError("Amount outside SQLite integer range")
+    return value
+
 
 # Tables/columns that hold user-facing money and must be converted together.
 MONEY_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -28,15 +37,14 @@ def to_minor(value: object) -> int:
         quantized = (Decimal(str(value)) * SCALE).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     except (InvalidOperation, ValueError, ArithmeticError) as exc:
         raise ValueError("Invalid amount") from exc
-    minor = int(quantized)
-    if quantized != minor:
+    if not quantized.is_finite() or not MIN_MINOR <= quantized <= MAX_MINOR:
         raise ValueError("Invalid amount")
-    return minor
+    return _bounded(int(quantized))
 
 
 def from_minor(value: object) -> Decimal:
     """Major-unit Decimal for a stored minor-unit integer (exact)."""
-    return Decimal(int(value)) / SCALE
+    return Decimal(as_minor(value)) / SCALE
 
 
 def as_minor(value: object) -> int:
@@ -44,18 +52,18 @@ def as_minor(value: object) -> int:
     if isinstance(value, bool) or value is None:
         raise ValueError("Invalid amount")
     if isinstance(value, int):
-        return value
+        return _bounded(value)
     if isinstance(value, float):
         if not value.is_integer():
             raise ValueError("Invalid amount")
-        return int(value)
+        return _bounded(int(value))
     try:
         number = Decimal(str(value))
     except (InvalidOperation, ValueError, ArithmeticError) as exc:
         raise ValueError("Invalid amount") from exc
-    if number != number.to_integral_value():
+    if not number.is_finite() or not MIN_MINOR <= number <= MAX_MINOR or number != number.to_integral_value():
         raise ValueError("Invalid amount")
-    return int(number)
+    return _bounded(int(number))
 
 
 def fmt(value: object) -> str:

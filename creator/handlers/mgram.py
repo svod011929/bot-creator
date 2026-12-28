@@ -18,6 +18,13 @@ router = Router(name="mgram")
 MIN_USERS = 50
 
 
+def minimum(ctx: Ctx) -> int:
+    raw = ctx.db.kv_get("mgram_min_users") or ""
+    if raw.isascii() and raw.isdigit() and len(raw) <= 9:
+        return int(raw)
+    return MIN_USERS
+
+
 def _factory(ctx: Ctx) -> MgramFactory | None:
     from creator.integration_keys import value
     key = value(ctx.cfg, "mgram_partner")
@@ -60,13 +67,19 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
     row = ctx.db.mgram_get(bot_id)
 
     if row:
+        if row.get("earn_mode") == "platform":
+            # Подключён администратором на аккаунт платформы: личного кабинета у владельца нет.
+            note = ("Бот подключён администратором конструктора. Рассылками и начислениями по этому "
+                    "подключению управляет платформа.")
+        else:
+            note = ("Бот подключён к системе. Рассылки можно включать и настраивать "
+                    "в личном кабинете сервиса монетизации.")
         text = (
             f"📢 <b>Заработок на рассылках · бот ID {bot_id}</b>\n\n"
             f"Статус подключения: {html.escape(str(row.get('status') or '—'))}\n"
             f"Пользователей сейчас: {users}\n"
             f"Категория: {html.escape(str(row.get('category') or '—'))}\n\n"
-            "Бот подключён к системе. Рассылки можно включать и настраивать "
-            "в личном кабинете сервиса монетизации."
+            f"{note}"
         )
         kb = ikb(
             [btn("🔄 Обновить статус", f"b:{bot_id}:mgram")],
@@ -76,11 +89,11 @@ async def mgram_screen(cb: CallbackQuery, ctx: Ctx) -> None:
         text = f"📢 <b>Заработок на рассылках · бот ID {bot_id}</b>\n\n{PAUSED}"
         kb = ikb([btn("⬅️ Назад", f"b:{bot_id}:g:earn")])
     else:
-        if users < MIN_USERS:
+        if users < minimum(ctx):
             text = (
                 f"📢 <b>Заработок на рассылках · бот ID {bot_id}</b>\n\n"
                 f"Пользователей в боте: <b>{users}</b>\n"
-                f"Для подключения нужно минимум <b>{MIN_USERS}</b> пользователей.\n\n"
+                f"Для подключения нужно минимум <b>{minimum(ctx)}</b> пользователей.\n\n"
                 "Когда аудитория вырастет — вернитесь сюда и подключите бота. "
                 "После подключения вы сможете зарабатывать на платных рассылках."
             )
@@ -126,9 +139,9 @@ async def mgram_register(cb: CallbackQuery, ctx: Ctx) -> None:
         return
 
     users = _users(ctx, bot_id)
-    if users < MIN_USERS:
+    if users < minimum(ctx):
         await cb.answer(
-            f"Нужно минимум {MIN_USERS} пользователей. Сейчас: {users}.",
+            f"Нужно минимум {minimum(ctx)} пользователей. Сейчас: {users}.",
             show_alert=True,
         )
         return

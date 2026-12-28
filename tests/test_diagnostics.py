@@ -275,17 +275,17 @@ def test_socket_file_type_permissions_and_registration(tmp_path):
 
 def test_integration_keys_and_counts_expose_only_status(db, cfg):
     cfg.tgrass_hub_api_key = SECRET
-    cfg.mgram_hub_api_key = SECRET
+    cfg.mgram_partner_api_key = SECRET
     cfg.lavepay_api_key = SECRET
     monitor = OpsMonitor()
     bid = seed(db)
     db.tgrass_apply(bid, 1, 10)
     db.tgrass_set(bid, status="approved", api_key=SECRET)
     result = diag.providers(db, cfg, monitor)
-    assert len(result) == 4
+    assert len(result) == 3
     assert result[0].keys == (("хаб", "set"), ("фабрика", "unset"))
     assert result[0].approved == 1
-    assert result[2].keys[0] == ("хаб заданий", "set")
+    assert result[2].keys[0] == ("Partner API", "set")
     assert all(r.observation is None for r in result)
     assert diag.key_state(cfg, "lavepay") == "set"
     assert SECRET not in repr(result)
@@ -295,8 +295,8 @@ def test_integration_keys_and_counts_expose_only_status(db, cfg):
 def test_corrupt_key_is_error_not_missing(cfg):
     directory = cfg.data_dir / "integration_keys"
     directory.mkdir()
-    (directory / "mgram_hub.json").write_text("invalid json " + SECRET)
-    assert diag.key_state(cfg, "mgram_hub") == "error"
+    (directory / "mgram_partner.json").write_text("invalid json " + SECRET)
+    assert diag.key_state(cfg, "mgram_partner") == "error"
 
 
 @pytest.mark.parametrize("actor", [0, -100, 1, True, "10"])
@@ -339,13 +339,13 @@ def test_issues_only_report_observed_failures(db, cfg):
     clock = Clock()
     monitor = OpsMonitor(clock)
     assert not diag.issues(monitor.snapshot(), diag.sockets(cfg, monitor), diag.runtime_queue(db))
-    monitor.listener_started("mgram")
+    monitor.listener_started("sponsor")
     with monitor.cycle("billing") as tick:
         tick.fail()
     db.enqueue_runtime(SECRET, 1, "start")
     db.conn.execute("UPDATE bot_runtime_jobs SET created_at=1")
     result = diag.issues(monitor.snapshot(), diag.sockets(cfg, monitor), diag.runtime_queue(db, 1000))
-    assert set(result) == {"job:billing", "socket:mgram", "queue"}
+    assert set(result) == {"job:billing", "socket:sponsor", "queue"}
     assert SECRET not in repr(result)
 
 
@@ -379,7 +379,7 @@ def test_failed_send_retries_only_after_cooldown():
 
 async def test_actual_alert_pass_default_off_admin_only_and_no_secret(db, cfg):
     monitor = OpsMonitor()
-    monitor.listener_started("mgram")
+    monitor.listener_started("sponsor")
     ctx = SimpleNamespace(db=db, cfg=cfg, ops=monitor)
     cfg.admin_ids.add(-100123)
     db.upsert_user(500, None, SECRET)
@@ -398,7 +398,7 @@ async def test_actual_alert_pass_default_off_admin_only_and_no_secret(db, cfg):
     cfg.admin_ids.remove(OTHER)
     tracker = await diag.alert_once(ctx, notify, tracker, 180)
     assert [uid for uid, _ in delivered] == [ROOT]
-    assert "mgram" in delivered[0][1] and SECRET not in delivered[0][1]
+    assert "sponsor" in delivered[0][1] and SECRET not in delivered[0][1]
     await diag.alert_once(ctx, notify, tracker, 240)
     assert len(delivered) == 1
 
@@ -478,24 +478,11 @@ async def test_mgram_transport_observation_does_not_change_return(raw, expected,
     assert (None if value is None else value.outcome) == expected
 
 
-@pytest.mark.parametrize("result,state,observation", [({"ok": True}, "ok", "ok"),
-    ({"ok": False, "reason": "not_configured"}, "idle", None), ({"ok": False, "reason": "timeout"}, "error", "error")])
-async def test_boostly_cycle_distinguishes_not_configured_from_failure(db, cfg, monkeypatch, result, state, observation):
-    monitor = OpsMonitor()
-
-    async def poll(*args):
-        return result
-
-    monkeypatch.setattr(boostly_tasks, "poll_events_once", poll)
-    task = monitor.launch("boostly", boostly_tasks.events_loop(cfg, db, monitor))
-    try:
-        await asyncio.sleep(0)
-        assert job(monitor, "boostly").state == state
-        value = monitor.provider("boostly")
-        assert (value.outcome if value else None) == observation
-    finally:
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+async def test_boostly_cycle_distinguishes_not_configured_from_failure(db, cfg):
+    assert "boostly" not in JOBS
+    assert await boostly_tasks.poll_events_once(cfg, db) == {"ok": False, "reason": "retired"}
+    with pytest.raises(RuntimeError, match="retired"):
+        await boostly_tasks.start_proxy(cfg, db)
 
 
 async def test_shared_status_age_tracks_successful_replies_only(db, cfg, monkeypatch):

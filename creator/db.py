@@ -9,11 +9,19 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, NamedTuple
 
-from creator.money import STARS_TO_KOP
+from creator.money import STARS_TO_KOP, checked_minor
 
 # Все деньги — целые копейки: users.balance/ref_earned, transactions.amount, bots.hosting_balance/sale_price,
 # payments.amount, lave_invoices.amount, tgrass_ops.reward_kop.
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS eco_host (
+    bot_id INTEGER NOT NULL,due INTEGER NOT NULL,ts INTEGER NOT NULL,days INTEGER NOT NULL,amount INTEGER NOT NULL,
+    PRIMARY KEY(bot_id,due));
+CREATE INDEX IF NOT EXISTS eco_host_time ON eco_host(ts);
+CREATE TABLE IF NOT EXISTS eco_network (
+    network TEXT NOT NULL,bot_id INTEGER NOT NULL,day TEXT NOT NULL,subs INTEGER NOT NULL,income INTEGER NOT NULL,
+    seen INTEGER NOT NULL,PRIMARY KEY(network,bot_id,day));
+CREATE INDEX IF NOT EXISTS eco_net_day ON eco_network(network,day);
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
     username TEXT,
@@ -51,6 +59,26 @@ CREATE TABLE IF NOT EXISTS bots (
     deleted INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS ix_bots_owner ON bots(owner_id, deleted);
+CREATE INDEX IF NOT EXISTS ix_bots_desired_live ON bots(id) WHERE desired=1 AND deleted=0;
+CREATE TABLE IF NOT EXISTS miniapp_runtime_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bot_id INTEGER NOT NULL,
+    owner_id INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('start','stop','restart')),
+    result TEXT NOT NULL CHECK(result IN ('accepted','processed','unknown')),
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_miniapp_runtime_audit_owner ON miniapp_runtime_audit(owner_id,bot_id,id DESC);
+CREATE TABLE IF NOT EXISTS miniapp_admin_runtime_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bot_id INTEGER NOT NULL,
+    owner_id INTEGER NOT NULL,
+    actor INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('start','stop','restart')),
+    result TEXT NOT NULL CHECK(result IN ('accepted','processed','unknown')),
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_admin_runtime_audit_bot ON miniapp_admin_runtime_audit(bot_id,id DESC);
 CREATE TABLE IF NOT EXISTS mgram_bots (
     bot_id INTEGER PRIMARY KEY,
     mgram_bot_id INTEGER,
@@ -100,6 +128,7 @@ CREATE TABLE IF NOT EXISTS payments (
     payload TEXT NOT NULL,
     created_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS ix_payments_report_date ON payments(created_at DESC,charge_id DESC);
 CREATE TABLE IF NOT EXISTS lave_invoices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_id TEXT UNIQUE,
@@ -122,6 +151,8 @@ CREATE TABLE IF NOT EXISTS payment_jobs (
     applied_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS ix_payment_jobs_status ON payment_jobs(status,local_id);
+CREATE INDEX IF NOT EXISTS ix_payment_jobs_received_date ON payment_jobs(status,received_at DESC,local_id DESC);
+CREATE INDEX IF NOT EXISTS ix_payment_jobs_applied_date ON payment_jobs(status,applied_at DESC,local_id DESC);
 CREATE TABLE IF NOT EXISTS bot_runtime_jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     source_key TEXT NOT NULL UNIQUE,
@@ -131,6 +162,19 @@ CREATE TABLE IF NOT EXISTS bot_runtime_jobs (
     completed_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS ix_runtime_jobs_pending ON bot_runtime_jobs(id) WHERE completed_at IS NULL;
+CREATE INDEX IF NOT EXISTS ix_runtime_jobs_bot_pending ON bot_runtime_jobs(bot_id,id) WHERE completed_at IS NULL;
+CREATE TABLE IF NOT EXISTS rs29_accounts (
+    bot_id INTEGER PRIMARY KEY REFERENCES bots(id) ON DELETE CASCADE,
+    owner INTEGER NOT NULL, epoch TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0,
+    stars INTEGER NOT NULL DEFAULT 0, gifts INTEGER NOT NULL DEFAULT 0,
+    credential BLOB, mt_secret BLOB, channel INTEGER, floor INTEGER NOT NULL DEFAULT 0,
+    ticket TEXT, expires INTEGER NOT NULL DEFAULT 0
+);
+CREATE TRIGGER IF NOT EXISTS rs29_forget AFTER UPDATE OF owner_id, deleted, token, template ON bots
+WHEN NEW.owner_id<>OLD.owner_id OR NEW.deleted=1 OR NEW.token<>OLD.token OR NEW.template<>OLD.template
+BEGIN
+    DELETE FROM rs29_accounts WHERE bot_id=OLD.id;
+END;
 CREATE TABLE IF NOT EXISTS kv (
     key TEXT PRIMARY KEY,
     value TEXT
@@ -212,6 +256,7 @@ CREATE TABLE IF NOT EXISTS unsubscribe_penalties (
     owner_id INTEGER NOT NULL,
     withdrawal_request_id INTEGER,
     child_reverted INTEGER NOT NULL DEFAULT 0,
+    provider_reason TEXT,
     owner_notified INTEGER NOT NULL DEFAULT 0,
     user_notified INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
@@ -233,6 +278,8 @@ CREATE TABLE IF NOT EXISTS withdrawal_requests (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_withdrawal_pending ON withdrawal_requests(user_id) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS ix_withdrawal_user ON withdrawal_requests(user_id, id);
+CREATE INDEX IF NOT EXISTS ix_withdrawal_report_date ON withdrawal_requests(created_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS ix_withdrawal_status_date ON withdrawal_requests(status,created_at DESC,id DESC);
 CREATE TABLE IF NOT EXISTS reports (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -289,6 +336,10 @@ class InsufficientFunds(Exception):
     pass
 
 
+class RuntimeBusy(LookupError):
+    """An in-flight web runtime command temporarily pins this bot's ownership."""
+
+
 def now() -> int:
     return int(time.time())
 
@@ -317,14 +368,18 @@ class DB:
         self.conn.execute("PRAGMA foreign_keys=ON")
         existed = self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
         self.conn.executescript(SCHEMA)
+        self.conn.execute("INSERT OR IGNORE INTO kv(key,value) VALUES('econ:since',?)", (str(now()),))
         self._lock = threading.RLock()
         self._savepoint_counter = 0
+        self._runtime_pins: set[int] = set()
+        self._runtime_uncertain: set[int] = set()
         self._ensure_mode_columns()
         self._ensure_unsubscribe_schema()
         self._ensure_owner_lavepay_schema()
         self._ensure_admin_actions()
         self._ensure_bot_broadcasts()
         self._ensure_mgram_task_proxy()
+        self._ensure_mgram_admin_columns()
         self._ensure_contests()
         self._ensure_boostly()
         from creator.boostly_rewards import ensure_schema
@@ -340,6 +395,8 @@ class DB:
         ensure_staff_schema(self)
         ensure_platform_schema(self)
         ensure_crm_schema(self)
+        from creator.exchange import setup as exchange_setup
+        exchange_setup(self)
         self._ensure_sponsor_task_proxy()
         if self.kv_get("created_at") is None:
             self.kv_set("created_at", str(now()))
@@ -370,6 +427,8 @@ class DB:
             if "tgrass_ops" in {r[0] for r in self.conn.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'")} and "offer_link" not in self._columns("tgrass_ops"):
                 self.conn.execute("ALTER TABLE tgrass_ops ADD COLUMN offer_link TEXT")
+            if "provider_reason" not in self._columns("unsubscribe_penalties"):
+                self.conn.execute("ALTER TABLE unsubscribe_penalties ADD COLUMN provider_reason TEXT")
             self.conn.execute(
                 "CREATE TABLE IF NOT EXISTS webhook_url_notices ("
                 "bot_id INTEGER NOT NULL, provider TEXT NOT NULL, secret TEXT NOT NULL, "
@@ -565,6 +624,30 @@ class DB:
                         self.conn.execute("ROLLBACK")
                 raise
 
+    @contextmanager
+    def read_snapshot(self) -> Iterator[sqlite3.Connection]:
+        """Short synchronous read snapshot; no writer reservation or accidental writes.
+
+        Nested reads reuse the enclosing transaction and never commit or roll back
+        another caller's writes. The connection lock covers the query_only setting.
+        Do not await or perform network I/O inside this context.
+        """
+        with self._lock:
+            nested = self.conn.in_transaction
+            was_readonly = self.conn.execute("PRAGMA query_only").fetchone()[0]
+            self.conn.execute("PRAGMA query_only=ON")
+            try:
+                if not nested:
+                    self.conn.execute("BEGIN")
+                try:
+                    yield self.conn
+                finally:
+                    if not nested and self.conn.in_transaction:
+                        self.conn.execute("ROLLBACK")
+            finally:
+                if not was_readonly:
+                    self.conn.execute("PRAGMA query_only=OFF")
+
     def one(self, sql: str, *args: Any) -> sqlite3.Row | None:
         with self._lock:
             return self.conn.execute(sql, args).fetchone()
@@ -711,7 +794,7 @@ class DB:
         row = c.execute("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()
         if row is None:
             raise KeyError(uid)
-        new = row[0] + amount
+        new = checked_minor(checked_minor(row[0]) + checked_minor(amount))
         if new < 0 and not allow_negative:
             raise InsufficientFunds
         c.execute("UPDATE users SET balance=? WHERE id=?", (new, uid))
@@ -738,7 +821,8 @@ class DB:
         ref_id = u["referrer_id"]
         with self.tx() as c:
             self._change_balance(c, ref_id, bonus, "ref", f"{percent}% от оплаты реферала {payer_id}")
-            c.execute("UPDATE users SET ref_earned=ref_earned+? WHERE id=?", (bonus, ref_id))
+            earned = c.execute("SELECT ref_earned FROM users WHERE id=?", (ref_id,)).fetchone()[0]
+            c.execute("UPDATE users SET ref_earned=? WHERE id=?", (checked_minor(checked_minor(earned) + bonus), ref_id))
         return ref_id, bonus
 
     def all_user_ids(self) -> list[int]:
@@ -851,6 +935,8 @@ class DB:
                 (d["user_id"], d["template"], d["token"], d["bot_username"], d["bot_title"],
                  start_hosting, now() + 86400, now()),
             )
+            if d["template"] == "starbot":
+                c.execute("INSERT INTO kv(key,value) VALUES(?, '2')", (f"refstars:default:{cur.lastrowid}",))
             return int(cur.lastrowid)
 
     def bot(self, bot_id: int) -> sqlite3.Row | None:
@@ -860,7 +946,8 @@ class DB:
         return self.all("SELECT * FROM bots WHERE owner_id=? AND deleted=0 ORDER BY id", uid)
 
     def bots_to_run(self) -> list[sqlite3.Row]:
-        return self.all("SELECT * FROM bots WHERE desired=1 AND deleted=0")
+        # Only callers' required ID: do not copy all tokens, titles and status text into a fleet snapshot.
+        return self.all("SELECT id FROM bots WHERE desired=1 AND deleted=0 ORDER BY id")
 
     def update_bot(self, bot_id: int, **fields: Any) -> None:
         if not fields:
@@ -871,13 +958,27 @@ class DB:
 
     def add_hosting(self, bot_id: int, amount: int) -> int:
         with self.tx() as c:
-            c.execute("UPDATE bots SET hosting_balance=hosting_balance+? WHERE id=?", (amount, bot_id))
-            return c.execute("SELECT hosting_balance FROM bots WHERE id=?", (bot_id,)).fetchone()[0]
+            return self._add_hosting(c, bot_id, amount)
+
+    @staticmethod
+    def _add_hosting(c: sqlite3.Connection, bot_id: int, amount: int) -> int:
+        if checked_minor(amount) < 0:
+            raise ValueError("Invalid hosting amount")
+        row = c.execute("SELECT hosting_balance FROM bots WHERE id=? AND deleted=0", (bot_id,)).fetchone()
+        if row is None:
+            raise KeyError(bot_id)
+        value = checked_minor(checked_minor(row[0]) + checked_minor(amount))
+        c.execute("UPDATE bots SET hosting_balance=? WHERE id=?", (value, bot_id))
+        return value
 
     def hosting_from_balance(self, uid: int, bot_id: int, amount: int) -> None:
         with self.tx() as c:
+            if not c.execute("SELECT 1 FROM bots WHERE id=? AND owner_id=? AND deleted=0", (bot_id, uid)).fetchone():
+                raise ValueError("Bot not found")
+            if checked_minor(amount) < 0:
+                raise ValueError("Invalid hosting amount")
             self._change_balance(c, uid, -amount, "hosting", f"Хостинг бота ID {bot_id}")
-            c.execute("UPDATE bots SET hosting_balance=hosting_balance+? WHERE id=?", (amount, bot_id))
+            self._add_hosting(c, bot_id, amount)
 
     HOSTING_CATCH_UP_DAYS = 30
     HOSTING_DAY_SECONDS = 86400
@@ -931,6 +1032,8 @@ class DB:
                             "UPDATE bots SET desired=0, status='stopped', last_error='Закончился баланс хостинга' WHERE id=?",
                             (b["id"],),
                         )
+                if paid_days:
+                    c.execute("INSERT OR IGNORE INTO eco_host VALUES(?,?,?,?,?)",(b["id"],due,ts,paid_days,amount))
                 result.append(ChargeOutcome(bot=b, ok=ok, days=paid_days, amount=amount, left=left))
         return result
 
@@ -943,14 +1046,50 @@ class DB:
                 raise ValueError("Bot not found")
             yield row
 
+    @contextmanager
+    def runtime_owner_pin(self, bot_id: int, owner_id: int):
+        """One creator process: prevent transfer/resale/delete while a web command awaits the supervisor.
+
+        Never hold the SQL transaction or threading lock over an await. Other runtime operations
+        are serialized by the supervisor's existing per-bot asyncio lock.
+        """
+        with self._lock:
+            row = self.bot(bot_id)
+            if not row or row["owner_id"] != owner_id:
+                raise LookupError("Bot not found")
+            self.assert_runtime_mutable(bot_id)
+            self._runtime_pins.add(bot_id)
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._runtime_pins.discard(bot_id)
+
+    def assert_runtime_mutable(self, bot_id: int) -> None:
+        with self._lock:
+            if bot_id in self._runtime_pins or bot_id in self._runtime_uncertain:
+                raise RuntimeBusy
+
+    def mark_runtime_uncertain(self, bot_id: int) -> None:
+        # A lost worker acknowledgement can mean the command is still executing.
+        # Keep ownership pinned until a clean creator/worker restart.
+        with self._lock:
+            self._runtime_uncertain.add(bot_id)
+
+    def runtime_uncertain(self, bot_id: int) -> bool:
+        with self._lock:
+            return bot_id in self._runtime_uncertain
+
     def transfer_bot(self, bot_id: int, new_owner: int) -> None:
         with self.tx() as c:
+            self.assert_runtime_mutable(bot_id)
             c.execute("UPDATE bots SET owner_id=?, sale_price=NULL WHERE id=?", (new_owner, bot_id))
             # The previous owner's LavePay key must not follow the bot.
             c.execute("DELETE FROM owner_lavepay_shops WHERE bot_id=?", (bot_id,))
 
     def delete_bot(self, bot_id: int) -> None:
         with self.tx() as c:
+            self.assert_runtime_mutable(bot_id)
             c.execute(
                 "UPDATE bots SET deleted=1, desired=0, status='stopped', sale_price=NULL, token='' WHERE id=?",
                 (bot_id,),
@@ -967,6 +1106,7 @@ class DB:
     def buy_bot(self, buyer_id: int, bot_id: int, fee_percent: int) -> tuple[int, int, int]:
         """Покупка бота за баланс. Возвращает (seller_id, price, seller_income)."""
         with self.tx() as c:
+            self.assert_runtime_mutable(bot_id)
             b = c.execute("SELECT * FROM bots WHERE id=? AND deleted=0", (bot_id,)).fetchone()
             if not b or b["sale_price"] is None:
                 raise LookupError("not for sale")
@@ -1132,20 +1272,35 @@ class DB:
             self.conn.execute("DELETE FROM drafts WHERE used=0 AND created_at<?", (now() - max_age,))
 
     def mgram_save(self, bot_id: int, mgram_bot_id: int | None, username: str | None,
-                   status: str | None, category: str | None, api_key_shown: bool = False) -> None:
+                   status: str | None, category: str | None, api_key_shown: bool = False, *,
+                   source: str = "owner", registered_by: int | None = None, earn_mode: str = "owner") -> None:
+        """source/registered_by/earn_mode describe the first registration and are never overwritten."""
         ts = now()
         self.conn.execute(
             """INSERT INTO mgram_bots (bot_id, mgram_bot_id, username, status, category,
-                   api_key_shown, registered_at, last_sync_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   api_key_shown, registered_at, last_sync_at, source, registered_by, earn_mode)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(bot_id) DO UPDATE SET
                  mgram_bot_id=excluded.mgram_bot_id, username=excluded.username,
                  status=excluded.status, category=excluded.category,
                  api_key_shown=MAX(mgram_bots.api_key_shown, excluded.api_key_shown),
                  last_sync_at=excluded.last_sync_at""",
-            (bot_id, mgram_bot_id, username, status, category, int(api_key_shown), ts, ts),
+            (bot_id, mgram_bot_id, username, status, category, int(api_key_shown), ts, ts,
+             source, registered_by, earn_mode),
         )
         self.conn.commit()
+
+    def _ensure_mgram_admin_columns(self) -> None:
+        """Manual admin registration: who connected the bot and whose MGRAM account earns. Additive."""
+        with self._lock:
+            cols = self._columns("mgram_bots")
+            if "source" not in cols:
+                self.conn.execute("ALTER TABLE mgram_bots ADD COLUMN source TEXT NOT NULL DEFAULT 'owner'")
+            if "registered_by" not in cols:
+                self.conn.execute("ALTER TABLE mgram_bots ADD COLUMN registered_by INTEGER")
+            if "earn_mode" not in cols:
+                self.conn.execute("ALTER TABLE mgram_bots ADD COLUMN earn_mode TEXT NOT NULL DEFAULT 'owner'")
+            self.conn.commit()
 
     def mgram_get(self, bot_id: int) -> dict | None:
         row = self.one("SELECT * FROM mgram_bots WHERE bot_id=?", bot_id)
@@ -1221,7 +1376,10 @@ class DB:
         token = (token or "").strip()
         if not token:
             return None
-        row = self.one("SELECT bot_id FROM mgram_task_proxy WHERE token=?", token)
+        row = self.one(
+            "SELECT p.bot_id FROM mgram_task_proxy p JOIN bots b ON b.id=p.bot_id "
+            "WHERE p.token=? AND b.deleted=0 AND b.template='microtasks'", token,
+        )
         return int(row["bot_id"]) if row else None
 
 

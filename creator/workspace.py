@@ -18,8 +18,9 @@ CABINET_UNAVAILABLE = "Кабинет временно недоступен. П�
 CATALOG_PITCH = {
     "clicker": "Игра с развитием, миссиями и событиями.",
     "refbot": "Клуб для приглашений, кампаний и команд.",
-    "starbot": "Звёзды, задания, коллекции и маршруты дня.",
+    "starbot": "RefStars · задания, бусты, подарки и игры.",
     "microtasks": "Задания с проверкой и наградами.",
+    "gram": "8 мини-игр, кланы, дуэли и кошелёк GRAM.",
     "digishop": "Продажа ключей, ссылок и кодов доступа.",
 }
 CATALOG_EMPTY = "Новые заказы временно недоступны. Уже созданные боты доступны в разделе «Мои боты»."
@@ -72,14 +73,15 @@ def home_text(s: OwnerSummary, *, new: bool = False) -> str:
     header = "👋 Добро пожаловать!" if new else "🏠 Главная"
     lines = [f"<b>{header}</b>", f"💼 Баланс конструктора: <b>{rub(s.balance)}</b>"]
     if s.total:
-        lines += [f"🤖 Ваши боты: <b>{s.total}</b>", status_line(s),
-                  "Откройте «Мои боты», чтобы управлять хостингом, оформлением и заработком.",
-                  "Статусы — по данным конструктора, не проверка доступности в реальном времени."]
+        lines += [f"🤖 Ваши боты: <b>{s.total}</b> · {status_line(s)}"]
+        if s.other:
+            lines.append("Статус из базы — не проверка доступности бота.")
+        if s.errors:
+            lines.append("Проверьте «Мои боты» → «Фильтры» → «Ошибка».")
     else:
         lines += ["Создайте своего первого Telegram-бота без программирования.",
-                  "<b>Три шага до запуска:</b>\n1. Выберите шаблон\n2. Подключите токен от @BotFather\n3. Подтвердите заказ",
-                  "После создания настройте оформление, контент и доступные способы заработка."]
-    lines.append("Выберите раздел в меню. Помощь — /help.")
+                  "<b>Три шага до запуска</b> · выберите шаблон, подключите токен от @BotFather и подтвердите заказ."]
+    lines.append("🔎 Найти функцию — /search")
     return "\n\n".join(lines)
 
 
@@ -97,12 +99,12 @@ def catalog_copy(offers: list[tuple[str, str, int]], hosting: str) -> str:
     if not offers:
         return CATALOG_EMPTY
     blocks = ["🧩 <b>Выберите шаблон бота</b> · шаг 1/3\n"
-              "Сравните назначение и цену. Откройте вариант, чтобы увидеть демо и подробности."]
+              "Откройте шаблон, чтобы посмотреть демо и условия."]
     for key, title, price in offers:
         if price < 0:
             raise ValueError("Invalid display conditions")
         cost = "бесплатно" if price == 0 else rub(price)
-        blocks.append(f"<b>{html.escape(title)}</b>\n{CATALOG_PITCH[key]}\nСоздание: {cost}")
+        blocks.append(f"<b>{html.escape(title)}</b> · Создание: {cost}\n{CATALOG_PITCH[key]}")
     blocks.extend((hosting, "Создание и хостинг — в рублях. Гарантированного дохода нет."))
     return "\n\n".join(blocks)
 

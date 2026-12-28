@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>DDDC Creator · Веб-кабинет 7B.3</title>
+  <link rel="stylesheet" href="style.css?v=7B.3">
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="app.js?v=7B.3" defer></script>
+</head>
+<body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-grid"></div>
+    <div class="splash-content">
+      <div class="splash-emblem"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><div class="emblem-core"><svg viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path class="mark-trace trace-one" d="M17 25h10a14 14 0 0 1 0 28H17z"/><path class="mark-trace trace-two" d="M30 34h10a14 14 0 0 1 0 28H30z"/><path class="mark-trace trace-three" d="M43 43h10a14 14 0 0 1 0 28H43z"/><path class="mark-core" d="M79 37a23 23 0 1 0 0 34"/></svg></div></div>
+      <div class="splash-brand">DDDC <span>Creator</span></div>
+      <div class="splash-tag">СОЗДАВАЙ · УПРАВЛЯЙ · РАЗВИВАЙ</div>
+      <div class="splash-track"><span></span></div>
+      <div class="splash-label">Подключаем рабочее пространство</div>
+    </div>
+    <div class="splash-footer">DDDC / WEB WORKSPACE</div>
+  </div>
+  <a class="skip" href="#content">К содержимому</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-header"><div class="brand"><div class="brand-mark"><svg viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path class="mark-trace trace-one" d="M17 25h10a14 14 0 0 1 0 28H17z"/><path class="mark-trace trace-two" d="M30 34h10a14 14 0 0 1 0 28H30z"/><path class="mark-trace trace-three" d="M43 43h10a14 14 0 0 1 0 28H43z"/><path class="mark-core" d="M79 37a23 23 0 1 0 0 34"/></svg></div><div><b>DDDC <span>Creator</span></b><small>DIGITAL WORKSPACE</small></div></div><div class="brand-tools"><button id="fullscreen" class="quiet icon-button" type="button" aria-label="Полноэкранный режим" hidden></button><button id="close" type="button" hidden>В чат</button></div></div>
+      <div id="mode" class="mode" role="group" aria-label="Рабочее пространство" hidden></div>
+      <nav id="navigation" aria-label="Разделы"></nav>
+      <p class="sidebar-foot">DDDC Creator<br>Платежи — в Telegram</p>
+    </aside>
+    <main id="content" tabindex="-1">
+      <header class="topbar"><div><div class="eyebrow" id="scope">ЛИЧНОЕ ПРОСТРАНСТВО</div><h1 id="title" tabindex="-1">Веб-кабинет</h1></div><div class="actions"><button id="back" class="quiet icon-button" type="button" aria-label="Назад" hidden></button><button id="theme" class="quiet" type="button" aria-label="Переключить тему">Тема</button><button id="refresh" type="button" class="quiet" hidden>Обновить</button></div></header>
+      <div id="notice" role="status" aria-live="polite" class="notice">Проверяем вход через Telegram…</div>
+      <div id="offline" class="offline" role="status" hidden>Нет соединения. После восстановления обновите экран.</div><div id="view"></div>
+      <footer>DDDC Creator · 7B.3 · Данные из базы и супервизора. Не проверка доступности Telegram.</footer>
+    </main>
+  </div>
+  <noscript>Для веб-кабинета необходим JavaScript. Откройте /menu в Telegram.</noscript>
+</body>
+</html>

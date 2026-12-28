@@ -11,12 +11,14 @@ import asyncio
 import json
 import logging
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 import aiohttp
 
+from child.tgrass_contract import date_bounds, observed_price, statistics_rows
 from creator.db import now
 from creator.sponsor_sources import SourceError, SourceStore, atomic_object
 
@@ -80,21 +82,41 @@ class TGrassClient:
 
     async def balance(self, bot_key: str) -> float:
         data = await self.request("GET", "/balance", bot_key)
-        return float((data or {}).get("balance") or 0)
+        amount = observed_price(data.get("balance")) if isinstance(data, dict) else None
+        if amount is None:
+            raise TGrassError("некорректный формат баланса")
+        return float(amount)
 
     async def statistics(self, bot_key: str, date: str | None = None) -> dict:
         date = date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        return await self.request("GET", "/statistics", bot_key, params={"date": date}) or {}
+        try:
+            date_bounds(date, date)
+            data = await self.request("GET", "/statistics", bot_key, params={"date": date})
+            return statistics_rows(data, date, date)[0]
+        except (ValueError, TypeError, OverflowError):
+            raise TGrassError("некорректный формат статистики") from None
+
+    async def statistics_range(self, bot_key: str, date_from: str, date_to: str) -> list[dict]:
+        try:
+            date_bounds(date_from, date_to)
+            data = await self.request("GET", "/statistics", bot_key,
+                                      params={"date_from": date_from, "date_to": date_to})
+            return statistics_rows(data, date_from, date_to)
+        except (ValueError, TypeError, OverflowError):
+            raise TGrassError("некорректный формат или период статистики") from None
 
 
-def child_users_for_card(bot_dir: Path) -> int | None:
+def child_users_for_card(bot_dir: Path, *, timeout: float = 5) -> int | None:
     """COUNT users для карточки владельца: 0 если бота ещё нет, None если bot.db битый/нечитаем."""
     path = bot_dir / "bot.db"
     if not path.exists():
         return 0
     try:
-        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        conn = sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=timeout)
         try:
+            if timeout < 5:
+                deadline = time.monotonic() + timeout
+                conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
             return int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0])
         finally:
             conn.close()
@@ -114,7 +136,7 @@ def _child_ro(bot_dir: Path) -> sqlite3.Connection | None:
     path = bot_dir / "bot.db"
     if not path.exists():
         return None
-    return sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+    return sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=5)
 
 
 def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
@@ -180,6 +202,33 @@ def child_has_unfinished_payouts(bot_dir: Path) -> bool | None:
             return bool(conn.execute(
                 "SELECT 1 FROM payout_jobs WHERE status IN ('queued','submitted','failed') LIMIT 1"
             ).fetchone())
+        finally:
+            conn.close()
+    except (sqlite3.Error, OSError):
+        return None
+
+
+def child_has_reserves(bot_dir: Path) -> bool | None:
+    """An empty wallet can still fund a gift, an ad, or an unfinished draw."""
+    try:
+        if bot_dir.is_symlink() or (bot_dir / "bot.db").is_symlink():
+            return None
+        conn = _child_ro(bot_dir)
+        if conn is None:
+            return False
+        try:
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            for table, condition in (
+                ("gift_checks", "cancelled IS NULL AND remaining>0"),
+                ("ad_campaigns", "paid+returned!=qty OR held!=0"),
+                ("ad_reports", "status='pending'"),
+                ("rp_tickets", "qty>0 AND NOT EXISTS(SELECT 1 FROM rp_draw WHERE id=draw AND winner IS NOT NULL)"),
+                ("rp_orders", "refunded=0 AND (expires>strftime('%s','now') OR "
+                              "(checkout IS NOT NULL AND paid IS NULL AND created>strftime('%s','now')-86400))"),
+            ):
+                if table in tables and conn.execute(f"SELECT 1 FROM {table} WHERE {condition} LIMIT 1").fetchone():
+                    return True
+            return False
         finally:
             conn.close()
     except (sqlite3.Error, OSError):

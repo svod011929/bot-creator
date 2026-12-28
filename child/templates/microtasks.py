@@ -3,18 +3,22 @@ from __future__ import annotations
 
 import html
 import json
-import logging
+import re
+import sqlite3
 
 from aiogram import F, Router
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, Message
 
+from child import ads
 from child.db import fmt, now
-from child.mgram_proxy import check_completion, fetch_pending_result
+from child.inline_nav import entry as inline_entry
+from child.inline_nav import menu_callback
 from child.money import as_minor, to_minor
+from child.task_center import HISTORY, policy
 from child.templates import Setting, TemplateInfo
 from child.ui import btn, copy_btn, ikb, screen, show
 from child.withdrawals import is_owner
@@ -27,8 +31,7 @@ INFO = TemplateInfo(
     price_key="PRICE_MICROTASKS",
     description="Владелец создаёт задания с разными типами доказательств. "
                 "Пользователи выполняют их и получают награду после ручной или автоматической проверки. "
-                "Есть очередь заявок, комментарии при отклонении и лимит активных заявок. "
-                "Опционально можно включить задания MGRAM (по умолчанию выключено).",
+                "Есть очередь заявок, комментарии при отклонении и лимит активных заявок.",
     settings=[
         Setting("welcome", "Приветствие", "Выполняй задания и получай награду после проверки. "
                 "Владелец рассматривает заявки вручную или настраивает авто-одобрение."),
@@ -40,7 +43,8 @@ INFO = TemplateInfo(
         Setting("channel_url", "Ссылка на канал (для приватных)", "-"),
         Setting("max_pending", "Макс. активных заявок", 3, "int"),
         Setting("auto_reject_hours", "Авто-отклонение через (часов)", 48, "int"),
-        Setting("mgram_tasks", "Задания MGRAM (0 — выкл, 1 — вкл)", 0, "int"),
+        Setting("tgrass_task_reward", "Награда за задание TGrass (0 — выкл.)", 0, "float"),
+        Setting("tgrass_task_budget", "Общий бюджет заданий TGrass", 0, "float"),
     ],
     version=1,
     capabilities=("microtasks", "manual_review", "auto_approve"),
@@ -50,7 +54,12 @@ BTN_TASKS = "📋 Задания"
 BTN_MY = "📄 Мои задания"
 BTN_TOP = "🏆 Топ"
 BTN_INVITE = "👥 Пригласить"
-ADMIN_BUTTONS = [("📋 Задания", "mt:admin:tasks"), ("✅ Очередь", "mt:admin:queue:0")]
+ADMIN_BUTTONS = [("📋 Задания", "mt:admin:tasks"), ("✅ Очередь", "mt:admin:queue:0"),
+                 ("➕ Создать", "mt:create"), ("💎 TGrass", "mt:source")]
+
+
+def prepare_db(db):
+    ads.setup(db)
 
 
 class TaskCreate(StatesGroup):
@@ -79,7 +88,7 @@ def profile_extra(app, uid: int) -> str:
 def admin_stats_extra(app) -> str:
     """Дополнительная статистика для бота заданий в панели владельца."""
     tasks = app.db.scalar("SELECT COUNT(*) FROM micro_tasks WHERE is_active=1") or 0
-    total_tasks = app.db.scalar("SELECT COUNT(*) FROM micro_tasks") or 0
+    total_tasks = app.db.scalar("SELECT COUNT(*) FROM micro_tasks WHERE id NOT IN (SELECT task_id FROM micro_archive)") or 0
     pending = app.db.scalar("SELECT COUNT(*) FROM micro_submissions WHERE status='pending'") or 0
     approved = app.db.scalar("SELECT COUNT(*) FROM micro_submissions WHERE status='approved'") or 0
     rejected = app.db.scalar("SELECT COUNT(*) FROM micro_submissions WHERE status='rejected'") or 0
@@ -97,6 +106,9 @@ def menu_rows(app) -> list[list[str]]:
 def _can_do_task(app, uid: int, task) -> tuple[bool, str]:
     """Проверяет, может ли пользователь выполнить задание сейчас."""
     if task["repeat_mode"] == "once":
+        if app.db.scalar("SELECT 1 FROM micro_submissions WHERE user_id=? AND task_id=? AND status='pending'",
+                         uid, task["id"]):
+            return False, "Отчёт уже на проверке."
         done = app.db.one(
             "SELECT 1 FROM micro_submissions WHERE user_id=? AND task_id=? AND status='approved'",
             uid, task["id"]
@@ -118,6 +130,8 @@ def _can_do_task(app, uid: int, task) -> tuple[bool, str]:
     pending = app.db.scalar(
         "SELECT COUNT(*) FROM micro_submissions WHERE user_id=? AND status='pending'", uid
     ) or 0
+    if app.db.one("SELECT 1 FROM sqlite_master WHERE name='ad_reports'"):
+        pending += ads.pending(app.db, uid)
     if pending >= int(app.s.get("max_pending") or 3):
         return False, f"У вас уже {pending} активных заявок."
     return True, ""
@@ -127,35 +141,7 @@ _PROOF_LABELS = {"text": "текст", "photo": "фото", "link": "ссылк�
 
 
 def _mgram_enabled(app) -> bool:
-    try:
-        return int(app.s.get("mgram_tasks") or 0) > 0
-    except (TypeError, ValueError):
-        return False
-
-
-def _mgram_bot_id(app) -> int:
-    return int(app.cfg.get("bot_id") or 0)
-
-
-_MGRAM_HINTS = {
-    "not_configured": (
-        "Задания MGRAM пока недоступны: у конструктора ещё нет ключа хаб-бота. "
-        "После перезапуска он пробует получить ключ сам, либо его можно вставить "
-        "в «Ключи интеграций»."
-    ),
-    "no_proxy": (
-        "Задания MGRAM пока недоступны: нет связи с конструктором. "
-        "Перезапустите этого бота из конструктора."
-    ),
-    "error": "Задания MGRAM пока недоступны: сервис не ответил. Попробуйте позже.",
-    "empty": "Задания MGRAM пока недоступны: сервис вернул пустой ответ. Попробуйте позже.",
-    "timeout": "Задания MGRAM пока недоступны: истекло время ожидания. Попробуйте позже.",
-    "refused": "Задания MGRAM пока недоступны. Перезапустите этого бота из конструктора.",
-}
-
-
-def _mgram_owner_hint(reason: str) -> str:
-    return _MGRAM_HINTS.get(reason, "")
+    return False  # Retired; legacy settings cannot re-enable tasks.
 
 
 def _callback_int(data: str, *, prefix: str) -> int | None:
@@ -238,62 +224,61 @@ def _validate_proof(message: Message, allowed: list[str]) -> str | None:
 def build_router(app) -> Router:
     r = Router()
 
+    @inline_entry(r, BTN_TASKS)
     @r.message(F.text == BTN_TASKS)
     async def tasks_list(message: Message) -> None:
         uid = message.from_user.id
-        rows = app.db.all("SELECT * FROM micro_tasks WHERE is_active=1 ORDER BY id DESC LIMIT 30")
-        available = []
-        for t in rows:
-            ok, _ = _can_do_task(app, uid, t)
-            if ok:
-                available.append(t)
-        lines = []
-        kb_rows = []
-        for t in available:
-            types = _proof_types(t)
-            desc = (t["description"] or "").strip() if "description" in t.keys() else ""
-            title_line = f"• <b>{html.escape(t['title'])}</b> — {fmt(t['reward'])} {app.s['currency']}"
-            title_line += f" ({_proof_types_label(types)})"
-            lines.append(title_line)
-            if desc:
-                short = html.escape(desc[:140] + ("…" if len(desc) > 140 else ""))
-                lines.append(f"  <i>{short}</i>")
-            kb_rows.append([btn(f"✅ {t['title'][:28]}", f"mt:do:{t['id']}")])
-        if _mgram_enabled(app):
-            done = {r["task_id"] for r in app.db.all(
-                "SELECT task_id FROM micro_mgram_done WHERE user_id=?", uid
-            )}
-            listing = await fetch_pending_result(app.cfg, _mgram_bot_id(app), uid)
-            if listing.reason != "ok":
-                logging.getLogger("child.mgram").info(
-                    "mgram tasks skipped bot=%s user=%s reason=%s",
-                    _mgram_bot_id(app), uid, listing.reason,
-                )
-                if is_owner(app, uid):
-                    hint = _mgram_owner_hint(listing.reason)
-                    if hint:
-                        lines.append(hint)
-            for task in listing.tasks:
-                tid = task.get("id")
-                if not tid or tid in done:
-                    continue
-                try:
-                    reward = to_minor(task.get("reward") or 0)
-                except ValueError:
-                    continue
-                btn_text = task.get("button_text") or task.get("title") or "Выполнить"
-                lines.append(
-                    f"• 📡 {html.escape(str(btn_text))} — {fmt(reward)} {app.s['currency']} (MGRAM)"
-                )
-                kb_rows.append([btn(f"📡 {str(btn_text)[:24]}", f"mt:mgram:{tid}")])
-        if not available and not kb_rows:
-            extra = ""
-            if _mgram_enabled(app) and is_owner(app, uid) and lines:
-                extra = "\n\n" + "\n".join(lines)
-            await message.answer("Сейчас нет доступных заданий (или достигнут лимит заявок)." + extra)
-            return
-        text = screen("Доступные задания", *lines) if lines else screen("Доступные задания", "Нет доступных заданий.")
-        await message.answer(text, reply_markup=ikb(*kb_rows) if kb_rows else None)
+        if not private_chat(message.chat.type, message.chat.id, uid):
+            return await message.answer("Откройте задания в личном чате с ботом.")
+        await combined(app, message, uid)
+
+    def catalog(uid, page):
+        limit = int(app.s.get("max_pending") or 3)
+        busy = app.db.scalar("SELECT COUNT(*) FROM micro_submissions WHERE user_id=? AND status='pending'", uid)
+        busy += ads.pending(app.db, uid)
+        rows = [] if busy >= limit else app.db.all(
+            """SELECT t.* FROM micro_tasks t WHERE t.is_active=1 AND NOT EXISTS (
+               SELECT 1 FROM micro_submissions s WHERE s.task_id=t.id AND s.user_id=? AND
+               ((s.status='pending' AND t.repeat_mode='once') OR (s.status='approved' AND
+               (t.repeat_mode='once' OR (t.cooldown_hours>0 AND s.created_at+t.cooldown_hours*3600>?)))))
+               ORDER BY t.id DESC LIMIT 7 OFFSET ?""", uid, now(), page * 6)
+        lines = [f"На проверке: {busy} из {limit}"]
+        kb = []
+        if rows:
+            lines.append("Выберите задание, чтобы увидеть условия и отправить отчёт.")
+        elif busy >= limit:
+            lines.append("Дождитесь проверки одного из отчётов.")
+        else:
+            lines.append("Сейчас нет доступных заданий от владельца.")
+        for t in rows[:6]:
+            title = t["title"][:42]
+            reward = fmt(t["reward"])
+            lines.append(f"• <b>{html.escape(title)}</b> · +{reward} {html.escape(str(app.currency)[:30])}"
+                         f" · {_proof_types_label(_proof_types(t))}")
+            kb.append([btn(f"{title[:28]} · +{reward}", f"mt:do:{t['id']}")])
+        nav = []
+        if page:
+            nav.append(btn("← Назад", f"mt:list:{page-1}"))
+        if len(rows) > 6:
+            nav.append(btn("Далее →", f"mt:list:{page+1}"))
+        if nav:
+            kb.append(nav)
+        if ads.enabled(app.db):
+            kb.append([btn("📢 Задания рекламодателей", "ad:jobs:0")])
+        kb.append([btn("🔄 Обновить", "mt:list:0"), btn(BTN_MY, menu_callback(BTN_MY))])
+        kb.append([btn("🏠 Главная", menu_callback("🏠 Главная"))])
+        return lines, kb
+
+    app.manual_catalog = catalog
+    from child.task_center_ui import combined
+
+    @r.callback_query(F.data.startswith("mt:list:"), StateFilter(None))
+    async def more(cb: CallbackQuery):
+        page = _callback_int(cb.data, prefix="mt:list:")
+        if page is None or page > 1000000 or not private_chat(cb.message.chat.type, cb.message.chat.id, cb.from_user.id):
+            return await cb.answer("Откройте меню заново.")
+        await cb.answer()
+        await combined(app, cb, cb.from_user.id, page)
 
     @r.callback_query(F.data.startswith("mt:do:"))
     async def start_do(cb: CallbackQuery, state: FSMContext) -> None:
@@ -314,7 +299,7 @@ def build_router(app) -> Router:
         types = _proof_types(task)
         desc = (task["description"] or "").strip() if "description" in task.keys() else ""
         main = [
-            f"Награда: {fmt(task['reward'])} {app.s['currency']}",
+            f"Награда: {fmt(task['reward'])} {html.escape(str(app.s['currency']))}",
             f"Доказательства: {_proof_types_label(types)}",
         ]
         if task["repeat_mode"] == "once":
@@ -324,9 +309,20 @@ def build_router(app) -> Router:
             main.append("Повторяемое" + (f", кулдаун {cd} ч" if cd else ""))
         det = [html.escape(desc)] if desc else None
         text = screen(html.escape(task["title"]), *main, details_lines=det, expandable=bool(desc))
-        text += "\n\nПришлите подходящее доказательство или /cancel."
-        await cb.message.answer(text)
+        if "button" in types:
+            text += "\n\nПосле выполнения напишите «Готово». Для отмены — /cancel."
+        else:
+            text += "\n\nПришлите отчёт одним сообщением. Для отмены — /cancel."
+        await cb.message.answer(text, reply_markup=ikb([btn("← К заданиям", "mt:leave")]))
         await cb.answer()
+
+    @r.callback_query(F.data == "mt:leave", StateFilter(SubmitProof.waiting, None))
+    async def leave(cb: CallbackQuery, state: FSMContext):
+        if not private_chat(cb.message.chat.type, cb.message.chat.id, cb.from_user.id):
+            return await cb.answer("Откройте личный чат.")
+        await state.clear()
+        await cb.answer()
+        await combined(app, cb, cb.from_user.id)
 
     @r.message(SubmitProof.waiting)
     async def got_proof(message: Message, state: FSMContext) -> None:
@@ -351,108 +347,34 @@ def build_router(app) -> Router:
             await message.answer(f"Нужно доказательство одного из типов: {_proof_types_label(types)}")
             return
         uid = message.from_user.id
+        if message.photo:
+            proof = "photo:" + proof
         status, reason, reward = _submit_proof(app, uid, tid, proof)
         await state.clear()
         if status is None:
             await message.answer(reason)
             return
+        links = ikb([btn("📋 К заданиям", "mt:list:0"), btn(BTN_MY, menu_callback(BTN_MY))])
         if status == "approved":
-            await message.answer(f"Задание выполнено! Начислено {fmt(reward)} {app.s['currency']}.")
+            await message.answer(f"Задание выполнено! Начислено {fmt(reward)} {html.escape(str(app.s['currency']))}.",
+                                 reply_markup=links)
         else:
-            await message.answer("Заявка отправлена на проверку.")
+            await message.answer("Заявка отправлена на проверку.", reply_markup=links)
             # Уведомление владельцу
             try:
                 await message.bot.send_message(
                     app.owner_id,
-                    f"Новая заявка на задание «{html.escape(task['title'])}» от пользователя {uid}."
+                    f"Новая заявка на задание «{html.escape(task['title'])}» от пользователя {uid}.",
+                    reply_markup=ikb([btn("Проверить отчёты", "mt:admin:queue:0")]),
                 )
             except Exception:
                 pass
 
-    @r.callback_query(F.data.startswith("mt:mgram:"))
-    async def mgram_show(cb: CallbackQuery) -> None:
-        if not _mgram_enabled(app):
-            await cb.answer("Задания MGRAM выключены", show_alert=True)
-            return
-        try:
-            tid = int(cb.data.split(":")[-1])
-        except ValueError:
-            await cb.answer("Неверная кнопка", show_alert=True)
-            return
-        listing = await fetch_pending_result(app.cfg, _mgram_bot_id(app), cb.from_user.id)
-        if listing.reason != "ok":
-            logging.getLogger("child.mgram").info(
-                "mgram task view skipped bot=%s user=%s reason=%s",
-                _mgram_bot_id(app), cb.from_user.id, listing.reason,
-            )
-        task = next((item for item in listing.tasks if item.get("id") == tid), None)
-        if not task:
-            await cb.answer("Задание недоступно или уже выполнено", show_alert=True)
-            return
-        try:
-            reward = to_minor(task.get("reward") or 0)
-        except ValueError:
-            await cb.answer("Задание недоступно или уже выполнено", show_alert=True)
-            return
-        link = str(task.get("link") or "")
-        text = (
-            f"📡 <b>Задание MGRAM</b>\n\n"
-            f"{html.escape(str(task.get('button_text') or task.get('title') or 'Выполнить'))}\n"
-            f"Награда: {fmt(reward)} {app.s['currency']}\n\n"
-            "Перейдите по ссылке, выполните действие, затем нажмите «Проверить»."
-        )
-        rows = []
-        if link:
-            rows.append([InlineKeyboardButton(text="🔗 Перейти", url=link)])
-        rows.append([InlineKeyboardButton(text="✅ Проверить", callback_data=f"mt:mgramcheck:{tid}")])
-        app.db.remember_mgram_shown(cb.from_user.id, tid, reward)
-        await cb.message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
-                                disable_web_page_preview=True)
-        await cb.answer()
+    @r.callback_query(F.data.startswith("mt:mgram:") | F.data.startswith("mt:mgramcheck:"))
+    async def retired_mgram(cb: CallbackQuery) -> None:
+        await cb.answer("Задания этой сети отключены.", show_alert=True)
 
-    @r.callback_query(F.data.startswith("mt:mgramcheck:"))
-    async def mgram_check(cb: CallbackQuery) -> None:
-        if not _mgram_enabled(app):
-            await cb.answer("Задания MGRAM выключены", show_alert=True)
-            return
-        try:
-            tid = int(cb.data.split(":")[-1])
-        except ValueError:
-            await cb.answer("Неверная кнопка", show_alert=True)
-            return
-        uid = cb.from_user.id
-        already = app.db.one("SELECT reward FROM micro_mgram_done WHERE user_id=? AND task_id=?", uid, tid)
-        if already:
-            await cb.answer("Уже засчитано", show_alert=True)
-            return
-        result = await check_completion(app.cfg, _mgram_bot_id(app), uid, tid)
-        if not result.confirmed:
-            await cb.answer("Задание ещё не выполнено. Попробуйте снова после выполнения.", show_alert=True)
-            return
-        shown = app.db.one("SELECT reward FROM micro_mgram_shown WHERE user_id=? AND task_id=?", uid, tid)
-        try:
-            if result.reward is not None:
-                reward = to_minor(result.reward)
-            elif shown:
-                reward = as_minor(shown["reward"])
-            else:
-                reward = None
-        except ValueError:
-            reward = None
-        if reward is None:
-            await cb.answer("Не удалось определить награду. Попробуйте позже.", show_alert=True)
-            return
-        credited = app.db.credit_mgram_task(uid, tid, reward)
-        if credited is None:
-            await cb.answer("Уже засчитано", show_alert=True)
-            return
-        logging.getLogger("child.mgram").info(
-            "mgram task credited bot=%s user=%s task=%s reward=%s",
-            _mgram_bot_id(app), uid, tid, credited,
-        )
-        await cb.answer(f"Задание выполнено! +{fmt(credited)}", show_alert=True)
-        await cb.message.answer(f"Задание MGRAM засчитано. Начислено {fmt(credited)} {app.s['currency']}.")
-
+    @inline_entry(r, BTN_MY)
     @r.message(F.text == BTN_MY)
     async def my_submissions(message: Message) -> None:
         if not private_chat(message.chat.type, message.chat.id, message.from_user.id):
@@ -463,19 +385,25 @@ def build_router(app) -> Router:
             "JOIN micro_tasks t ON t.id=s.task_id WHERE s.user_id=? ORDER BY s.id DESC LIMIT 15",
             message.from_user.id
         )
+        links = [[btn("📋 К заданиям", "mt:list:0")]]
+        if ads.enabled(app.db) or app.db.one("SELECT 1 FROM ad_reports WHERE worker=?", message.from_user.id):
+            links.insert(0, [btn("📢 Мои отклики", "ad:history:0")])
+        if app.task_center and not app.is_owner(message.from_user.id):
+            links.insert(0, [btn("💎 История TGrass", HISTORY)])
         if not rows:
-            await message.answer(screen("Мои задания", "У вас пока нет заявок."))
+            await message.answer(screen("Мои задания", "Вы ещё не отправляли отчёты владельцу."), reply_markup=ikb(*links))
             return
         status_labels = {"pending": "⏳ На проверке", "approved": "✅ Одобрено", "rejected": "❌ Отклонено"}
         lines = []
         for s in rows:
             mark = status_labels.get(s["status"], "Статус неизвестен")
-            line = f"{mark} · {html.escape(s['title'])}"
+            line = f"{mark} · {html.escape(s['title'][:45])}"
             if s["comment"]:
-                line += f"\n  Комментарий: {html.escape(s['comment'])}"
+                line += f"\n  Комментарий: {html.escape(s['comment'][:60])}"
             lines.append(line)
-        await message.answer(screen("Мои задания", *lines))
+        await message.answer(screen("Мои задания", *lines), reply_markup=ikb(*links))
 
+    @inline_entry(r, BTN_TOP)
     @r.message(F.text == BTN_TOP)
     async def top(message: Message) -> None:
         rows = app.db.all(
@@ -489,6 +417,7 @@ def build_router(app) -> Router:
         lines = [f"{i}. {html.escape(row['full_name'] or '—')} — {row['cnt']}" for i, row in enumerate(rows, 1)]
         await message.answer(screen("Топ по выполненным заданиям", *lines))
 
+    @inline_entry(r, BTN_INVITE)
     @r.message(F.text == BTN_INVITE)
     async def invite(message: Message) -> None:
         uid = message.from_user.id
@@ -507,30 +436,124 @@ def build_router(app) -> Router:
 def build_admin_router(app) -> Router:
     r = Router(name="microtasks-admin")
     from child.withdrawals import LiveOwnerFilter
+    r.message.filter(F.chat.type == "private")
+    r.callback_query.filter(F.message.chat.type == "private")
     r.message.filter(LiveOwnerFilter(app))
     r.callback_query.filter(LiveOwnerFilter(app))
 
-    def tasks_kb():
-        rows = app.db.all("SELECT id, title, is_active, description FROM micro_tasks ORDER BY id DESC LIMIT 30")
-        kb = [[InlineKeyboardButton(text="➕ Создать задание", callback_data="mt:create")]]
-        for t in rows:
-            mark = "✅" if t["is_active"] else "⏸"
-            title = t["title"][:32]
-            desc = (t["description"] or "").strip() if "description" in t.keys() else ""
-            btn_text = f"{mark} {title}"
-            if desc:
-                btn_text += f" · {desc[:18]}…" if len(desc) > 18 else f" · {desc}"
-            kb.append([InlineKeyboardButton(text=btn_text[:60], callback_data=f"mt:view:{t['id']}")])
-        return InlineKeyboardMarkup(inline_keyboard=kb)
-
-    @r.callback_query(F.data == "mt:admin:tasks")
-    async def admin_tasks(cb: CallbackQuery) -> None:
-        if not is_owner(app, cb.from_user.id):
-            await cb.answer("Нет доступа", show_alert=True)
-            return
-        text = "📋 <b>Задания</b>\n\nНажмите на задание, чтобы увидеть описание и управлять."
-        await cb.message.answer(text, reply_markup=tasks_kb())
+    @r.callback_query(F.data == "mt:source")
+    async def source(cb: CallbackQuery, state: FSMContext):
+        await state.clear()
+        if not is_owner(app, cb.from_user.id) or not private_chat(cb.message.chat.type, cb.message.chat.id, cb.from_user.id):
+            return await cb.answer("Откройте личный чат владельца.")
+        p = policy(app.s)
+        center = app.task_center
+        reasons = {
+            "approval": "Подключите бота к TGrass в конструкторе и дождитесь одобрения.",
+            "factory": "Для выдачи нужен режим Factory с отдельным ключом этого бота.",
+            "key": "Проверьте индивидуальный ключ TGrass в конструкторе.",
+            "shared": "Этот ключ используется другим ботом. Нужен отдельный ключ Factory.",
+        }
+        unit = html.escape(str(app.currency)[:40])
+        lines = [f"За выполнение: <b>{fmt(p.reward)} {unit}</b>", f"Общий бюджет: <b>{fmt(p.budget)} {unit}</b>"]
+        if not center:
+            lines.append("🔴 " + reasons.get(app.cfg.get("task_center_reason"), "Проверьте подключение Factory в конструкторе."))
+        else:
+            spent = center.spent()
+            left = max(0, p.budget - spent)
+            lines.extend(["🟢 Подключение включено в конфигурации", f"Начислено и в резерве: {fmt(spent)} {unit}",
+                          f"Остаток: {fmt(left)} {unit}"])
+            if p.enabled:
+                lines.append(f"Хватит ещё на {left // p.reward} выполнений." if left >= p.reward
+                             else "🟠 Увеличьте бюджет или дождитесь освобождения резерва.")
+        if not p.enabled:
+            lines.append("🟠 Укажите положительную награду и бюджет не меньше награды в допустимых пределах.")
+        lines.append("Пользователь открывает «📋 Задания». "
+                     "Сеть подбирает предложения при открытии. Владелец их не получает.")
+        await show(cb, screen("💎 TGrass · диагностика", *lines), ikb(
+            [btn("Награда", "set:tgrass_task_reward"), btn("Бюджет", "set:tgrass_task_budget")],
+            [btn("🔄 Обновить", "mt:source"), btn("← К заданиям", "mt:admin:tasks")]))
         await cb.answer()
+
+    def task_page(tid):
+        return app.db.scalar("SELECT COUNT(*) FROM micro_tasks WHERE id>? "
+                             "AND id NOT IN (SELECT task_id FROM micro_archive)", tid) // 8
+
+    def tasks_kb(page=0):
+        total = app.db.scalar("SELECT COUNT(*) FROM micro_tasks WHERE id NOT IN (SELECT task_id FROM micro_archive)")
+        page = min(page, max(0, (total - 1) // 8))
+        rows = app.db.all("SELECT id, title, is_active FROM micro_tasks WHERE id NOT IN (SELECT task_id FROM micro_archive) "
+                          "ORDER BY id DESC LIMIT 9 OFFSET ?", page * 8)
+        kb = [[InlineKeyboardButton(text="➕ Создать задание", callback_data="mt:create")]]
+        kb.append([btn("✅ На проверке", "mt:admin:queue:0"), btn("💎 TGrass", "mt:source")])
+        for t in rows[:8]:
+            mark = "🟢" if t["is_active"] else "⏸"
+            kb.append([btn(f"{mark} {t['title'][:45]}", f"mt:view:{t['id']}")])
+        nav = []
+        if page:
+            nav.append(btn("← Назад", f"mt:page:{page-1}"))
+        if len(rows) > 8:
+            nav.append(btn("Далее →", f"mt:page:{page+1}"))
+        if nav:
+            nav.insert(int(page > 0), btn(f"{page+1}/{(total+7)//8}", f"mt:page:{page}"))
+            kb.append(nav)
+        kb.append([btn("🗃 Удалённые", "mt:bin:0"), btn("🏠 Панель", "adm:main")])
+        return ikb(*kb)
+
+    @r.callback_query(F.data.startswith("mt:page:"))
+    @r.callback_query(F.data == "mt:admin:tasks")
+    async def admin_tasks(cb: CallbackQuery, state: FSMContext) -> None:
+        await state.clear()
+        page = 0 if cb.data == "mt:admin:tasks" else _callback_int(cb.data, prefix="mt:page:")
+        if page is None or page > 1000000 or not is_owner(app, cb.from_user.id):
+            return await cb.answer("Откройте меню заново.")
+        active = app.db.scalar("SELECT COUNT(*) FROM micro_tasks WHERE is_active=1")
+        total = app.db.scalar("SELECT COUNT(*) FROM micro_tasks WHERE id NOT IN (SELECT task_id FROM micro_archive)")
+        pending = app.db.scalar("SELECT COUNT(*) FROM micro_submissions WHERE status='pending'")
+        text = screen("📋 Управление заданиями", f"🟢 Активны: {active}  ·  ⏸ На паузе: {total-active}",
+                      f"Отчётов на проверке: <b>{pending}</b>", "Откройте задание для управления или проверьте TGrass.")
+        await show(cb, text, tasks_kb(page))
+        await cb.answer()
+
+    @r.callback_query(F.data.startswith("mt:bin:"))
+    async def archived(cb: CallbackQuery):
+        page = _callback_int(cb.data, prefix="mt:bin:")
+        if page is None or page > 1000000:
+            return await cb.answer("Откройте список заново.")
+        items = app.db.all("SELECT t.id,t.title FROM micro_archive a JOIN micro_tasks t ON t.id=a.task_id "
+                           "ORDER BY a.archived_at DESC,t.id DESC LIMIT 9 OFFSET ?", page * 8)
+        rows = [[btn("↩ " + t["title"][:42], f"mt:restore:{t['id']}")] for t in items[:8]]
+        nav = [btn("←", f"mt:bin:{page-1}")] if page else []
+        if len(items) > 8:
+            nav.append(btn("→", f"mt:bin:{page+1}"))
+        if nav:
+            rows.append(nav)
+        rows.append([btn("← Задания", "mt:admin:tasks")])
+        await show(cb, screen("🗃 Удалённые", "Выберите задание для восстановления на паузе." if items else "Пусто."),
+                   ikb(*rows))
+        await cb.answer()
+
+    @r.callback_query(F.data.regexp(r"^mt:(remove|delete|restore):[0-9]{1,18}$"))
+    async def archive(cb: CallbackQuery):
+        _, action, raw = cb.data.split(":")
+        tid = int(raw)
+        task = app.db.one("SELECT title FROM micro_tasks WHERE id=?", tid)
+        if not task:
+            return await cb.answer("Задание не найдено.")
+        if action == "remove":
+            await show(cb, screen("Удалить задание?", html.escape(task["title"]),
+                                  "Задание исчезнет из каталога. Отчёты и начисления сохранятся."),
+                       ikb([btn("🗑 Да, удалить", f"mt:delete:{tid}", style="danger")],
+                           [btn("Отмена", f"mt:view:{tid}")]))
+            return await cb.answer()
+        with app.db.tx():
+            if action == "restore":
+                app.db.exec("DELETE FROM micro_archive WHERE task_id=?", tid)
+            else:
+                app.db.exec("UPDATE micro_tasks SET is_active=0 WHERE id=?", tid)
+                app.db.exec("INSERT OR IGNORE INTO micro_archive VALUES(?,?)", tid, now())
+        await cb.answer("Восстановлено на паузе" if action == "restore" else "Удалено")
+        await show(cb, "📋 <b>Управление заданиями</b>", tasks_kb())
 
     @r.callback_query(F.data.startswith("mt:view:"))
     async def view_task(cb: CallbackQuery) -> None:
@@ -541,25 +564,26 @@ def build_admin_router(app) -> Router:
         if tid is None:
             await cb.answer("Задание недоступно", show_alert=True)
             return
-        task = app.db.one("SELECT * FROM micro_tasks WHERE id=?", tid)
+        task = app.db.one("SELECT * FROM micro_tasks WHERE id=? AND id NOT IN (SELECT task_id FROM micro_archive)", tid)
         if not task:
             await cb.answer("Задание не найдено", show_alert=True)
             return
         desc = (task["description"] or "").strip() if "description" in task.keys() else ""
         types = _proof_types(task)
         main = [
-            f"Награда: {fmt(task['reward'])} {app.s['currency']}",
+            f"Награда: {fmt(task['reward'])} {html.escape(str(app.s['currency']))}",
             f"Статус: {'активно' if task['is_active'] else 'на паузе'}",
             f"Доказательства: {_proof_types_label(types)}",
-            f"Повтор: {task['repeat_mode']}" + (
+            f"Повтор: {'один раз' if task['repeat_mode'] == 'once' else 'многократно'}" + (
                 f" (кулдаун {task['cooldown_hours']} ч)" if task['repeat_mode'] == 'repeatable' else ""
             ),
         ]
         det = [html.escape(desc)] if desc else None
         text = screen(html.escape(task["title"]), *main, details_lines=det, expandable=bool(desc))
         kb = ikb(
-            [btn("⏸/▶️ Вкл/выкл", f"mt:toggle:{tid}")],
-            [btn("⬅️ К списку", "mt:admin:tasks")],
+            [btn(("⏸ Приостановить" if task["is_active"] else "▶️ Активировать"), f"mt:toggle:{tid}")],
+            [btn("🗑 Удалить", f"mt:remove:{tid}")],
+            [btn("⬅️ К списку", f"mt:page:{task_page(tid)}")],
         )
         await show(cb, text, kb)
         await cb.answer()
@@ -569,22 +593,38 @@ def build_admin_router(app) -> Router:
         if not is_owner(app, cb.from_user.id):
             await cb.answer("Нет доступа", show_alert=True)
             return
+        await state.clear()
         await state.set_state(TaskCreate.title)
-        await cb.message.answer("Название задания:")
+        await cb.message.answer("1/6 · Как назвать задание?\nНапример, «Оставьте отзыв о магазине»",
+                                reply_markup=ikb([btn("Отмена", "mt:cancel")]))
         await cb.answer()
 
     @r.message(TaskCreate.title)
     async def step_title(message: Message, state: FSMContext) -> None:
-        await state.update_data(title=message.text[:200])
+        if not (message.text or "").strip():
+            return await message.answer("Напишите название текстом.")
+        await state.update_data(title=message.text.strip()[:200])
         await state.set_state(TaskCreate.description)
-        await message.answer("Описание (или - чтобы пропустить):")
+        await message.answer("2/6 · Опишите условия и добавьте ссылку, если она нужна.",
+                             reply_markup=ikb([btn("Пропустить", "mt:skip"), btn("Отмена", "mt:cancel")]))
+
+    @r.callback_query(F.data == "mt:skip", StateFilter(TaskCreate.description))
+    async def skip_desc(cb: CallbackQuery, state: FSMContext):
+        await state.update_data(description="")
+        await state.set_state(TaskCreate.reward)
+        await cb.message.edit_text("3/6 · Сколько начислить за выполнение? Например, 1,50.",
+                                   reply_markup=ikb([btn("Отмена", "mt:cancel")]))
+        await cb.answer()
 
     @r.message(TaskCreate.description)
     async def step_desc(message: Message, state: FSMContext) -> None:
+        if not message.text:
+            return await message.answer("Введите описание текстом или нажмите «Пропустить».")
         desc = "" if message.text == "-" else message.text[:1000]
         await state.update_data(description=desc)
         await state.set_state(TaskCreate.reward)
-        await message.answer("Награда (число):")
+        await message.answer("3/6 · Сколько начислить за выполнение? Например, 1,50.",
+                             reply_markup=ikb([btn("Отмена", "mt:cancel")]))
 
     @r.message(TaskCreate.reward)
     async def step_reward(message: Message, state: FSMContext) -> None:
@@ -597,26 +637,37 @@ def build_admin_router(app) -> Router:
             return
         await state.update_data(reward=reward)
         await state.set_state(TaskCreate.proof_types)
-        await message.answer(
-            "Типы доказательств через запятую: text, photo, link, button\n"
-            "Пример: text,photo"
-        )
+        await message.answer("4/6 · Что должен прислать пользователь?", reply_markup=ikb(
+            [btn("📷 Фото", "mt:proof:photo"), btn("🔗 Ссылку", "mt:proof:link")],
+            [btn("✍️ Текст", "mt:proof:text"), btn("«Готово»", "mt:proof:button")],
+            [btn("Текст или фото", "mt:proof:text,photo"), btn("Отмена", "mt:cancel")]))
+
+    @r.callback_query(F.data.startswith("mt:proof:"), StateFilter(TaskCreate.proof_types))
+    async def proof_choice(cb: CallbackQuery, state: FSMContext):
+        types = cb.data[9:].split(",")
+        if not all(t in _PROOF_LABELS for t in types):
+            return await cb.answer("Выберите формат из списка.")
+        await state.update_data(proof_types=types)
+        await state.set_state(TaskCreate.approval)
+        await show(cb, *approval_prompt())
+        await cb.answer()
+
+    def approval_prompt():
+        return ("5/6 · Кто проверяет отчёт?\nПри автоначислении бот проверяет только формат, "
+                "содержание отчёта не проверяется.", ikb(
+                    [btn("Проверю сам", "mt:appr:manual"), btn("Автоначисление", "mt:appr:auto")],
+                    [btn("Отмена", "mt:cancel")]))
 
     @r.message(TaskCreate.proof_types)
     async def step_types(message: Message, state: FSMContext) -> None:
         allowed = {"text", "photo", "link", "button"}
-        types = [t.strip() for t in message.text.split(",") if t.strip() in allowed]
+        types = [t.strip() for t in (message.text or "").split(",") if t.strip() in allowed]
         if not types:
             await message.answer("Укажите хотя бы один тип из: text, photo, link, button")
             return
         await state.update_data(proof_types=types)
         await state.set_state(TaskCreate.approval)
-        await message.answer(
-            "Режим проверки:",
-            reply_markup=ikb(
-                [btn("Ручная (manual)", "mt:appr:manual"), btn("Авто (auto)", "mt:appr:auto")],
-            ),
-        )
+        await message.answer(approval_prompt()[0], reply_markup=approval_prompt()[1])
 
     @r.callback_query(F.data.startswith("mt:appr:"), StateFilter(TaskCreate.approval))
     async def step_approval_btn(cb: CallbackQuery, state: FSMContext) -> None:
@@ -627,25 +678,27 @@ def build_admin_router(app) -> Router:
         await state.update_data(approval_mode=mode)
         await state.set_state(TaskCreate.repeat)
         await cb.message.edit_text(
-            "Повторяемость:",
+            "6/6 · Сколько раз можно выполнять задание?",
             reply_markup=ikb(
-                [btn("Один раз (once)", "mt:rep:once"), btn("Повторяемое", "mt:rep:repeatable")],
+                [btn("Один раз", "mt:rep:once"), btn("Много раз", "mt:rep:repeatable")],
+                [btn("Отмена", "mt:cancel")],
             ),
         )
         await cb.answer()
 
     @r.message(TaskCreate.approval)
     async def step_approval(message: Message, state: FSMContext) -> None:
-        mode = message.text.strip().lower()
+        mode = (message.text or "").strip().lower()
         if mode not in {"manual", "auto"}:
             await message.answer("Напишите manual или auto, либо используйте кнопки.")
             return
         await state.update_data(approval_mode=mode)
         await state.set_state(TaskCreate.repeat)
         await message.answer(
-            "Повторяемость:",
+            "6/6 · Сколько раз можно выполнять задание?",
             reply_markup=ikb(
-                [btn("Один раз (once)", "mt:rep:once"), btn("Повторяемое", "mt:rep:repeatable")],
+                [btn("Один раз", "mt:rep:once"), btn("Много раз", "mt:rep:repeatable")],
+                [btn("Отмена", "mt:cancel")],
             ),
         )
 
@@ -658,7 +711,7 @@ def build_admin_router(app) -> Router:
         await state.update_data(repeat_mode=mode)
         if mode == "repeatable":
             await state.set_state(TaskCreate.cooldown)
-            await cb.message.edit_text("Кулдаун в часах (0 — без кулдауна):")
+            await cb.message.edit_text("Интервал между выполнениями в часах. 0 — без ограничений.")
         else:
             await state.update_data(cooldown_hours=0)
             await state.set_state(TaskCreate.preview)
@@ -667,14 +720,14 @@ def build_admin_router(app) -> Router:
 
     @r.message(TaskCreate.repeat)
     async def step_repeat(message: Message, state: FSMContext) -> None:
-        mode = message.text.strip().lower()
+        mode = (message.text or "").strip().lower()
         if mode not in {"once", "repeatable"}:
             await message.answer("Напишите once или repeatable, либо используйте кнопки.")
             return
         await state.update_data(repeat_mode=mode)
         if mode == "repeatable":
             await state.set_state(TaskCreate.cooldown)
-            await message.answer("Кулдаун в часах (0 — без кулдауна):")
+            await message.answer("Интервал между выполнениями в часах. 0 — без ограничений.")
         else:
             await state.update_data(cooldown_hours=0)
             await state.set_state(TaskCreate.preview)
@@ -683,11 +736,11 @@ def build_admin_router(app) -> Router:
     @r.message(TaskCreate.cooldown)
     async def step_cooldown(message: Message, state: FSMContext) -> None:
         try:
-            hours = int(message.text)
-            if hours < 0:
+            hours = int(message.text or "")
+            if not 0 <= hours <= 876000:
                 raise ValueError
         except ValueError:
-            await message.answer("Введите целое число ≥ 0")
+            await message.answer("Введите число часов от 0 до 876000")
             return
         await state.update_data(cooldown_hours=hours)
         await state.set_state(TaskCreate.preview)
@@ -700,8 +753,8 @@ def build_admin_router(app) -> Router:
             f"Название: {html.escape(data['title'])}",
             f"Награда: {fmt(data['reward'])}",
             f"Доказательства: {_proof_types_label(data['proof_types'])}",
-            f"Проверка: {data['approval_mode']}",
-            f"Повтор: {data['repeat_mode']}" + (
+            f"Проверка: {'вручную' if data['approval_mode'] == 'manual' else 'автоначисление'}",
+            f"Повтор: {'один раз' if data['repeat_mode'] == 'once' else 'многократно'}" + (
                 f" (кулдаун {data.get('cooldown_hours', 0)} ч)" if data['repeat_mode'] == 'repeatable' else ""
             ),
         ]
@@ -739,7 +792,7 @@ def build_admin_router(app) -> Router:
             await cb.answer("Нет доступа", show_alert=True)
             return
         await state.clear()
-        await cb.message.answer("Создание отменено.")
+        await show(cb, "Создание отменено.", tasks_kb())
         await cb.answer()
 
     @r.callback_query(F.data.startswith("mt:toggle:"))
@@ -751,39 +804,17 @@ def build_admin_router(app) -> Router:
         if tid is None:
             await cb.answer("Задание недоступно", show_alert=True)
             return
-        app.db.exec("UPDATE micro_tasks SET is_active = 1 - is_active WHERE id=?", tid)
-        # Refresh the detail view if we came from it, otherwise refresh list markup
-        task = app.db.one("SELECT * FROM micro_tasks WHERE id=?", tid)
-        if task and cb.message and cb.message.text and not cb.message.text.startswith("📋"):
-            desc = (task["description"] or "").strip() if "description" in task.keys() else ""
-            types = _proof_types(task)
-            main = [
-                f"Награда: {fmt(task['reward'])} {app.s['currency']}",
-                f"Статус: {'активно' if task['is_active'] else 'на паузе'}",
-                f"Доказательства: {_proof_types_label(types)}",
-                f"Повтор: {task['repeat_mode']}" + (
-                    f" (кулдаун {task['cooldown_hours']} ч)" if task['repeat_mode'] == 'repeatable' else ""
-                ),
-            ]
-            det = [html.escape(desc)] if desc else None
-            text = screen(html.escape(task["title"]), *main, details_lines=det, expandable=bool(desc))
-            kb = ikb(
-                [btn("⏸/▶️ Вкл/выкл", f"mt:toggle:{tid}")],
-                [btn("⬅️ К списку", "mt:admin:tasks")],
-            )
-            try:
-                await cb.message.edit_text(text, reply_markup=kb)
-            except TelegramBadRequest:
-                pass
-        else:
-            try:
-                await cb.message.edit_reply_markup(reply_markup=tasks_kb())
-            except TelegramBadRequest:
-                pass
-        await cb.answer("Обновлено")
+        app.db.exec("UPDATE micro_tasks SET is_active=1-is_active WHERE id=? "
+                    "AND id NOT IN (SELECT task_id FROM micro_archive)", tid)
+        await view_task(cb.model_copy(update={"data": f"mt:view:{tid}"}).as_(cb.bot))
+
+    def queue_link(sid):
+        position = app.db.scalar("SELECT COUNT(*) FROM micro_submissions WHERE id<? AND status='pending'", sid)
+        return f"mt:admin:queue:{position // 8}"
 
     @r.callback_query(F.data.startswith("mt:admin:queue:"))
-    async def queue(cb: CallbackQuery) -> None:
+    async def queue(cb: CallbackQuery, state: FSMContext) -> None:
+        await state.clear()
         if not is_owner(app, cb.from_user.id):
             await cb.answer("Нет доступа", show_alert=True)
             return
@@ -798,6 +829,7 @@ def build_admin_router(app) -> Router:
             return
         PAGE = 8
         total = app.db.scalar("SELECT COUNT(*) FROM micro_submissions WHERE status='pending'") or 0
+        page = min(page, max(0, (total - 1) // PAGE))
         rows = app.db.all(
             "SELECT s.id, s.user_id, s.proof, t.title, u.full_name FROM micro_submissions s "
             "JOIN micro_tasks t ON t.id=s.task_id "
@@ -806,7 +838,8 @@ def build_admin_router(app) -> Router:
             PAGE, page * PAGE,
         )
         if not rows:
-            await show(cb, screen("Очередь заявок", "Пусто."), ikb([btn("⬅️ Назад", "adm:main")]))
+            await show(cb, screen("Очередь заявок", "Пусто."),
+                       ikb([btn("← Задания", "mt:admin:tasks"), btn("🏠 Панель", "adm:main")]))
             await cb.answer()
             return
         pages = max(1, -(-total // PAGE))
@@ -822,8 +855,9 @@ def build_admin_router(app) -> Router:
         if (page + 1) * PAGE < total:
             nav.append(btn("➡️", f"mt:admin:queue:{page + 1}"))
         if nav:
+            nav.insert(int(page > 0), btn(f"{page+1}/{pages}", f"mt:admin:queue:{page}"))
             kb_rows.append(nav)
-        kb_rows.append([btn("⬅️ Назад", "adm:main")])
+        kb_rows.append([btn("← Задания", "mt:admin:tasks"), btn("🏠 Панель", "adm:main")])
         await show(cb, screen("Очередь заявок", *lines), ikb(*kb_rows))
         await cb.answer()
 
@@ -837,7 +871,7 @@ def build_admin_router(app) -> Router:
             await cb.answer("Заявка недоступна", show_alert=True)
             return
         s = app.db.one(
-            "SELECT s.*, t.title, u.full_name FROM micro_submissions s "
+            "SELECT s.*, t.title, t.reward, t.proof_types, u.full_name FROM micro_submissions s "
             "JOIN micro_tasks t ON t.id=s.task_id "
             "JOIN users u ON u.id=s.user_id WHERE s.id=?",
             sid,
@@ -846,18 +880,28 @@ def build_admin_router(app) -> Router:
             await cb.answer("Уже обработано", show_alert=True)
             return
         name = html.escape(s["full_name"] or str(s["user_id"]))
-        proof = html.escape(str(s["proof"] or "")[:800])
+        raw = str(s["proof"] or "")
+        photo = "photo" in _proof_types(s) and re.fullmatch(r"(?:photo:|(?=AgAC))[A-Za-z0-9_-]{10,512}", raw)
+        proof = html.escape(raw[:1500])
+        if photo:
+            try:
+                await cb.message.answer_photo(raw.removeprefix("photo:"), caption=f"Фото · заявка №{sid}")
+                proof = "📷 Фото отправлено отдельным сообщением."
+            except TelegramAPIError:
+                proof = "⚠️ Фото не удалось загрузить. Повторите открытие заявки."
+
         text = screen(
             f"Заявка #{s['id']}",
-            f"Пользователь: {name}",
-            f"Задание: {html.escape(s['title'])}",
+            f"Пользователь: {name} · <code>{s['user_id']}</code>",
+            f"К начислению: {fmt(s['reward'])} {html.escape(str(app.currency))}",
+            f"Задание: {html.escape(s['title'][:45])}",
             details_lines=[f"Доказательство:\n{proof}"] if proof else None,
             expandable=True,
         )
         kb = ikb(
             [btn("✅ Одобрить", f"mt:ok:{sid}", style="success"),
              btn("❌ Отклонить", f"mt:no:{sid}", style="danger")],
-            [btn("⬅️ К очереди", "mt:admin:queue:0")],
+            [btn("⬅️ К очереди", queue_link(sid))],
         )
         await show(cb, text, kb)
         await cb.answer()
@@ -871,12 +915,28 @@ def build_admin_router(app) -> Router:
         if sid is None:
             await cb.answer("Уже обработано", show_alert=True)
             return
-        reward = app.db.approve_micro_submission(sid)
-        if reward is None:
-            await cb.answer("Уже обработано", show_alert=True)
-            return
-        await cb.message.edit_text((cb.message.text or "") + "\n\n✅ Одобрено")
-        await cb.answer("Одобрено")
+        try:
+            reward = app.db.approve_micro_submission(sid)
+            row = app.db.one("SELECT user_id,status FROM micro_submissions WHERE id=?", sid)
+        except (sqlite3.Error, ValueError, OverflowError):
+            return await cb.answer("Ошибка обработки. Проверьте статус в очереди перед повтором.", show_alert=True)
+        if not row or row["status"] == "pending":
+            return await cb.answer("Не удалось начислить награду. Проверьте заявку и сумму.", show_alert=True)
+        if reward is not None:
+            result = f"✅ Одобрено · +{fmt(reward)} {html.escape(str(app.currency)[:40])}"
+        else:
+            result = "✅ Уже одобрено" if row["status"] == "approved" else "❌ Уже отклонено"
+        try:
+            await cb.answer("Одобрено" if reward is not None else "Уже обработано")
+        except TelegramAPIError:
+            pass
+        await show(cb, screen(f"Заявка №{sid}", result, f"Участник: <code>{row['user_id']}</code>"),
+                   ikb([btn("← К очереди", queue_link(sid)), btn("📋 Задания", "mt:admin:tasks")]))
+        if reward is not None and row["user_id"] != cb.from_user.id:
+            try:
+                await cb.bot.send_message(row["user_id"], f"Заявка №{sid} · {result}")
+            except TelegramAPIError:
+                pass
 
     @r.callback_query(F.data.startswith("mt:no:"))
     async def reject_start(cb: CallbackQuery, state: FSMContext) -> None:
@@ -889,7 +949,15 @@ def build_admin_router(app) -> Router:
             return
         await state.update_data(reject_id=sid)
         await state.set_state("mt_reject_comment")
-        await cb.message.answer("Комментарий к отклонению (или - чтобы без комментария):")
+        await cb.message.answer("Напишите причину отказа или отправьте минус для отказа без комментария.",
+                                reply_markup=ikb([btn("Отмена", "mt:abort_reject")]))
+        await cb.answer()
+
+    @r.callback_query(F.data == "mt:abort_reject", StateFilter("mt_reject_comment"))
+    async def abort_reject(cb: CallbackQuery, state: FSMContext):
+        sid = (await state.get_data()).get("reject_id", 0)
+        await state.clear()
+        await show(cb, "Отказ отменён.", ikb([btn("← К заявке", f"mt:qview:{sid}"), btn("Очередь", queue_link(sid))]))
         await cb.answer()
 
     @r.message(StateFilter("mt_reject_comment"))
@@ -903,6 +971,16 @@ def build_admin_router(app) -> Router:
         comment = "" if message.text == "-" else (message.text or "")[:500]
         ok = bool(sid) and app.db.reject_micro_submission(int(sid), comment)
         await state.clear()
-        await message.answer("Заявка отклонена." if ok else "Уже обработано.")
+        await message.answer("Заявка отклонена." if ok else "Уже обработано.",
+                             reply_markup=ikb([btn("← К очереди", queue_link(sid or 0))]))
 
     return r
+
+
+def _mgram_owner_hint(reason: str) -> str:
+    """Справка для диагностики старых подключений без включения заданий."""
+    if reason == "not_configured":
+        return "Проверьте раздел «Ключи интеграций» в конструкторе. Задания MGRAM отключены."
+    if reason == "error":
+        return "Не удалось проверить подключение MGRAM."
+    return ""

@@ -54,7 +54,7 @@ def test_pending_requests_count_without_recounting_money(db):
 @pytest.mark.parametrize("template,heading,first_action", [
     ("clicker", "Игра", "Кликать"),
     ("refbot", "Клуб", "Клуб — кампании"),
-    ("starbot", "Созвездия", "Ежедневный бонус"),
+    ("starbot", "RefStars", "Ежедневный бонус"),
     ("microtasks", "Задания", "Мои задания"),
     ("digishop", "Магазин", "Мои покупки"),
 ])
@@ -62,9 +62,10 @@ def test_template_home(template, heading, first_action):
     text = workspace.home_text(template, "Привет <b>&", 12345, "₽")
     assert heading in text and first_action in text
     assert "Привет &lt;b&gt;&amp;" in text
-    assert "<blockquote expandable>" in text and "</blockquote>" in text
+    assert ("<blockquote expandable>" in text and "</blockquote>" in text) == (template != "starbot")
     assert ("123.45 ₽" in text) == (template != "digishop")
-    assert ("не Telegram Stars" in text) == (template == "starbot")
+    assert ("Начисления учитываются ботом" in text) == (template == "starbot")
+    assert "не Telegram Stars" not in text
 
 
 @pytest.mark.parametrize("template", workspace.GUIDES)
@@ -73,7 +74,7 @@ def test_long_home_message_keeps_valid_telegram_html(template):
     visible = html.unescape(re.sub(r"<[^>]+>", "", text))
     assert len(visible.encode("utf-16-le")) // 2 <= 4096
     assert "…" in text and text.endswith("</i>")
-    assert text.count("<blockquote expandable>") == text.count("</blockquote>") == 1
+    assert text.count("<blockquote expandable>") == text.count("</blockquote>") == int(template != "starbot")
     assert "</blockquote expandable>" not in text
 
 
@@ -139,3 +140,35 @@ def test_owner_screen_counts_not_amounts(template):
     assert "Панель владельца" in text
     assert "Пользователей: <b>123</b>" in text and "ожидании: <b>8</b>" in text
     assert "₽" not in text and "Инструменты" in text
+
+
+
+def test_starbot_legacy_welcome_is_updated_only_at_display():
+    old = workspace.LEGACY_STAR_WELCOME
+    assert workspace.display_welcome("starbot", old) == workspace.STAR_WELCOME
+    assert workspace.display_welcome("refbot", old) == old
+    text = workspace.home_text("starbot", old, 150, "⭐")
+    assert workspace.STAR_WELCOME in text and old not in text
+    assert "Баланс наград: 1.5 ⭐" in text
+    assert "Выплаты — вручную владельцем на его условиях." in text
+    assert "<blockquote" not in text
+
+
+def test_starbot_custom_welcome_and_currency_remain_escaped():
+    custom = workspace.LEGACY_STAR_WELCOME + " <custom>&"
+    assert workspace.display_welcome("starbot", custom) == custom
+    text = workspace.home_text("starbot", custom, 12345, "<b>⭐</b>", footer="\n\n<i>Footer</i>")
+    assert html.escape(custom) in text
+    assert "123.45 &lt;b&gt;⭐&lt;/b&gt;" in text
+    assert text.endswith("<i>Footer</i>")
+
+
+def test_period_boundary_and_bonus(db):
+    now = 200000
+    db.conn.execute("UPDATE users SET created_at=?, last_daily=?", (now - 86400, now - 86399))
+    before = db.conn.total_changes
+    assert "Новые пользователи: <b>0</b>" in workspace.period_summary(db, 1, now)
+    assert "Новые пользователи: <b>2</b>" in workspace.period_summary(db, 7, now)
+    assert "01 мин" in workspace.personal_status(db, "starbot", db.user(10), now)
+    assert "доступен" in workspace.personal_status(db, "starbot", db.user(10), now + 1)
+    assert db.conn.total_changes == before

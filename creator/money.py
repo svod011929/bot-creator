@@ -3,6 +3,14 @@ from __future__ import annotations
 
 import re
 
+
+def checked_minor(value: int) -> int:
+    """SQLite money values must stay signed 64-bit integers."""
+    if type(value) is not int or not -(2 ** 63) <= value <= 2 ** 63 - 1:
+        raise ValueError("Invalid minor-unit amount")
+    return value
+
+
 STARS_TO_KOP = 150  # курс миграции со старой валюты: 1 ⭐ = 1,5 ₽
 
 _RUB_RE = re.compile(r"^([+-]?)(\d{1,9})(?:[.,](\d{1,2}))?$")

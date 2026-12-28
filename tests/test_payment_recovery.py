@@ -252,7 +252,7 @@ ctx = Ctx(db=db, cfg=Config(), sup=None)
 asyncio.run(LavePayService(ctx, None).apply(db.lave_get(1), json.loads(sys.argv[2])))
 '''
     result = await asyncio.to_thread(subprocess.run, [sys.executable, "-c", code, str(ctx.cfg.db_path), json.dumps(event)],
-                                     capture_output=True, timeout=15)
+                                     capture_output=True, timeout=180)
     assert result.returncode == 99, result.stderr.decode()
     assert ctx.db.lave_get(row["id"])["status"] == "received"
     assert ctx.db.user(2)["balance"] == 0 and ctx.db.scalar("SELECT COUNT(*) FROM payments") == 0

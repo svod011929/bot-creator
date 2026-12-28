@@ -55,8 +55,8 @@ async def finish_memory(app, feed, session, uid=A):
 
 async def test_complete_first_session_collects_constellation_and_keeps_old_bonus(tmp_path, bot, session):
     app, feed, clock = await setup(tmp_path, bot)
-    menu = [b.text for row in session.of(SendMessage)[-1].reply_markup.keyboard for b in row]
-    assert menu[0] == "🌌 Созвездия" and "🎁 Ежедневный бонус" in menu
+    menu = [b.text for row in session.of(SendMessage)[-1].reply_markup.inline_keyboard for b in row]
+    assert menu[0] == "⭐ Заработать звёзды" and "🌌 Созвездия" in menu and "🎁 Ежедневный бонус" in menu
     await feed(msg_update(A, "🎁 Ежедневный бонус"))
     assert app.db.user(A)["balance"] == to_minor(0.5)
     await feed(msg_update(A, "🌌 Созвездия"))

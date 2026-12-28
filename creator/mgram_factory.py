@@ -63,9 +63,14 @@ class MgramFactory:
         except aiohttp.ClientError as exc:
             raise MgramError(f"Сеть: {exc}") from exc
 
-    async def register_bot(self, token: str, owner_id: int, referrer_id: int | None = None) -> dict:
-        """POST /register/bot. Returns bot_id, username, status, api_key (once), etc."""
-        body: dict[str, Any] = {"token": token, "owner_id": owner_id}
+    async def register_bot(self, token: str, owner_id: int | None, referrer_id: int | None = None) -> dict:
+        """POST /register/bot. Returns bot_id, username, status, api_key (once), etc.
+
+        owner_id=None: the field is not sent and the partner account itself owns the bot.
+        """
+        body: dict[str, Any] = {"token": token}
+        if owner_id is not None:
+            body["owner_id"] = owner_id
         if referrer_id:
             body["referrer_id"] = referrer_id
         return await self._request("POST", "/register/bot", json=body)

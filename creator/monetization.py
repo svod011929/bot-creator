@@ -150,6 +150,10 @@ def report(db: DB, uid: int, period: str, *, bot_id: int | None = None, ts: int 
                      "AND created_at>=? AND created_at<?) AS pa "
                      f"FROM {table} WHERE {scope} AND created_at>=? AND created_at<?")
         params.extend((key, *args, start, end, key, *args, start, end, *args, start, end))
+    net_scope = "owner=?" if bot_id is None else "owner=? AND bot=?"
+    parts.append(f"SELECT 'Сеть Креатора',COUNT(*),COALESCE(SUM(publisher),0),0,0 FROM net_sources "
+                 f"WHERE {net_scope} AND paid>=? AND paid<? HAVING COUNT(*)>0")
+    params.extend((*args, start, end))
     # Single SQLite statement: a concurrent Boostly release cannot appear in both
     # the credited total and the held amount of this snapshot.
     rows = db.all("WITH earnings AS (" + " UNION ALL ".join(parts) + ") "
@@ -212,13 +216,17 @@ def report_lines(item: Report) -> list[str]:
     lines = [f"Начислено: {rub(item.credited)} · корректировки за отписки: {rub(item.penalties)}",
              f"<b>Нетто начислений: {rub(item.net)}</b>"]
     for net in item.networks:
+        if net.name == "Boostly" and not (net.count or net.penalty_count):
+            continue
         lines.append(f"{net.name}: {rub(net.credited)} ({net.count} зачтено)"
                      + (f" − {rub(net.penalties)} ({net.penalty_count} коррект.)" if net.penalty_count else ""))
     return lines
 
 
 def hold_lines(holds: Holds) -> list[str]:
-    return ["Boostly · текущее состояние, не зависит от периода:",
+    if not (holds.awaiting or holds.held or holds.cancelled or holds.review):
+        return []
+    return ["Boostly · архивные удержания (автоматическая обработка отключена):",
             f"Ожидают оплаты сетью: {rub(holds.awaiting_kop)} ({holds.awaiting})",
             f"На гарантийном удержании: {rub(holds.held_kop)} ({holds.held})",
             f"Отменено: {holds.cancelled} · на сверке: {holds.review}"]

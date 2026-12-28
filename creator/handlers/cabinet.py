@@ -20,6 +20,8 @@ from creator.workspace import CABINET_UNAVAILABLE, PUBLIC_WELCOME, cabinet_funds
 router = Router(name="cabinet")
 
 KIND_TEXT = {
+    "exchange_publisher": "Доход бота от сети",
+    "exchange_reward": "Задание биржи", "exchange_reserve": "Бюджет рекламы", "exchange_refund": "Возврат биржи",
     "topup": "Пополнение", "create": "Создание бота", "hosting": "Хостинг", "vip": "VIP", "ref": "Партнёрские",
     "resale_buy": "Покупка бота", "resale_sell": "Продажа бота", "refund": "Возврат", "admin": "Корректировка",
     "tgrass": "TGrass ОП", "piarflow": "PiarFlow задания", "boostly": "Boostly ОП",
@@ -53,11 +55,9 @@ def cabinet_text(ctx: Ctx, uid: int) -> str:
 
 def cabinet_kb(uid: int | None = None):
     rows = [
-        [btn("➕ Пополнить баланс", "cab:topup", style="primary")],
-        [btn("💸 Вывести заработанное", "cab:wd")],
-        [btn("📜 История операций", "cab:history"), btn("📄 Мои заявки на вывод", "cab:wdl:0")],
-        [btn("📈 Монетизация", "mon:home:30", style="primary")],
-        [btn("🚀 Продвижение", "cab:promo"), btn("👥 Партнёры", "home:partners")],
+        [btn("➕ Пополнить", "cab:topup", style="primary"), btn("💸 Вывести", "cab:wd")],
+        [btn("📜 Операции", "cab:history"), btn("📄 Заявки", "cab:wdl:0")],
+        [btn("📈 Доходы", "mon:home:30"), btn("👥 Партнёры", "home:partners")],
     ]
     if uid is not None:
         rows.append([copy_btn("📋 Скопировать ID", str(uid))])
@@ -171,59 +171,10 @@ async def history_nav(cb: CallbackQuery, ctx: Ctx) -> None:
                          [btn("⬅️ К списку", f"cab:h:{flt}:{number}")], [btn("⬅️ В кабинет", "cab:main")]))
 
 
-PROMO_STUB_LABELS = {"channel": "Канал", "chat": "Чат", "bot": "Бот", "orders": "Мои заказы"}
-
-
 @router.callback_query(F.data == "cab:promo")
-async def promo(cb: CallbackQuery) -> None:
-    """Витрина продвижения в стиле конкурентов (Pulsar / трафик)."""
-    text = (
-        "🚀 <b>Продвижение</b>\n\n"
-        "Цена: <b>0.01 USDT</b> за выполнение.\n"
-        "Доступно: <b>0 USDT</b>\n\n"
-        "Что продвигаем?"
-    )
-    kb = ikb(
-        [btn("📢 Канал", "cab:promo:channel"), btn("💬 Чат", "cab:promo:chat"), btn("🤖 Бот", "cab:promo:bot")],
-        [btn("📋 Мои заказы", "cab:promo:orders")],
-        [btn("ℹ️ Как это работает", "cab:promo:how")],
-        [btn("⬅️ В кабинет", "cab:main")],
-    )
-    await show(cb, text, kb)
-    await cb.answer()
-
-
-@router.callback_query(F.data == "cab:promo:how")
-async def promo_how(cb: CallbackQuery, ctx: Ctx) -> None:
-    text = (
-        "ℹ️ <b>Как это работает</b>\n\n"
-        "1. Ты создаёшь бота и становишься его админом.\n"
-        "2. Люди выполняют задания в твоём боте, доход считается по каждой выполненной задаче.\n"
-        "3. Тебе начисляется <b>85%</b> дохода в USDT, остальное получает платформа.\n"
-        "4. Начисления становятся доступными для вывода через <b>24 ч</b> "
-        "(время на проверку). Если человек заблокирует бота в течение 7 дней, "
-        "начисление за него списывается.\n"
-        f"5. Вывод от <b>{rub(ctx.price('WITHDRAW_MIN'))}</b> на банковскую карту, через СБП или USDT TRC-20.\n\n"
-        "⚠️ Накрутка, мультиаккаунты и нарушение правил сетей: блокировка бота без выплат."
-    )
-    await show(cb, text, ikb([btn("⬅️ Назад", "cab:promo")]))
-    await cb.answer()
-
-
 @router.callback_query(F.data.startswith("cab:promo:"))
-async def promo_stub(cb: CallbackQuery) -> None:
-    kind = (cb.data or "").split(":")[-1]
-    label = PROMO_STUB_LABELS.get(kind)
-    if label is None:
-        await cb.answer()
-        return
-    text = (
-        f"🚀 <b>{label}</b>\n\n"
-        "Раздел в разработке. Скоро здесь можно будет создавать заказы на продвижение "
-        "и видеть статистику через Pulsar Ads."
-    )
-    await show(cb, text, ikb([btn("⬅️ Назад", "cab:promo")]))
-    await cb.answer()
+async def retired_promo(cb: CallbackQuery) -> None:
+    await cb.answer("Продвижение через эту сеть отключено.", show_alert=True)
 
 
 def partner_view(ctx: Ctx, uid: int):

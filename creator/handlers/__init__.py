@@ -2,7 +2,6 @@ from aiogram import Router
 
 from creator.handlers import (
     admin,
-    boostly,
     bot_list,
     bot_setup,
     bot_stats,
@@ -23,6 +22,7 @@ from creator.handlers import (
     integration_keys,
     lavepay,
     mgram,
+    mgram_admin,
     monetization,
     mybots,
     owner_payouts,
@@ -32,6 +32,7 @@ from creator.handlers import (
     resale,
     sponsor_sources,
     staff,
+    studio,
     subscription,
     tgrass,
     withdrawals,
@@ -42,6 +43,7 @@ def build_routers() -> list[Router]:
     # common первым: /start, отмена и сброс состояния по кнопкам меню
     routers = [
         common.router,
+        studio.router,
         content.router,
         presentation.router,
         design.router,
@@ -49,9 +51,9 @@ def build_routers() -> list[Router]:
         sponsor_sources.router,
         integration_keys.router,
         contest.router,
-        boostly.router,
         monetization.router,
         economics.router,
+        mgram_admin.router,
         admin.router,
         staff.router,
         platform_config.router,

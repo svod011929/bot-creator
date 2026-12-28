@@ -6,46 +6,38 @@ import math
 import time
 
 from aiogram import F, Router
-from aiogram.exceptions import (
-    TelegramBadRequest,
-    TelegramForbiddenError,
-    TelegramNetworkError,
-    TelegramRetryAfter,
-    TelegramServerError,
-)
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from child import refstars, refstars2, rs27, rs27_ui, rs28, rs29, rs29_ui
+from child import rsplus as plus
 from child.db import fmt
+from child.engagement import observe
+from child.inline_nav import entry as inline_entry
 from child.money import to_minor
-from child.star_journey import StarJourney
-from child.star_tracks import StarTracks
-from child.star_tracks_views import BTN_TRACKS, open_tracks
-from child.star_tracks_views import build_router as tracks_router
-from child.star_views import BTN_JOURNEY, open_journey
-from child.star_views import build_router as journey_router
+from child.task_center_ui import unit
 from child.templates import Setting, TemplateInfo
 from child.ui import copy_btn, ikb
 from child.withdrawals import LiveOwnerFilter, is_owner
-from child.workspace import invite_text, private_chat, referral_link
+from child.workspace import STAR_WELCOME, invite_text, private_chat, referral_link
 
 INFO = TemplateInfo(
     key="starbot",
-    title="Звёздный бот",
+    title="RefStars",
     emoji="🌟",
     price_key="PRICE_STARBOT",
-    description="Маршрут дня с карточками знаний, тренировкой памяти, сериями, миссиями, коллекцией созвездий "
-                "и рейтингом искр. Тематические маршруты добавляют последовательные уроки и значки. "
-                "Владелец создаёт и планирует контент. Игровые искры отделены от прежнего баланса и выплат.",
+    description="RefStars · приглашения, задания, подарки, промокоды и рейтинг друзей. "
+                "Заявки обрабатывает владелец. Бусты, дуэли, лотерея и UTM-метки.",
     settings=[
-        Setting("welcome", "Приветствие", "🌟 Выполняй задания, приглашай друзей и получай внутренние единицы. "
-                "В «🌌 Созвездиях» тебя ждут карточки, память и игровая коллекция. "
-                "Заявки на выплату рассматривает владелец вручную; условия и реальные награды определяет владелец."),
-        Setting("sky_title", "Название созвездий", "Мастерская созвездий"),
-        Setting("sky_intro", "Описание созвездий", "Открывай знания, тренируй внимание и собирай свою карту неба. "
-                "Начни с отметки дня и первой карточки; искры используются только в игре."),
+        Setting("welcome", "Приветствие", STAR_WELCOME),
+        Setting("star_click_reward", "Награда кликера (0 — выкл.)", 0, "float"),
+        Setting("star_click_delay", "Пауза кликера в секундах (от 10)", 60, "int"),
+        Setting("arena_title", "Название игр", "Игры"),
+        Setting("arena_intro", "Описание игр", "Выберите игру."),
+        Setting("boost_price", "Буст на 15 дней · XTR (0 — выкл.)", 0, "int"),
+        Setting("duel_limit", "Макс. ставка в дуэли (0 — без ставок)", 0, "int"),
         Setting("currency", "Валюта", "⭐"),
         Setting("ref_reward", "Звёзд за друга", 1, "float"),
         Setting("daily_bonus", "Ежедневный бонус", 0.5, "float"),
@@ -54,9 +46,11 @@ INFO = TemplateInfo(
                 "Укажите реквизиты для заявки владельцу. Выплату владелец проводит вручную на согласованных с ним условиях:"),
         Setting("required_channel", "Обязательный канал", "", "channel"),
         Setting("channel_url", "Ссылка на канал (для приватных)", "-"),
+        Setting("tgrass_task_reward", "Награда за задание TGrass (0 — выкл.)", 0, "float"),
+        Setting("tgrass_task_budget", "Общий бюджет заданий TGrass", 0, "float"),
     ],
-    version=3,
-    capabilities=("daily_route", "streaks", "knowledge_cards", "memory", "constellations", "spark_ranking", "learning_tracks"),
+    version=4,
+    capabilities=("referrals", "promos", "boost", "duel", "lottery", "utm"),
 )
 
 BTN_EARN = "⭐ Заработать звёзды"
@@ -66,42 +60,34 @@ BTN_TOP = "🏆 Топ"
 
 DAY = 86400
 
-ADMIN_BUTTONS = [("📋 Задания", "adm:tasks"), ("🌌 Карточки созвездий", "sky:admin:0")]
-STATE_ESCAPE_TEXTS = (BTN_JOURNEY, BTN_TRACKS)
+def prepare_db(db):
+    refstars.prepare_db(db)
+    plus.prepare(db)
+    rs27.prepare(db)
+    rs28.prepare(db)
+    rs29.prepare(db)
 
 
-def create_journey(app):
-    return StarJourney(app.db, owner_id=app.owner_id, owner_check=lambda uid: is_owner(app, uid))
-
-
-def create_tracks(app):
-    return StarTracks(app.db, owner_id=app.owner_id, owner_check=lambda uid: is_owner(app, uid))
-
-
-def pause_forms(app, uid):
-    if is_owner(app, uid):
-        app.sky.editor_pause(uid)
-
-
-def cancel_form(app, uid):
-    if is_owner(app, uid):
-        app.sky.editor_discard(uid)
+start_user = plus.start_user
+ADMIN_BUTTONS = [("⚡ Автовыплаты", "r9:admin"),
+                 ("🌟 Управление", "r8:panel"), ("⏳ Очередь", "r8:queue:manual:0"),
+                 ("📊 Финансы", "r8:fin:7:0"), ("🎁 Награды", "r7:settings"), ("💬 Тикеты", "r7:box:open:0"),
+                 ("🌟 RefStars 2.0", "rs2:panel"), ("🎟 Промокоды", "rs:codes:0"), ("📋 Задания", "adm:tasks"),
+                 ("🎰 Лотерея", "rp:manage"), ("🔗 UTM-метки", "rp:utm:0"),
+                 ("🚀 Бусты", "rp:admin")]
 
 
 def profile_extra(app, uid):
-    s = app.sky.overview(uid)
-    p = s["profile"]
-    return (f"\n\n🌌 <b>Созвездия</b>\nИскры: {p['sparks']} · заработано: {p['earned']} · "
-            f"коллекция: {len(s['built'])}/4 · серия: {s['streak']} дн.\n"
-            "<i>Игровые искры не включены в баланс для вывода.</i>")
+    return "\n\n" + plus.status(app.db, uid)
 
 
 def admin_stats_extra(app):
-    if not is_owner(app, app.owner_id):
-        return ""
-    s = app.sky.stats(app.owner_id)
-    return (f"\n\n🌌 <b>Созвездия</b>\nИгровых профилей: {s['players']} · доступных карточек: {s['cards']}\n"
-            f"Пройдено карточек: {s['answers']} · собрано созвездий: {s['builds']}")
+    active = app.db.scalar("SELECT COUNT(*) FROM rs_codes WHERE remaining>0")
+    active += app.db.scalar("""SELECT count(*) FROM rs27_promos p WHERE paused=0 AND (expires=0 OR expires>?)
+                            AND quota>(SELECT count(*) FROM rs_used WHERE code=p.code)""", rs27.now())
+    waiting = app.db.scalar("SELECT count(*) FROM rs27_tickets WHERE closed=0 AND waiting=1")
+    used = app.db.scalar("SELECT COUNT(*) FROM rs_used")
+    return f"\n\n🎟 <b>RefStars</b>\nАктивных кодов: {active} · активаций: {used}\nЖдут ответа: {waiting}"
 
 
 class TaskAdd(StatesGroup):
@@ -113,7 +99,7 @@ class TaskAdd(StatesGroup):
 
 
 def menu_rows(app) -> list[list[str]]:
-    return [[BTN_JOURNEY, BTN_TRACKS], [BTN_EARN, BTN_BONUS], [BTN_TASKS, BTN_TOP]]
+    return [[BTN_EARN, BTN_TASKS], [BTN_BONUS, BTN_TOP], [plus.GAMES, plus.BOOST]]
 
 
 def check_title(text: str) -> str:
@@ -159,22 +145,29 @@ def parse_task(text: str) -> tuple[str, str, int, str]:
 def build_router(app) -> Router:
     r = Router(name="starbot")
 
+    @inline_entry(r, BTN_EARN)
     @r.message(F.text == BTN_EARN)
     async def earn(message: Message) -> None:
         uid = message.from_user.id
         if not private_chat(message.chat.type, message.chat.id, uid):
             await message.answer("Откройте личный чат с ботом, чтобы получить ссылку.")
             return
-        pause_forms(app, uid)
+        if refstars2.enabled(app):
+            data = refstars2.snapshot(app, uid)
+            if data:
+                text, kb = refstars2.invites(app, data)
+                await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
+                return
         link = referral_link(app.username, uid)
         reward = to_minor(app.s.get("ref_reward", 0) or 0)
-        text = invite_text(reward, app.currency, app.db.referrals(uid), link)
+        reward = plus.ref_bonus(app.db, uid, reward)
+        text = invite_text(reward, unit(app), app.db.referrals(uid), link)
         kb = ikb([copy_btn("🔗 Копировать ссылку", link)]) if link else None
         await message.answer(text, reply_markup=kb, disable_web_page_preview=True)
 
+    @inline_entry(r, BTN_BONUS)
     @r.message(F.text == BTN_BONUS)
     async def bonus(message: Message) -> None:
-        pause_forms(app, message.from_user.id)
         uid = message.from_user.id
         u = app.db.user(uid)
         if not u:
@@ -192,86 +185,33 @@ def build_router(app) -> Router:
         if amount < 0:
             await message.answer("Начисление бонуса временно недоступно: владелец должен проверить настройки.")
             return
-        cur = app.db.exec("UPDATE users SET last_daily=?, balance=balance+? WHERE id=? AND last_daily<=?",
-                          now, amount, uid, now - DAY)
-        if cur.rowcount:
+        try:
+            credited = app.db.claim_daily(uid, amount, ts=now, cooldown=DAY)
+        except ValueError:
+            await message.answer("Начисление бонуса временно недоступно: владелец должен проверить настройки.")
+            return
+        if credited:
+            observe(app.db, uid, "star_daily")
             await message.answer(f"🎁 Вы получили {fmt(amount)} {app.currency}! Возвращайтесь через 24 часа.")
 
-    def tasks_for(uid: int):
-        return app.db.all(
-            "SELECT * FROM tasks WHERE active=1 AND id NOT IN (SELECT task_id FROM task_done WHERE user_id=?) "
-            "ORDER BY id LIMIT 10", uid,
-        )
-
-    @r.message(F.text == BTN_TASKS)
-    async def tasks(message: Message) -> None:
-        pause_forms(app, message.from_user.id)
-        rows = tasks_for(message.from_user.id)
-        if not rows:
-            await message.answer("📋 Сейчас нет доступных заданий. Загляните позже!")
-            return
-        for t in rows:
-            kb = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="➡️ Перейти", url=t["url"]),
-                InlineKeyboardButton(text="✅ Проверить", callback_data=f"task:{t['id']}"),
-            ]])
-            await message.answer(f"📋 {html.escape(t['title'])}\nНаграда: {fmt(t['reward'])} {app.currency}",
-                                 reply_markup=kb)
-
-    @r.callback_query(F.data.startswith("task:"))
-    async def task_check(cb: CallbackQuery) -> None:
-        raw = cb.data.split(":", 1)[1]
-        if not raw.isascii() or not raw.isdigit() or len(raw) > 18:
-            await cb.answer("Задание недоступно", show_alert=True)
-            return
-        tid = int(raw)
-        uid = cb.from_user.id
-        t = app.db.one("SELECT * FROM tasks WHERE id=? AND active=1", tid)
-        if not t:
-            await cb.answer("Задание недоступно", show_alert=True)
-            return
-        if t["channel"]:
-            try:
-                rights = await cb.bot.get_chat_member(t["channel"], cb.bot.id)
-                if rights.status not in {"creator", "administrator"}:
-                    await cb.answer("Проверка недоступна: владелец должен выдать боту права администратора канала.",
-                                    show_alert=True)
-                    return
-                m = await cb.bot.get_chat_member(t["channel"], uid)
-                if m.status not in {"creator", "administrator", "member"} and not (
-                    m.status == "restricted" and getattr(m, "is_member", False)
-                ):
-                    await cb.answer("❌ Вы не подписаны", show_alert=True)
-                    return
-            except (TelegramBadRequest, TelegramForbiddenError):
-                await cb.answer("Не удалось подтвердить подписку. Владелец бота должен проверить настройки задания.",
-                                show_alert=True)
-                return
-            except (TelegramNetworkError, TelegramServerError, TelegramRetryAfter, TimeoutError):
-                await cb.answer("Проверка временно недоступна. Награда пока не начислена; попробуйте позже.",
-                                show_alert=True)
-                return
-        reward = app.db.complete_task(uid, tid, expected=(t["url"], t["channel"], t["reward"]))
-        if reward is None:
-            await cb.answer("Задание уже выполнено или недоступно. Откройте список заданий заново.", show_alert=True)
-            return
-        await cb.answer(f"✅ +{fmt(reward)} {app.currency}", show_alert=True)
-        try:
-            await cb.message.edit_reply_markup(reply_markup=None)
-        except TelegramBadRequest:
-            pass
-
+    @inline_entry(r, BTN_TOP)
     @r.message(F.text == BTN_TOP)
     async def top(message: Message) -> None:
-        pause_forms(app, message.from_user.id)
-        rows = app.db.all("SELECT id, full_name, balance FROM users ORDER BY balance DESC LIMIT 10")
-        lines = ["🏆 <b>Топ по звёздам</b>\n"]
-        for i, row in enumerate(rows, 1):
-            lines.append(f"{i}. {html.escape(row['full_name'] or str(row['id']))} — {fmt(row['balance'])} {app.currency}")
-        await message.answer("\n".join(lines))
+        uid = message.from_user.id
+        if private_chat(message.chat.type, message.chat.id, uid):
+            text, markup = refstars.ranking(app.db, uid, 1)
+            await message.answer(text, reply_markup=markup)
 
-    r.include_router(tracks_router(app))
-    r.include_router(journey_router(app))
+    @r.callback_query(F.data.startswith("sky:") | F.data.startswith("trk:"))
+    async def retired(cb: CallbackQuery):
+        await cb.answer("Этот раздел больше не работает. Откройте актуальное меню RefStars через /menu.", show_alert=True)
+
+    r.include_router(rs29_ui.router(app))
+    r.include_router(rs28.router(app))
+    r.include_router(rs27_ui.router(app))
+    r.include_router(refstars2.router(app))
+    r.include_router(plus.router(app))
+    r.include_router(refstars.router(app))
     return r
 
 
@@ -280,27 +220,21 @@ def build_admin_router(app) -> Router:
     r.message.filter(LiveOwnerFilter(app))
     r.callback_query.filter(LiveOwnerFilter(app))
 
-    def tasks_kb() -> InlineKeyboardMarkup:
-        rows = [[InlineKeyboardButton(text=f"🗑 {t['title'][:30]} ({fmt(t['reward'])})", callback_data=f"tdel:{t['id']}")]
-                for t in app.db.all("SELECT * FROM tasks WHERE active=1 ORDER BY id")]
-        rows.append([InlineKeyboardButton(text="➕ Добавить задание", callback_data="tadd")])
-        return InlineKeyboardMarkup(inline_keyboard=rows)
+    from child.task_admin import catalog, register
+    register(r,app)
 
-    @r.callback_query(F.data == "adm:tasks")
-    async def tasks(cb: CallbackQuery) -> None:
-        pause_forms(app, cb.from_user.id)
-        await cb.message.answer("📋 <b>Задания</b> (нажмите, чтобы удалить)", reply_markup=tasks_kb())
-        await cb.answer()
+    def tasks_kb() -> InlineKeyboardMarkup:
+        return catalog(app)[1]
 
     cancel_kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="❌ Отмена", callback_data="tcancel")]])
-    menu_texts = {t for row in menu_rows(app) for t in row} | {"👤 Профиль", "💸 Вывод", "⚙️ Админка"}
+    menu_texts = {t for row in app.template.menu_rows(app) for t in row} | {"👤 Профиль", "💸 Вывод", "⚙️ Админка"}
 
     def preview(data: dict) -> tuple[str, InlineKeyboardMarkup]:
         channel = (f"автопроверка подписки на {html.escape(data['channel'])} (бот должен быть админом канала)"
                    if data["channel"] else "без проверки подписки")
         text = ("📋 <b>Проверьте задание</b>\n\n"
                 f"Название: {html.escape(data['title'])}\nСсылка: {html.escape(data['url'])}\n"
-                f"Награда: {fmt(data['reward'])} {html.escape(app.currency)}\nКанал: {channel}\n\n"
+                f"Награда: {fmt(data['reward'])} {html.escape(unit(app))}\nКанал: {channel}\n\n"
                 "Пока вы не нажмёте «Сохранить», ничего не записывается.")
         return text, InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text="✅ Сохранить", callback_data="tsave"),
@@ -313,7 +247,6 @@ def build_admin_router(app) -> Router:
 
     @r.callback_query(F.data == "tadd")
     async def add(cb: CallbackQuery, state: FSMContext) -> None:
-        pause_forms(app, cb.from_user.id)
         await state.clear()
         await state.set_state(TaskAdd.waiting)
         await cb.message.answer(
@@ -325,12 +258,6 @@ def build_admin_router(app) -> Router:
     @r.message(StateFilter(TaskAdd.waiting, TaskAdd.url, TaskAdd.reward, TaskAdd.channel), F.text.in_(menu_texts))
     async def menu_during_wizard(message: Message, state: FSMContext) -> None:
         await state.clear()
-        if message.text == BTN_JOURNEY:
-            await open_journey(message, state, app)
-            return
-        if message.text == BTN_TRACKS:
-            await open_tracks(message, state, app)
-            return
         await message.answer("Добавление задания отменено, ничего не сохранено.", reply_markup=app.menu(message.from_user.id))
 
     @r.message(TaskAdd.waiting, ~Command("cancel"))
@@ -365,7 +292,7 @@ def build_admin_router(app) -> Router:
             return
         await state.update_data(url=url)
         await state.set_state(TaskAdd.reward)
-        await message.answer(f"<b>Шаг 3/4: награда в {html.escape(app.currency)}</b>\nЧисло больше нуля, например 0.5.",
+        await message.answer(f"<b>Шаг 3/4: награда в {html.escape(unit(app))}</b>\nЧисло больше нуля, например 0.5.",
                              reply_markup=cancel_kb)
 
     @r.message(TaskAdd.reward, ~Command("cancel"))
@@ -373,7 +300,7 @@ def build_admin_router(app) -> Router:
         try:
             reward = check_reward(message.text or "")
         except ValueError:
-            await message.answer(f"Шаг 3/4: нужно число больше нуля ({html.escape(app.currency)}), например 0.5.",
+            await message.answer(f"Шаг 3/4: нужно число больше нуля ({html.escape(unit(app))}), например 0.5.",
                                  reply_markup=cancel_kb)
             return
         await state.update_data(reward=reward)
@@ -424,11 +351,5 @@ def build_admin_router(app) -> Router:
                     data["title"], data["url"], data["channel"], data["reward"])
         await cb.answer("Сохранено")
         await cb.message.answer("✅ Задание добавлено.", reply_markup=tasks_kb())
-
-    @r.callback_query(F.data.startswith("tdel:"))
-    async def delete(cb: CallbackQuery) -> None:
-        app.db.exec("UPDATE tasks SET active=0 WHERE id=?", int(cb.data.split(":")[1]))
-        await cb.message.edit_reply_markup(reply_markup=tasks_kb())
-        await cb.answer("Удалено")
 
     return r

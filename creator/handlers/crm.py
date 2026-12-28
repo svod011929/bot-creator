@@ -16,7 +16,7 @@ from aiogram.types import CallbackQuery, Message
 from creator import bot_broadcast as bcb
 from creator import crm
 from creator.handlers.access import private_admin
-from creator.keyboards import btn, ikb, status_icon
+from creator.keyboards import btn, ikb, pager, status_icon
 from creator.money import rub
 from creator.platform_config import TEMPLATES, allowed
 from creator.services import Ctx
@@ -107,11 +107,7 @@ def _catalog_view(ctx: Ctx, view: Catalog, page: int):
             rows.append([btn(f"{status_icon(row['status'])} ID {uid} · {name}", f"a:bot:{uid}")])
             details.append(f"ID {uid} · {html.escape(name)} · {TEMPLATES.get(row['template'], '—')}"
                            f" · {rub(row['hosting_balance'])}")
-    nav = []
-    if data.page:
-        nav.append(btn("⬅️", prefix + str(data.page - 1)))
-    if data.page + 1 < data.pages:
-        nav.append(btn("➡️", prefix + str(data.page + 1)))
+    nav = pager(data.page, data.pages, lambda n: prefix + str(n))
     rows += [nav]
     rows += [[btn(f"{FIELD_LABELS[key]}: {options[getattr(view, key)]}", f"crm:fields:{view.nonce}:{key}")]
              for key, options in fields.items()]
@@ -295,6 +291,8 @@ async def callbacks(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
             else:
                 raise crm.CRMError("Кнопка устарела")
             await _store_catalog(state, view)
+            if action == "list":
+                await state.update_data(crm_page=int(parts[3]))
         elif parts == ["crm", "home"]:
             await _discard(state, ctx, actor)
             text, kb = _home()
@@ -302,11 +300,19 @@ async def callbacks(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
             uid = parse_uid(parts[2])
             if uid is None or not ctx.db.one("SELECT 1 FROM users WHERE id=?", uid):
                 raise crm.CRMError("Клиент не найден")
+            previous = await state.get_data() if await state.get_state() == CRM.catalog.state else {}
             await _discard(state, ctx, actor)
             if not private_admin(cb, ctx):
                 raise crm.CRMError("Нет доступа")
             if action == "client" and len(parts) == 3:
                 text, kb = _profile(ctx, uid)
+                catalog = previous.get("crm_catalog")
+                if catalog and catalog["kind"] == "clients":
+                    await _store_catalog(state, Catalog(**catalog))
+                    page = previous.get("crm_page", 0)
+                    await state.update_data(crm_page=page)
+                    kb.inline_keyboard[-1] = [btn("← К результатам", f"crm:list:{catalog['nonce']}:{page}"),
+                                              btn("🏠 Панель", "a:main")]
             elif action == "owner" and len(parts) == 3:
                 view = _new_catalog("bots", uid)
                 text, kb = _catalog_view(ctx, view, 0)

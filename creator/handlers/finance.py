@@ -311,6 +311,7 @@ async def network_finance(cb: CallbackQuery, ctx: Ctx) -> None:
 async def obligations_view(cb: CallbackQuery, ctx: Ctx) -> None:
     report = obligations(ctx.db)
     lines = [
+        f"Резерв рекламной биржи · {rub(report.exchange_reserve_kop)}",
         f"Положительные балансы: {rub(report.user_balance_kop)} ({report.positive_users} чел.)",
         f"Резерв заявок: {rub(report.pending_gross_kop)} ({report.pending_withdrawals} шт.)",
         f"К выплате по этим заявкам: {rub(report.pending_net_kop)} (не прибавлять к резерву)",

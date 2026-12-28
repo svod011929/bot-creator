@@ -64,12 +64,9 @@ async def test_start_menu_and_referral(env):
     await feed(msg_update(REFERRER, "/start"))
     await feed(msg_update(OWNER, f"/start ref{REFERRER}"))
     assert ctx.db.user(OWNER)["referrer_id"] == REFERRER
-    start_msg = session.of(SendMessage)[0]
-    kb = [b.text for row in start_msg.reply_markup.keyboard for b in row]
-    assert kb == [
-        "🔨 Создать бота", "🤖 Мои боты", "💼 Мой кабинет", "👥 Партнёры", "🛒 Перепродажа", "📰 Информация",
-        "🏠 Главная",
-    ]
+    start_msg = next(m for m in session.of(SendMessage) if hasattr(m.reply_markup, "inline_keyboard"))
+    kb = [b.text for row in start_msg.reply_markup.inline_keyboard for b in row]
+    assert kb == ["✨ Создать первого бота", "🛒 Готовые боты", "💼 Кабинет", "❓ Помощь", "Ещё ⋯"]
     assert any(m.chat_id == REFERRER for m in session.of(SendMessage))
 
 
@@ -81,7 +78,7 @@ async def test_create_bot_rub_from_balance(env):
     choose = session.of(SendMessage)[-1]
     assert "Выберите шаблон" in choose.text
     assert [r[0].text for r in choose.reply_markup.inline_keyboard] == [
-        "⛏ Кликер бот", "👥 Реф. бот", "🌟 Звёздный бот", "✅ Задания + проверка", "🛍 Цифровой магазин", "🏠 Главная"]
+        "⛏ Кликер бот", "👥 Реф. бот", "🌟 RefStars", "✅ Задания + проверка", "🛍 Цифровой магазин", "🏠 Главная"]
 
     # неверный токен
     await feed(cb_update(OWNER, "tpl:clicker"))
@@ -133,7 +130,10 @@ async def test_my_bots_card_and_actions(env):
     session.clear()
     await feed(msg_update(OWNER, "🤖 Мои боты"))
     lst = session.of(SendMessage)[-1]
-    assert lst.reply_markup.inline_keyboard[0][0].text == "🟢 @my_clicker_bot · 0 👤 · Кликер бот"
+    button = lst.reply_markup.inline_keyboard[0][0]
+    assert button.text == "🟢 @my_clicker_bot · 0 👤 · Кликер бот"
+    assert button.callback_data == f"b:{bot_id}:open"
+    assert f"ID {bot_id} · @my_clicker_bot · 0 👤" in lst.text
     await feed(cb_update(OWNER, f"b:{bot_id}:open"))
     card = session.texts()[-1]
     for part in ("🟢 Запущен", "@my_clicker_bot", "Шаблон: ⛏ Кликер бот", "Диск:",
@@ -258,7 +258,10 @@ async def test_admin_panel(env):
     await feed(msg_update(ADMIN, "/admin"))
     assert "Админ-панель" in session.texts()[-1]
     await feed(cb_update(ADMIN, "a:prices"))
-    labels = [b.text for row in session.of(EditMessageText)[-1].reply_markup.inline_keyboard for b in row]
+    labels = []
+    for group in (0,1):
+        await feed(cb_update(ADMIN, f"a:tariff:{group}"))
+        labels.extend(b.text for row in session.of(EditMessageText)[-1].reply_markup.inline_keyboard for b in row)
     assert "Шаблон «Кликер бот», ₽: 225 ₽" in labels and "Хостинг, ₽ в сутки: 4,50 ₽" in labels
     assert "VIP для бота, ₽: 150 ₽" in labels and not any("⭐" in t for t in labels)
     await feed(cb_update(ADMIN, "a:price:PRICE_CLICKER"))
@@ -274,6 +277,9 @@ async def test_admin_panel(env):
     await feed(cb_update(ADMIN, "a:users"))
     await feed(msg_update(ADMIN, str(OWNER)))
     await feed(cb_update(ADMIN, f"a:uban:{OWNER}"))
+    assert not ctx.db.user(OWNER)["banned"]
+    confirm=session.of(EditMessageText)[-1].reply_markup.inline_keyboard[0][0].callback_data
+    await feed(cb_update(ADMIN,confirm))
     assert ctx.db.user(OWNER)["banned"] == 1
     session.clear()
     await feed(msg_update(OWNER, "💼 Мой кабинет"))

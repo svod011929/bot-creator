@@ -9,9 +9,7 @@
 """
 from __future__ import annotations
 
-import asyncio
 import logging
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,7 +19,7 @@ import aiohttp
 from aiohttp import web
 
 from creator.boostly import load_hub_key
-from creator.boostly_rewards import observe, record_malformed, record_poll, settle_due
+from creator.boostly_rewards import observe, record_malformed, record_poll, settle_due, unreviewed_malformed_count
 
 log = logging.getLogger("boostly.tasks")
 
@@ -508,11 +506,9 @@ def process_events(db, cfg, rows: list, *, ts: int | None = None, settle: bool =
                    expected_cursor: int | None = None) -> dict:
     """Receipt, observations and cursor commit together.
 
-    A malformed event never blocks the feed: non-financial ones are skipped with a
-    warning, financial (or unidentifiable) ones are journalled for manual review.
-    The cursor still advances past every row with a valid sequence, so a single
-    poison event cannot stall events_loop. A batch with malformed rows does not
-    release held rewards; the next clean poll does.
+    Malformed rows are journalled for manual review, not silently discarded.
+    The cursor advances past rows with a valid sequence. Unknown financial
+    evidence blocks release until reviewed, even after subsequent clean polls.
     """
     processed = 0
     credited = 0
@@ -535,17 +531,15 @@ def process_events(db, cfg, rows: list, *, ts: int | None = None, settle: bool =
                 reason = "invalid_envelope"
             elif kind in FINANCIAL_EVENTS and (uid is None or not task):
                 reason = "missing_identity"
+            elif kind == "task.paid" and event["paid"] is not None and _flag(event["paid"]) is not True:
+                reason = "contradictory_payment"
             if reason:
                 malformed += 1
                 processed += 1
-                if kind and kind not in FINANCIAL_EVENTS:
-                    log.warning("boostly event skipped: reason=%s type=%s sequence=%s", reason, kind, sequence)
-                    continue
-                fresh = record_malformed(db, raw, kind=kind or "unknown", reason=reason, sequence=sequence,
-                                         event_id=event["event_id"] if event else None, ts=ts)
+                fresh = record_malformed(db, raw, kind=kind if kind in FINANCIAL_EVENTS else "unknown", reason=reason,
+                                         sequence=sequence, event_id=event["event_id"] if event else None)
                 if fresh:
-                    log.warning("boostly financial event needs review: reason=%s type=%s sequence=%s",
-                                reason, kind or "unknown", sequence)
+                    log.warning("boostly financial event needs review: reason=%s sequence=%s", reason, sequence)
                 continue
             fresh = db.boostly_record_event(event["event_id"], sequence, kind, task, uid)
             processed += 1
@@ -564,7 +558,7 @@ def process_events(db, cfg, rows: list, *, ts: int | None = None, settle: bool =
         db.boostly_set_event_cursor(max_seq)
         # A full page, stale fetch or malformed row may hide a reversal. Defer release until caught up.
         if settle:
-            drained = not stale and len(rows) < 100 and not malformed
+            drained = not stale and len(rows) < 100 and not malformed and not unreviewed_malformed_count(db)
             if drained:
                 credited = settle_due(db, ts=ts)
             record_poll(db, drained=drained, ts=ts)
@@ -572,76 +566,20 @@ def process_events(db, cfg, rows: list, *, ts: int | None = None, settle: bool =
 
 
 async def poll_events_once(cfg, db) -> dict:
-    client = BoostlyTasksClient(load_hub_key(cfg), base_url(cfg))
-    try:
-        if not client.enabled:
-            return {"ok": False, "reason": "not_configured"}
-        cursor = db.boostly_event_cursor()
-        rows, reason = await client.fetch_events(cursor)
-        if reason != "ok":
-            return {"ok": False, "reason": reason}
-        result = process_events(db, cfg, rows, settle=True, expected_cursor=cursor)
-        result["ok"] = True
-        result["fetched"] = len(rows)
-        return result
-    finally:
-        await client.close()
+    return {"ok": False, "reason": "retired"}
 
 
 async def events_loop(cfg, db, monitor=None) -> None:
-    """Poll GET /v1/events every 30s so a user who never presses «Проверить» can still be credited."""
-    from creator.ops_monitor import OpsMonitor
-
-    monitor = monitor if monitor is not None else OpsMonitor()
-    while True:
-        with monitor.cycle("boostly") as tick:
-            try:
-                result = await poll_events_once(cfg, db)
-                if result.get("ok"):
-                    monitor.provider_result("boostly", "ok")
-                elif result.get("reason") == "not_configured":
-                    tick.idle = True
-                else:
-                    tick.fail()
-                    monitor.provider_result("boostly", "error")
-                if result.get("fetched") or result.get("credited"):
-                    log.info(
-                        "boostly events poll fetched=%s processed=%s credited=%s cursor=%s",
-                        result.get("fetched") or 0,
-                        result.get("processed") or 0,
-                        result.get("credited") or 0,
-                        result.get("cursor"),
-                    )
-                elif not result.get("ok") and result.get("reason") not in {"not_configured"}:
-                    log.warning("boostly events poll failed: %s", result.get("reason"))
-            except asyncio.CancelledError:
-                raise
-            except Exception:  # noqa: BLE001 — no key material in logs
-                tick.fail()
-                monitor.provider_result("boostly", "error")
-                log.exception("boostly events poll failed")
-        await asyncio.sleep(EVENT_POLL_SECONDS)
+    raise RuntimeError("Boostly integration retired")
 
 
 def build_app(cfg, db) -> web.Application:
-    app = web.Application()
-    app[STATE] = ProxyState(cfg, db)
-    app.router.add_post("/tasks", handle_tasks)
-    app.router.add_post("/check", handle_check)
-    return app
+    """Retired endpoint; no external calls or financial mutations."""
+    return web.Application()
 
 
 async def start_proxy(cfg, db) -> web.AppRunner:
-    path = sock_path(cfg)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        path.unlink()
-    runner = web.AppRunner(build_app(cfg, db), access_log=None)
-    await runner.setup()
-    await web.UnixSite(runner, str(path)).start()
-    os.chmod(path, 0o600)
-    log.info("boostly tasks proxy listening on unix socket")
-    return runner
+    raise RuntimeError("Boostly integration retired")
 
 
 async def stop_proxy(runner: web.AppRunner | None, cfg=None) -> None:

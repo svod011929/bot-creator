@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import re
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -11,11 +12,12 @@ from aiogram.types import CallbackQuery, LinkPreviewOptions, Message
 from child import templates
 from child.files import dir_size, human_size, write_setting
 from creator.bot_stats import op_income, read
-from creator.db import InsufficientFunds
+from creator.db import InsufficientFunds, RuntimeBusy
 from creator.handlers.access import own_private_chat
 from creator.keyboards import BTN_MY, STATUS_TEXT, bot_card_group_kb, bot_card_kb, btn, cancel_kb, ikb
 from creator.lavepay_signup import lavepay_signup_link
 from creator.money import parse_rub, rub
+from creator.owner_catalog import pins
 from creator.services import Ctx
 from creator.states import BotEdit
 from creator.tgrass import child_users_for_card
@@ -77,15 +79,13 @@ def card_text(ctx: Ctx, b) -> str:
     if notice:
         main.append(notice)
     tools = ["оформление"]
-    if b["template"] in {"clicker", "refbot", "starbot"}:
+    if b["template"] in {"clicker", "refbot"}:
         tools.append("контент")
     if b["template"] == "clicker":
         tools.append("события")
     elif b["template"] == "refbot":
         tools.append("команды")
-    elif b["template"] == "starbot":
-        tools.append("треки")
-    if b["template"] in {"clicker", "refbot", "microtasks", "digishop"}:
+    if b["template"] in {"clicker", "refbot", "gram", "microtasks", "digishop"}:
         tools.append("LavePay")
     details.append(f"Инструменты: {', '.join(tools)}")
     if ctx.tgrass is not None:
@@ -118,7 +118,8 @@ async def show_card(target, ctx: Ctx, bot_id: int) -> None:
     b = ctx.db.bot(bot_id)
     if b:
         has_wh = bool(getattr(ctx, "unsub", None) and (ctx.db.tgrass(bot_id) or ctx.db.pf(bot_id)))
-        await show(target, card_text(ctx, b), bot_card_kb(b, b["sale_price"] is not None, ctx.extra_earn, webhooks=has_wh))
+        await show(target, card_text(ctx, b), bot_card_kb(b, b["sale_price"] is not None, ctx.extra_earn, webhooks=has_wh,
+                   pinned=bot_id in pins(ctx.db, b["owner_id"])))
 
 
 @router.message(F.text == BTN_MY)
@@ -135,11 +136,16 @@ async def my_bots_cb(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
 
 @router.callback_query(F.data.startswith("b:"))
 async def bot_action(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
+    if not own_private_chat(cb) or not re.fullmatch(r"b:[1-9][0-9]{0,18}:[a-z_]+(?::[^:]*)*", cb.data or ""):
+        await cb.answer("Откройте карточку бота в личном чате.", show_alert=True)
+        return
     parts = cb.data.split(":")
-    if len(parts) >= 3 and parts[2] in {"tgapply", "tgmod", "pfapply", "pfmod", "mgram", "mgram_reg", "wh"}:
-        if not own_private_chat(cb):
-            await cb.answer("Откройте личный чат с конструктором", show_alert=True)
-            return
+    if int(parts[1]) >= 2**63:
+        await cb.answer("Бот не найден", show_alert=True)
+        return
+    if parts[2] == "g" and await state.get_state():
+        await cb.answer("Завершите ввод или нажмите /cancel.", show_alert=True)
+        return
     if len(parts) >= 3 and parts[2] in {"tg", "tgr", "pf"}:
         from creator.earnings_status import handle
         await handle(cb, state, ctx)
@@ -168,7 +174,7 @@ async def bot_action(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
             await cb.answer("Раздел устарел", show_alert=True)
             return
         titles = {
-            "manage": "⚙️ Управление",
+            "manage": "▶️ Управление",
             "hosting": "💳 Хостинг и VIP",
             "content": "🎨 Оформление и контент",
             "earn": "💰 Заработок",
@@ -201,7 +207,7 @@ async def bot_action(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
             "👑 VIP — дополнительные возможности.\n"
             "🎨 Оформление — приветствие, сценарий и тексты.\n"
             "📈 Активность — инструменты вовлечения.\n"
-            "📚 Контент — карточки, кампании, треки (если доступно).\n"
+            "📚 Контент — кампании и события (если доступно).\n"
             f"💳 {lavepay_signup_link('LavePay')} выплаты — подключение своего магазина для выплат.\n"
             "📢 Заработок на рассылках — монетизация аудитории (от 50 пользователей).\n"
             "⚙️ Настройки — единицы баланса, награды и параметры шаблона.\n"
@@ -256,7 +262,11 @@ async def bot_action(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         if not ctx.db.user(new_owner):
             await cb.answer("Пользователь не найден", show_alert=True)
             return
-        ctx.db.transfer_bot(bot_id, new_owner)
+        try:
+            ctx.db.transfer_bot(bot_id, new_owner)
+        except RuntimeBusy:
+            await cb.answer("Команда управления не завершена. Повторите позже или обратитесь к администратору.", show_alert=True)
+            return
         await ctx.apply_changes(bot_id)
         await show(cb, f"✅ Бот ID {bot_id} передан пользователю <code>{new_owner}</code>.", ikb([btn("⬅️ Назад", "mybots")]))
         try:
@@ -390,7 +400,12 @@ async def bot_action(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         if not b2 or b2["deleted"] or b2["owner_id"] != cb.from_user.id:
             await cb.answer("Бот не найден", show_alert=True)
             return
-        await ctx.delete_bot(bot_id)
+        try:
+            await ctx.delete_bot(bot_id)
+        except RuntimeBusy:
+            await cb.answer("Команда управления ещё не завершена. Повторите позже или обратитесь к администратору.",
+                            show_alert=True)
+            return
         await show(cb, f"🗑 Бот ID {bot_id} удалён.", ikb([btn("⬅️ Мои боты", "mybots")]))
 
     await cb.answer()

@@ -22,7 +22,7 @@ from creator.states import OwnerPayout
 router = Router(name="owner_payouts")
 log = logging.getLogger("owner_payouts.ui")
 
-TEMPLATES = frozenset({"clicker", "refbot", "microtasks", "digishop"})
+TEMPLATES = frozenset({"clicker", "refbot", "gram", "microtasks", "digishop"})
 SHOP_TEMPLATES = frozenset({"digishop"})  # the owner's shop accepts invoices, no payouts
 
 
@@ -116,6 +116,11 @@ def shop_text(ctx: Ctx, b) -> tuple[str, object]:
             "Для кликера задайте, чему равна 1 единица баланса: в USDT или в рублях. "
             "Без этого LavePay не включится — чтобы монеты случайно не стали рублями."
         )
+    if b["template"] == "gram":
+        lines = ["🎮 GRAM · магазин владельца", "100 GRAM = 1 USDT. Минимальный вывод 100 GRAM.",
+                 "Счета в USDT, выплаты в USDT TRC-20 после вашего подтверждения.",
+                 "Для денежных операций требуется допуск платформы. Бонусы не выводятся.",
+                 f"ID магазина: {int(shop['merchant_id']) if shop and shop.get('merchant_id') else '—'}"]
     ready_shop = bool(shop and shop.get("status") == "active" and shop.get("payouts_enabled"))
     ready_rate = bool(kind and rate) or (kind == "rub" and rate == "1")
     if b["template"] == "clicker":
@@ -329,6 +334,8 @@ async def owner_lavepay(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
         await show_shop(cb, ctx, b)
         await cb.answer("Магазин отключён, ключ удалён")
         return
+    if action == "rate" and b["template"] == "gram":
+        return await cb.answer("Фиксированный курс: 100 GRAM = 1 USDT")
     if action == "rate":
         await state.set_state(OwnerPayout.coin_rate)
         await state.update_data(olp_bot_id=bot_id)

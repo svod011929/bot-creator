@@ -269,6 +269,11 @@ class ChildPayoutService:
         w = self._db(bot_id).withdrawal(wid)
         if not w or not flags.get("lavepay_unit_kind") or not flags.get("lavepay_unit_rate"):
             raise ValueError("unit")
+        bot = self.ctx.db.bot(bot_id)
+        if bot and bot["template"] == "gram":
+            if not flags.get("gram_live") or w["user_id"] not in flags.get("gram_members", []) or w["amount"] < 10000:
+                raise ValueError("unit")
+            return format(Decimal(w["amount"]) / 10000, "f"), None
         return convert_amount(float(w["amount"]), flags["lavepay_unit_kind"], flags["lavepay_unit_rate"])
 
     async def quote_withdrawal(self, bot_id: int, wid: int) -> dict[str, Any]:
@@ -329,6 +334,11 @@ class ChildPayoutService:
                 await self._notify_outcome(bot_id, wid, False)
             return
         amount = str(job["amount_asset"] or dest.get("amount") or "")
+        bot = self.ctx.db.bot(bot_id)
+        if bot and bot["template"] == "gram":
+            expected, _ = self.job_amounts(bot_id, wid)
+            if not amount or Decimal(amount) != Decimal(expected):
+                raise ValueError("GRAM amount mismatch")
         if not amount:
             try:
                 amount, _rub = self.job_amounts(bot_id, wid)

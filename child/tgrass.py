@@ -10,14 +10,18 @@ import asyncio
 import logging
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, User
 
 from child import sponsor_log as slog
 from child.db import ChildDB
 from child.sponsor_proxy import SponsorProxy
+from child.sponsor_rotation import MAX_SPONSORS, BatchResult, SponsorOffer, link_identity, select_offers, unavailable_http
+from child.tgrass_contract import confirmed_fake, observed_price, offer_id, valid_offers
+
+if TYPE_CHECKING:
+    from aiogram.types import InlineKeyboardMarkup, User
 
 log = logging.getLogger("child.tgrass")
 
@@ -34,8 +38,10 @@ CREATE TABLE IF NOT EXISTS tgrass_shown (
     offer_id INTEGER NOT NULL,
     shown_at INTEGER NOT NULL,
     offer_link TEXT,
+    observed_price TEXT,
     PRIMARY KEY (user_id, offer_id)
 );
+CREATE INDEX IF NOT EXISTS ix_tgrass_shown_at ON tgrass_shown(shown_at);
 CREATE TABLE IF NOT EXISTS tgrass_done (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -43,6 +49,7 @@ CREATE TABLE IF NOT EXISTS tgrass_done (
     fake INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     offer_link TEXT,
+    observed_price TEXT,
     UNIQUE (user_id, offer_id)
 );
 CREATE TABLE IF NOT EXISTS sponsor_gate_reset (
@@ -131,44 +138,125 @@ class TGrassGate:
         newly: list[int] = []
         with self.db.lock:
             for o in offers:
-                try:
-                    oid = int(o.get("offer_id"))
-                except (TypeError, ValueError):
+                oid = offer_id(o.get("offer_id"))
+                if oid is None or type(o.get("subscribed")) is not bool:
                     continue
                 shown = self.db.one("SELECT 1 FROM tgrass_shown WHERE user_id=? AND offer_id=?", uid, oid)
                 if o.get("subscribed"):
                     if shown and not self.db.one("SELECT 1 FROM tgrass_done WHERE user_id=? AND offer_id=?", uid, oid):
                         newly.append(oid)
                 elif not shown:
-                    link = str(o.get("link") or "") or None
+                    link = o.get("link")
+                    if link_identity(link) is None:
+                        continue
                     self.db.exec(
-                        "INSERT OR IGNORE INTO tgrass_shown(user_id,offer_id,shown_at,offer_link) VALUES(?,?,?,?)",
-                        uid, oid, ts, link)
+                        "INSERT OR IGNORE INTO tgrass_shown(user_id,offer_id,shown_at,offer_link,observed_price) "
+                        "VALUES(?,?,?,?,?)", uid, oid, ts, link, observed_price(o.get("price")))
         return newly
+
+    async def _confirm(self, uid: int, oid: int) -> tuple[str, bool]:
+        data, http_status, ms = await self._post("/check", {"tg_user_id": uid, "offer_id": oid})
+        if data is None:
+            return "error", unavailable_http(http_status)
+        st = data.get("status")
+        if st not in ("subscribed", "not_subscribed", "user_not_found", "offer_not_found", "offer_expired"):
+            st = "unknown"
+        fake = confirmed_fake(data)
+        label = f"{st}_fake" if fake and st == "subscribed" else st
+        slog.log_done(
+            log, _NET, "/check", http_status=http_status, duration_ms=ms, tasks=1,
+            statuses=slog.status_counts([label]), result="confirmed" if fake is not None else "pending",
+        )
+        if fake is not None:
+            self.db.exec(
+                "INSERT OR IGNORE INTO tgrass_done(user_id,offer_id,fake,created_at,offer_link,observed_price) "
+                "SELECT user_id,offer_id,?,?,offer_link,observed_price FROM tgrass_shown "
+                "WHERE user_id=? AND offer_id=?", int(fake), int(time.time()), uid, oid)
+            return "confirmed", False
+        if st in ("offer_not_found", "offer_expired"):
+            return "expired", False
+        if st == "not_subscribed":
+            return "pending", False
+        return "error", False
 
     async def _complete(self, uid: int, offer_ids: list[int]) -> None:
         for oid in offer_ids:
-            data, http_status, ms = await self._post("/check", {"tg_user_id": uid, "offer_id": oid})
-            if data is None:
+            await self._confirm(uid, oid)
+
+    async def _rotation_offers(self, u: User, limit: int):
+        data, http_status, ms = await self._post("/offers", self.user_body(u) | {"offers_limit": limit})
+        offers = valid_offers(data)
+        if offers is None:
+            if data is not None:
+                slog.log_done(log, _NET, "/offers", http_status=http_status, duration_ms=ms, error="bad_json")
+            return None, unavailable_http(http_status)
+        slog.log_done(log, _NET, "/offers", http_status=http_status, duration_ms=ms, tasks=len(offers),
+                      statuses=slog.status_counts("subscribed" if o["subscribed"] else "unsubscribed" for o in offers),
+                      result="no_tasks" if not offers else "received")
+        return offers, False
+
+    async def rotation_fetch(self, u: User, limit: int) -> BatchResult:
+        offers, unavailable = await self._rotation_offers(u, limit)
+        if offers is None:
+            return BatchResult("error", unavailable=unavailable)
+        uid = int(u.id)
+        # Recover confirmations from a prior batch, including pre-upgrade shown offers.
+        await self._complete(uid, self._record(uid, [o for o in offers if o["subscribed"]])[:limit])
+        candidates = []
+        for o in offers:
+            if o["subscribed"] or not isinstance(o.get("link"), str):
                 continue
-            st = str(data.get("status") or "unknown")
-            fake = bool(data.get("is_fake"))
-            label = f"{st}_fake" if fake and st == "subscribed" else st
-            slog.log_done(
-                log, _NET, "/check", http_status=http_status, duration_ms=ms, tasks=1,
-                statuses=slog.status_counts([label]),
-                result="confirmed" if st == "subscribed" else "pending",
-            )
-            if data.get("status") not in (None, "subscribed"):
-                continue  # TGrass не подтвердил — попробуем при следующей проверке
-            shown = self.db.one("SELECT offer_link FROM tgrass_shown WHERE user_id=? AND offer_id=?", uid, oid)
-            link = (shown["offer_link"] if shown and "offer_link" in shown.keys() else None)
-            self.db.exec(
-                "INSERT OR IGNORE INTO tgrass_done(user_id,offer_id,fake,created_at,offer_link) VALUES(?,?,?,?,?)",
-                uid, oid, 1 if fake else 0, int(time.time()), link)
+            label = "📢 Подписаться" if o.get("type") == "channel" else "🔗 Перейти"
+            name = str(o.get("name") or "").strip()
+            channel_id = o.get("channel_id")
+            target = str(channel_id) if o.get("type") == "channel" and type(channel_id) in (str, int) else ""
+            candidates.append(SponsorOffer(o["offer_id"], o["link"], f"{label}: {name}"[:60] if name else label, target))
+        selected = select_offers(candidates, limit)
+        if not selected:
+            return BatchResult("empty")
+        ids = {o.key for o in selected}
+        self._record(uid, [o for o in offers if not o["subscribed"] and o["offer_id"] in ids])
+        return BatchResult("offers", selected)
+
+    async def rotation_verify(self, u: User, pending: tuple[SponsorOffer, ...]) -> BatchResult:
+        # /offers remains the primary subscription check. Never add fresh offers to a pinned batch.
+        offers, unavailable = await self._rotation_offers(u, MAX_SPONSORS)
+        if offers is None:
+            return BatchResult("error", unavailable=unavailable)
+        by_id = {o["offer_id"]: o for o in offers}
+        left = []
+        confirmed = False
+        errors = False
+        network_error = False
+        for offer in pending:
+            if type(offer.key) is not int:
+                return BatchResult("error")
+            current = by_id.get(offer.key)
+            if current is not None and not current["subscribed"]:
+                left.append(offer)
+                continue
+            status, failed = await self._confirm(int(u.id), offer.key)
+            if status == "confirmed":
+                confirmed = True
+            elif status == "expired":
+                continue
+            elif status == "pending":
+                left.append(offer)
+            else:
+                errors = True
+                network_error = network_error or failed
+                if failed:
+                    break
+        if errors:
+            return BatchResult("error", unavailable=network_error)
+        if left:
+            return BatchResult("offers", tuple(left))
+        return BatchResult("complete" if confirmed else "empty")
 
     async def check(self, u: User, force: bool = False) -> InlineKeyboardMarkup | None:
         """None — пользователь может пользоваться ботом; иначе клавиатура с офферами."""
+        from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
         now = time.time()
         reset = _has_reset(self.db, int(u.id), "tgrass")
         if reset:
@@ -177,13 +265,15 @@ class TGrassGate:
             slog.log_skip(log, _NET, "cache")
             return None
         data, http_status, ms = await self._post("/offers", self.user_body(u))
-        if data is None:
+        offers = valid_offers(data)
+        if offers is None:
             self._remember_pass(u.id, now + ERROR_TTL)
+            if data is not None:
+                slog.log_done(log, _NET, "/offers", http_status=http_status, duration_ms=ms, error="bad_json")
             return None
         if reset:
             _clear_reset(self.db, int(u.id), "tgrass")
         api_status = data.get("status")
-        offers = [o for o in (data.get("offers") or []) if isinstance(o, dict)]
         offer_statuses = ["subscribed" if o.get("subscribed") else "unsubscribed" for o in offers]
         newly = self._record(u.id, offers)
         if newly:
@@ -192,7 +282,7 @@ class TGrassGate:
         if api_status == "not_ok":
             rows = []
             for o in offers:
-                if o.get("subscribed") or not str(o.get("link") or "").startswith("http"):
+                if o.get("subscribed") or not isinstance(o.get("link"), str) or not o["link"].startswith(("https://", "http://")):
                     continue
                 label = "📢 Подписаться" if o.get("type") == "channel" else "🔗 Перейти"
                 name = str(o.get("name") or "").strip()
@@ -220,9 +310,13 @@ def _migrate_schema(db: ChildDB) -> None:
     cols_shown = {r["name"] for r in db.conn.execute("PRAGMA table_info(tgrass_shown)")}
     if "offer_link" not in cols_shown:
         db.conn.execute("ALTER TABLE tgrass_shown ADD COLUMN offer_link TEXT")
+    if "observed_price" not in cols_shown:
+        db.conn.execute("ALTER TABLE tgrass_shown ADD COLUMN observed_price TEXT")
     cols_done = {r["name"] for r in db.conn.execute("PRAGMA table_info(tgrass_done)")}
     if "offer_link" not in cols_done:
         db.conn.execute("ALTER TABLE tgrass_done ADD COLUMN offer_link TEXT")
+    if "observed_price" not in cols_done:
+        db.conn.execute("ALTER TABLE tgrass_done ADD COLUMN observed_price TEXT")
     db.conn.execute(
         "CREATE TABLE IF NOT EXISTS sponsor_gate_reset ("
         "user_id INTEGER NOT NULL, provider TEXT NOT NULL, reset_at INTEGER NOT NULL, "

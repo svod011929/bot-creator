@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from aiogram.methods import SendMessage
 
-from child import digishop_store
+from child import compact, digishop_store
 from child.files import read_config, write_config
 from child.money import to_minor
 from child.workspace import BTN_HOME, GUIDES
@@ -29,8 +29,15 @@ async def test_home_and_profile_for_all_templates(tmp_path, bot, session, templa
     await feed(msg_update(A, "/menu"))
     message = last_message(session)
     assert "Главная" in message.text and "Настроенный текст &lt;b&gt;&amp;" in message.text
+    hints = {"gram": "Тренировка", "clicker": "Нажатий", "refbot": "скопируйте ссылку", "starbot": "Бонус доступен",
+             "microtasks": "первое задание", "digishop": "Открытых заказов нет"}
+    assert hints[template] in message.text
     assert ("123.45" in message.text) == (template != "digishop")
-    labels = [b.text for row in message.reply_markup.keyboard for b in row]
+    labels = [b.text for row in message.reply_markup.inline_keyboard for b in row]
+    if "☰ Ещё" in labels:
+        from tests.test_admin_navigation_ui import latest
+        await feed(cb_update(A, "sections:0"))
+        labels.extend(b.text for b in inline(latest(session)))
     assert BTN_HOME in labels and "⚙️ Админка" not in labels
     for row in app.template.menu_rows(app):
         assert all(label in labels for label in row)
@@ -53,8 +60,9 @@ async def test_owner_panel_and_live_transfer(tmp_path, bot, session, template):
     await feed(msg_update(OWNER, "/admin"))
     message = last_message(session)
     assert "Панель владельца" in message.text and "Пользователей: <b>2</b>" in message.text
-    assert {b.callback_data for b in inline(message)} == {
-        "adm:g:overview", "adm:g:people", "adm:g:money", "adm:g:tools",
+    assert {b.callback_data for b in inline(message) if b.callback_data} == {
+        "adm:g:overview", "adm:g:people", "adm:g:money", "adm:g:tools", "adm:wd", "adm:set",
+        "adm:g:template", compact.HOME,
     }
     cfg = read_config(tmp_path)
     cfg["owner_id"] = B
@@ -185,3 +193,20 @@ async def test_store_personal_and_owner_callbacks_are_private(tmp_path, bot, ses
     assert "личный чат" in session.of(AnswerCallbackQuery)[-1].text
     assert not any("SECRET_CONTENT" in text for text in session.texts())
     assert app.db.one("SELECT status FROM shop_orders WHERE id=?", order["id"])["status"] == "paid"
+
+
+@pytest.mark.parametrize("template", GUIDES)
+async def test_report_periods(tmp_path, bot, session, template):
+    from aiogram.methods import EditMessageText
+
+    app, feed = make(tmp_path, template, bot)
+    await feed(msg_update(OWNER, "/start"))
+    for key, label in (("overview", "7 дней"), ("day", "24 часа"), ("month", "30 дней")):
+        await feed(cb_update(OWNER, "adm:g:" + key))
+        page = session.of(EditMessageText)[-1]
+        assert label in page.text and "Новые пользователи: <b>1</b>" in page.text
+        assert "adm:main" in {b.callback_data for b in inline(page)}
+    before = len(session.of(EditMessageText))
+    await feed(cb_update(A, "adm:g:month"))
+    assert len(session.of(EditMessageText)) == before
+    app.db.conn.close()

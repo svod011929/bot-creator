@@ -81,13 +81,11 @@ async def test_private_start_and_template_goal_are_observed_without_owner_activi
         await w.child(cb_update(PLAYER, "club:link:1"))
         goal = "link"
     else:
-        await w.child(cb_update(PLAYER, "sky:deck"))
-        deck = w.app.sky.deck(PLAYER)
-        card = deck["cards"][0]
-        await w.child(cb_update(PLAYER, f"sky:card:{card['id']}:{deck['day']}"))
-        correct = w.app.db.scalar("SELECT correct FROM star_cards WHERE id=?", card["id"])
-        await w.child(cb_update(PLAYER, f"sky:answer:{card['id']}:{correct}:{card['revision']}:{deck['day']}"))
-        goal = "card_complete"
+        w.app.set("star_click_reward", 1)
+        await w.child(cb_update(PLAYER, "rs:click"))
+        row = w.app.db.one("SELECT * FROM rs_action WHERE kind='click'")
+        await w.child(cb_update(PLAYER, f"rs:tap:{row['token']}:{row['value'][0]}"))
+        goal = "tap"
     assert w.app.db.scalar("SELECT COUNT(*) FROM engagement_events WHERE user_id=? AND kind=?", PLAYER, goal) == 1
     await w.child(msg_update(OWNER, "/start"))
     await w.child(msg_update(OWNER, "👤 Профиль"))
@@ -124,9 +122,12 @@ async def test_activity_error_does_not_change_existing_reward(runtime, session):
         await w.child(cb_update(PLAYER, "club:onanswer:1:1"))
         assert w.app.club.summary(PLAYER)["member"]["points"] == 20
     else:
-        day = w.app.sky.overview(PLAYER)["day"]
-        await w.child(cb_update(PLAYER, "sky:visit:" + day))
-        assert w.app.sky.overview(PLAYER)["profile"]["sparks"] == 10
+        w.app.set("star_click_reward", 1)
+        await w.child(cb_update(PLAYER, "rs:click"))
+        row = w.app.db.one("SELECT * FROM rs_action WHERE kind='click'")
+        await w.child(cb_update(PLAYER, f"rs:tap:{row['token']}:{row['value'][0]}"))
+        assert w.app.db.user(PLAYER)["balance"] == 100
+        assert w.app.db.scalar("SELECT COUNT(*) FROM engagement_events WHERE kind='tap'") == 0
     assert observer_actor.get() is None
 
 
@@ -270,6 +271,8 @@ async def test_domain_calls_outside_private_observation_scope_are_not_visits(tmp
         app.club.choose_interest(PLAYER, "learn", 0)
         app.club.finish_onboarding(PLAYER, 1, 1)
     else:
-        app.sky.checkin(PLAYER, app.sky.overview(PLAYER)["day"])
+        from child.refstars import redeem
+        app.db.exec("INSERT INTO rs_codes VALUES('CHECK',100,1)")
+        redeem(app.db, PLAYER, "CHECK")
     assert app.db.scalar("SELECT COUNT(*) FROM engagement_activity") == 0
     app.db.conn.close()

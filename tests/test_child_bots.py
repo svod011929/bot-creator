@@ -4,6 +4,7 @@ import time
 import pytest
 from aiogram.methods import AnswerCallbackQuery, CopyMessage, SendMessage
 
+from child import compact
 from child.__main__ import build_dispatcher
 from child.core import ChildApp
 from child.files import write_config, write_setting
@@ -31,7 +32,7 @@ async def test_clicker(tmp_path, bot, session):
     await feed(msg_update(A, "/start"))
     welcome = session.of(SendMessage)[-1]
     assert "Бот создан в @creator_bot" in welcome.text
-    kb = [b.text for row in welcome.reply_markup.keyboard for b in row]
+    kb = [b.text for row in welcome.reply_markup.inline_keyboard for b in row]
     assert "👆 Кликать" in kb and "💸 Вывод" in kb and "⚙️ Админка" not in kb
 
     await feed(cb_update(A, "tap"))
@@ -106,7 +107,7 @@ async def test_refbot_gate_and_reward(tmp_path, bot, session):
 async def test_starbot_bonus_tasks_admin(tmp_path, bot, session):
     app, feed = make(tmp_path, "starbot", bot)
     await feed(msg_update(OWNER, "/start"))
-    kb = [b.text for row in session.of(SendMessage)[-1].reply_markup.keyboard for b in row]
+    kb = [b.text for row in session.of(SendMessage)[-1].reply_markup.inline_keyboard for b in row]
     assert "⚙️ Админка" in kb
     await feed(msg_update(A, "/start"))
     await feed(msg_update(A, "🎁 Ежедневный бонус"))
@@ -205,7 +206,7 @@ async def test_owner_admin_is_private_and_setting_is_logged(tmp_path, bot, sessi
     last = session.of(SendMessage)[-1]
     assert "сохранено" in last.text
     buttons = [(b.text, b.callback_data) for row in last.reply_markup.inline_keyboard for b in row]
-    assert ("⬅️ К настройкам", "adm:set") in buttons
+    assert ("⬅️ К настройкам", "adm:cfg:bonus:0") in buttons
     assert ("⬅️ В панель", "adm:main") in buttons
     rows = app.db.owner_actions()
     assert any(r["action"] == "setting" and r["target"] == "click_reward" for r in rows)
@@ -235,7 +236,15 @@ async def test_owner_admin_groups_keep_all_actions(tmp_path, bot, session):
         ("👥 Люди", "adm:g:people"),
         ("💰 Деньги", "adm:g:money"),
         ("🛠 Инструменты", "adm:g:tools"),
+        ("💸 Заявки", "adm:wd"),
+        ("⚙️ Настройки", "adm:set"),
+        ("🎮 Кликер", "adm:g:template"),
+        ("🏠 Главная", compact.HOME),
     ]
+    await feed(cb_update(OWNER, "adm:g:template"))
+    actions = _inline(session.of(EditMessageText)[-1])
+    assert ("📋 Задания", "adm:tasks", None) in actions
+    assert ("🎯 События", None, "https://t.me/creator_bot?start=events_77") in actions
 
     await feed(cb_update(OWNER, "adm:g:overview"))
     overview = _inline(session.of(EditMessageText)[-1])

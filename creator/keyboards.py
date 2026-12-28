@@ -7,8 +7,7 @@ from aiogram.types import (
 )
 from aiogram.types import (
     InlineKeyboardMarkup,
-    KeyboardButton,
-    ReplyKeyboardMarkup,
+    WebAppInfo,
 )
 
 BTN_HOME = "🏠 Главная"
@@ -27,18 +26,13 @@ STATUS_TEXT = {"running": "🟢 Запущен", "restarting": "🟡 Перез�
                "stopped": "🔴 Остановлен"}
 
 
-def main_kb(admin: bool = False) -> ReplyKeyboardMarkup:
-    rows = [[BTN_CREATE, BTN_MY], [BTN_CABINET, BTN_PARTNERS], [BTN_RESALE, BTN_INFO], [BTN_HOME]]
-    if admin:
-        rows.append([BTN_ADMIN])
-    return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=t) for t in r] for r in rows],
-        resize_keyboard=True, input_field_placeholder="Выберите раздел или команду",
-    )
+def main_kb(admin: bool = False) -> InlineKeyboardMarkup:
+    return workspace_kb(True, admin=admin)
 
 
 def ikb(*rows: list[B]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[list(r) for r in rows if r])
+    from creator.menu_history import contextual
+    return InlineKeyboardMarkup(inline_keyboard=contextual([list(r) for r in rows if r]))
 
 
 def btn(text: str, data: str, style: ButtonStyle | None = None) -> B:
@@ -49,13 +43,26 @@ def btn(text: str, data: str, style: ButtonStyle | None = None) -> B:
     return B(**kw)
 
 
-def workspace_kb(has_bots: bool) -> InlineKeyboardMarkup:
-    primary = (btn("🤖 Мои боты", "home:bots", ButtonStyle.PRIMARY) if has_bots
-               else btn("✨ Создать первого бота", "home:create", ButtonStyle.SUCCESS))
-    secondary = (btn("➕ Создать бота", "home:create") if has_bots else btn("🤖 Мои боты", "home:bots"))
-    return ikb([primary], [secondary, btn("💼 Кабинет", "home:cabinet")],
-               [btn("👥 Партнёры", "home:partners"), btn("🛒 Перепродажа", "home:market")],
-               [btn("❓ Информация и помощь", "home:info")])
+def miniapp_btn(url: str, *, admin: bool = False) -> B:
+    return B(text="🌐 Веб-админка" if admin else "🌐 Веб-кабинет",
+             web_app=WebAppInfo(url=url + "?section=admin" if admin else url), style=ButtonStyle.PRIMARY)
+
+
+def workspace_kb(has_bots: bool, web_url: str = "", *, admin: bool = False, quick=()) -> InlineKeyboardMarkup:
+    if has_bots:
+        rows = [[btn("🤖 Мои боты", "home:bots", ButtonStyle.PRIMARY)],
+                [btn("➕ Создать бота", "home:create"), btn("💼 Кабинет", "home:cabinet")],
+                [btn("📣 Реклама и заработок", "ad:home"), btn("Ещё ⋯", "hub:more")]]
+    else:
+        rows = [[btn("✨ Создать первого бота", "home:create", ButtonStyle.SUCCESS)],
+                [btn("🛒 Готовые боты", "home:market"), btn("💼 Кабинет", "home:cabinet")],
+                [btn("❓ Помощь", "info:help"), btn("Ещё ⋯", "hub:more")]]
+    visible = {b.callback_data for row in rows for b in row}
+    extra = [b for b in quick if b.callback_data not in visible]
+    rows.extend(extra[i:i + 2] for i in range(0, len(extra), 2))
+    if admin:
+        rows.append([btn(BTN_ADMIN, "a:main")])
+    return ikb(*rows)
 
 
 def url_btn(text: str, url: str) -> B:
@@ -70,26 +77,13 @@ def cancel_kb(back: str = "cancel") -> InlineKeyboardMarkup:
     return ikb([btn("❌ Отмена", back)])
 
 
-def bot_card_kb(b, for_sale: bool, tgrass: bool = False, webhooks: bool = False) -> InlineKeyboardMarkup:
-    """Компактная карточка: группы 2-го уровня вместо плоской стены кнопок.
-    Основные группы — primary, опасные — danger."""
+def bot_card_kb(b, for_sale: bool, tgrass: bool = False, webhooks: bool = False, *, pinned=False) -> InlineKeyboardMarkup:
     i = b["id"]
-
-    # Основные входы (уровень 1) — максимум ~6 рядов, цветные для иерархии
-    rows = [
-        [btn("⚙️ Управление", f"b:{i}:g:manage", ButtonStyle.PRIMARY),
-         btn("💳 Хостинг и VIP", f"b:{i}:g:hosting", ButtonStyle.PRIMARY)],
-        [btn("🎨 Оформление и контент", f"b:{i}:g:content", ButtonStyle.PRIMARY),
-         btn("💰 Заработок", f"b:{i}:g:earn", ButtonStyle.PRIMARY)],
-        [btn("📊 Статистика", f"bst:{i}"),
-         btn("📋 Первый запуск", f"setup:{i}:{b['template']}:ready")],
-        [btn("⚙️ Настройки", f"b:{i}:set"),
-         btn("🚫 С продажи", f"b:{i}:unsell") if for_sale else btn("🛒 Продать", f"b:{i}:sell")],
-    ]
-    # Опасные действия отдельно, одна строка
-    rows.append([btn("🔁 Передать", f"b:{i}:transfer"), btn("🗑 Удалить", f"b:{i}:del", ButtonStyle.DANGER)])
-    rows.append([btn("⬅️ Назад", "mybots")])
-    return ikb(*rows)
+    pin = btn("Открепить", f"hub:unpin:{i}") if pinned else btn("📌 Закрепить", f"hub:pin:{i}")
+    return ikb([btn("⚙️ Настроить", f"b:{i}:set", ButtonStyle.PRIMARY), btn("📊 Статистика", f"bst:{i}")],
+               [btn("💰 Заработок", f"b:{i}:g:earn"), btn("💳 Хостинг и VIP", f"b:{i}:g:hosting")],
+               [btn("▶️ Управление", f"b:{i}:g:manage"), pin],
+               [btn("← К списку", "mybots"), btn(BTN_HOME, "home:main")])
 
 
 def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webhooks: bool = False) -> InlineKeyboardMarkup | None:
@@ -107,7 +101,11 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
         ]
         if running:
             rows.append([btn("🔄 Перезапустить", f"b:{i}:restart", ButtonStyle.PRIMARY)])
-        rows.append([btn("💡 Подсказки", f"b:{i}:tips")])
+        from creator.bot_setup import bot_url
+        if "username" in b.keys() and (url := bot_url(b)):
+            rows.append([url_btn("Открыть бота", url)])
+        rows.append([btn("📋 Первый запуск", f"setup:{i}:{b['template']}:ready"), btn("💡 Подсказки", f"b:{i}:tips")])
+        rows.append([btn("Права и продажа", f"hub:rights:{i}")])
         rows.append([btn("⬅️ К карточке", f"b:{i}:open")])
         return ikb(*rows)
 
@@ -123,8 +121,8 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
             [btn("🎨 Оформление", presentation_callback(i, "home"), ButtonStyle.PRIMARY),
              btn("📈 Активность", activity_request(i), ButtonStyle.PRIMARY)],
         ]
-        rows.append([btn("🧩 Конструктор меню · 5A", f"dsg:{i}:open", ButtonStyle.PRIMARY)])
-        if b["template"] in {"refbot", "starbot", "clicker"}:
+        rows.append([btn("🧩 Меню и кнопки", f"dsg:{i}:open", ButtonStyle.PRIMARY)])
+        if b["template"] in {"refbot", "clicker"}:
             rows.append([btn("📚 Контент", callback(b, "home"))])
         rows.append([btn("⬅️ К карточке", f"b:{i}:open")])
         return ikb(*rows)
@@ -132,12 +130,14 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
     if group == "earn":
         rows = [
             [btn("📢 Заработок на рассылках", f"b:{i}:mgram", ButtonStyle.PRIMARY)],
-            [btn("🚀 Boostly", f"b:{i}:bl", ButtonStyle.PRIMARY)],
         ]
-        if b["template"] in {"clicker", "refbot", "microtasks"}:
+        if b["template"] in {"clicker", "refbot", "gram", "microtasks"}:
             rows.append([btn("💳 LavePay выплаты", f"olp:{i}")])
         elif b["template"] == "digishop":
             rows.append([btn("💳 LavePay оплата", f"olp:{i}")])
+        if b["template"] == "starbot":
+            rows.append([btn("⚡ Автовыплаты", f"c29:{i}:home")])
+        rows.append([btn("📊 Доход бота", f"mon:bot:{i}:30"), btn("🌐 Рекламная сеть", "net:home")])
         if tgrass:
             rows.append([btn("💸 Доп заработок", f"b:{i}:tg")])
         if webhooks:
@@ -146,3 +146,19 @@ def bot_card_group_kb(b, group: str, for_sale: bool, tgrass: bool = False, webho
         return ikb(*rows)
 
     return None
+
+
+def pager(page, pages, destination):
+    if pages <= 1:
+        return []
+    row = []
+    if page > 1:
+        row.append(btn("⏮ 1", destination(0)))
+    if page:
+        row.append(btn("⬅️", destination(page - 1)))
+    row.append(btn(f"{page+1}/{pages}", "a:page_info"))
+    if page + 1 < pages:
+        row.append(btn("➡️", destination(page + 1)))
+    if page + 2 < pages:
+        row.append(btn(f"{pages} ⏭", destination(pages - 1)))
+    return row
