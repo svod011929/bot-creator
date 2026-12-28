@@ -1,0 +1,33 @@
+name: Check creator menu 7B.3.1
+on:
+  push:
+    branches: ['release/publish-7b3-1']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch and verify the feature commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 https://github.com/svod011929/bot-creator.git dea54131d99d011a3383a27cfbd42109dd0e76cd
+          test "$(git -C source rev-parse FETCH_HEAD^{tree})" = '5b9e674f606abdf1e4ba9d5e643556fcac093e9c'
+          git -C source checkout -q --detach FETCH_HEAD
+      - name: Install test dependencies
+        working-directory: source
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -q -r requirements-dev.txt
+      - name: Test owner navigation and GitHub button
+        working-directory: source
+        run: |
+          .venv/bin/python -m pytest -q -p no:cacheprovider --tb=short tests/test_creator_b1.py tests/test_workspace_ui.py tests/test_inline_navigation_7a4.py tests/test_miniapp_ui.py tests/test_miniapp_brand.py
+      - name: Check changed Python files
+        if: always()
+        working-directory: source
+        run: |
+          .venv/bin/ruff check creator/keyboards.py creator/handlers/common.py creator/owner_nav.py creator/rs29_admin.py tests/test_creator_b1.py tests/test_workspace_ui.py deploy/update_release.py
