@@ -10,7 +10,7 @@ from aiogram.types import CallbackQuery, Message, TelegramObject
 
 from child.inline_nav import clear_legacy_keyboard
 from creator.handlers.access import own_private_chat
-from creator.keyboards import BTN_ADMIN, BTN_HOME, MENU_BUTTONS, btn, ikb, miniapp_btn
+from creator.keyboards import BTN_ADMIN, BTN_HOME, MENU_BUTTONS, btn, ikb, miniapp_btn, url_btn
 from creator.miniapp import launch_url
 from creator.owner_catalog import home
 from creator.services import Ctx
@@ -250,6 +250,18 @@ async def workspace_nav(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
             await cb.answer(HOME_UNAVAILABLE, show_alert=True)
             return
         await show(cb, home_text(summary), home(ctx, cb.from_user.id, summary))
+    elif route == "github":
+        await show(
+            cb,
+            "🚀 <b>Хочешь запустить свой Креатор?</b>\n\n"
+            "На GitHub есть исходный код и инструкция по установке.\n\n"
+            "Если проект тебе понравился, поставь, пожалуйста, звезду ⭐ репозиторию. "
+            "Для этого нажми <b>Star</b> на GitHub.",
+            ikb(
+                [url_btn("Открыть на GitHub", "https://github.com/svod011929/bot-creator/tree/main")],
+                [btn(BTN_HOME, "home:main")],
+            ),
+        )
     elif route == "create":
         from creator.handlers.create import choose_cb
         await choose_cb(cb, state, ctx)

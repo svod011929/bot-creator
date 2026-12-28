@@ -31,17 +31,19 @@ async def test_personal_home(env):
     ctx, feed, session = env
     for cmd in ("/start", "/menu"):
         await feed(msg_update(UID, cmd))
-        assert paths(session) == ["home:create", "home:market", "home:cabinet", "info:help", "hub:more"]
+        assert paths(session) == ["home:create", "home:market", "home:cabinet", "info:help", "hub:more", "home:github"]
     for key in ("ref", "jobs", "docs", "income", "history"):
         await feed(cb_update(UID, f"hub:add:{key}:0"))
     assert favorites(ctx.db, UID) == ["ref", "jobs", "docs", "income"]
     await feed(cb_update(UID, "home:main"))
     assert {"home:partners", "ad:jobs:0", "info:docs", "mon:home:30"} <= set(paths(session))
+    assert paths(session).count("home:github") == 1
     await feed(cb_update(UID, "hub:drop:ref"))
     assert "ref" not in favorites(ctx.db, UID)
     assert not favorites(ctx.db, 777)
     await feed(msg_update(777, "/start"))
     assert "a:main" in paths(session) and "mon:home:30" not in paths(session)
+    assert paths(session).count("home:github") == 1
     await feed(cb_update(UID, "hub:add:admin:0"))
     assert "admin" not in favorites(ctx.db, UID)
 

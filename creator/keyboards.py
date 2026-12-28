@@ -57,6 +57,7 @@ def workspace_kb(has_bots: bool, web_url: str = "", *, admin: bool = False, quic
         rows = [[btn("✨ Создать первого бота", "home:create", ButtonStyle.SUCCESS)],
                 [btn("🛒 Готовые боты", "home:market"), btn("💼 Кабинет", "home:cabinet")],
                 [btn("❓ Помощь", "info:help"), btn("Ещё ⋯", "hub:more")]]
+    rows.append([btn("Хочу такой же Креатор", "home:github")])
     visible = {b.callback_data for row in rows for b in row}
     extra = [b for b in quick if b.callback_data not in visible]
     rows.extend(extra[i:i + 2] for i in range(0, len(extra), 2))
