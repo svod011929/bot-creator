@@ -10,6 +10,305 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Verify the original 7B.3 source and run all template checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 https://github.com/svod011929/bot-creator.git 980ed73f07c7b326f2d949418b15483670a27077
+          test "$(git -C source rev-parse FETCH_HEAD^{tree})" = 3c1e97d7454745d7650ffe8f8b38bf7500e69923
+          mkdir archive
+          git -C source archive FETCH_HEAD | tar -xf - -C archive
+          cat > launcher.in <<'END_FILE'
+          #!/usr/bin/env bash
+          # Bot Creator 7B.3 — fresh Ubuntu installation only
+          set -euo pipefail
+          set +x
+          umask 077
+          export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+          unset PYTHONPATH PYTHONHOME
+          app=/opt/bot-creator
+          unit=bot-creator.service
+          service=/etc/systemd/system/$unit
+          fail() { echo "$*" >&2; exit 1; }
+          [[ $# == 0 || ( $# == 1 && $1 == --check ) ]] || fail "sudo bash install_creator_7b3.sh [--check]"
+          if [[ $# == 0 ]]; then
+            [[ $EUID == 0 && -t 0 ]] || fail "Запустите из интерактивного SSH через sudo bash install_creator_7b3.sh"
+            [[ -d /run/systemd/system ]] || fail "Требуется Ubuntu с systemd."
+            exec 9>/run/bot-creator-first-install.lock
+            flock -n 9 || fail "Установка уже выполняется."
+            [[ ! -e $app && ! -L $app && ! -L /opt && ! -e $service && ! -L $service ]] || fail "Каталог или служба уже есть. Перезапись запрещена."
+            [[ $(systemctl show "$unit" -p LoadState --value) == not-found ]] || fail "Служба уже установлена или systemd недоступен."
+            if getent passwd botcreator >/dev/null || getent group botcreator >/dev/null; then
+              fail "Пользователь или группа botcreator уже существует. Проверьте прежнюю установку."
+            fi
+            echo 'Подготавливаю Python для мастера установки…'
+            apt-get -qq update
+            DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends python3 python3-venv ca-certificates
+          fi
+          tmp=$(mktemp -d /var/tmp/creator-first.XXXXXXXX)
+          trap 'rm -rf -- "$tmp"' EXIT
+          python3 -I - "${BASH_SOURCE[0]}" "$tmp/project" <<'PY_EXTRACT'
+          import base64
+          import hashlib
+          import io
+          import stat
+          import sys
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          script = Path(sys.argv[1]).read_bytes()
+          try:
+              encoded = script.split(b'\n__BOT_CREATOR_PAYLOAD_V1__\n', 1)[1].split(b'\nBOT_CREATOR_PAYLOAD_END\n', 1)[0]
+              blob = base64.b64decode(b''.join(encoded.splitlines()), validate=True)
+              if hashlib.sha256(blob).hexdigest() != '@ARCHIVE_HASH@':
+                  raise ValueError('Embedded archive checksum mismatch')
+              dest = Path(sys.argv[2])
+              dest.mkdir(mode=0o700)
+              seen = set()
+              with zipfile.ZipFile(io.BytesIO(blob)) as archive:
+                  for entry in archive.infolist():
+                      rel = PurePosixPath(entry.filename)
+                      if (not rel.parts or rel.is_absolute() or '..' in rel.parts or '\\' in entry.filename
+                              or entry.filename in seen or entry.is_dir() or stat.S_ISLNK(entry.external_attr >> 16)
+                              or any(p in {'.env', '.git', '.venv', 'data', '__pycache__', '.pytest_cache', '.ruff_cache'} for p in rel.parts)
+                              or rel.suffix in {'.db', '.sqlite', '.sqlite3', '.log', '.pyc', '.pyo'}):
+                          raise ValueError('Unsafe embedded archive member')
+                      seen.add(entry.filename)
+                      path = dest.joinpath(*rel.parts)
+                      path.parent.mkdir(parents=True, exist_ok=True)
+                      path.write_bytes(archive.read(entry))
+          except (ValueError, KeyError, IndexError, OSError, zipfile.BadZipFile) as exc:
+              print('UPDATE ABORTED: embedded payload failed validation:', type(exc).__name__, file=sys.stderr)
+              raise SystemExit(1) from None
+          PY_EXTRACT
+          python3 -I "$tmp/project/deploy/update_release.py" "$tmp/project" --check
+          if [[ $# == 1 ]]; then exit 0; fi
+          cd "$tmp/project"
+          cat > "$tmp/wizard.py" <<'PY_WIZARD'
+          import getpass, json, os, re, socket, shutil, sys, urllib.request
+          from pathlib import Path
+          from urllib.error import HTTPError
+
+          def title(n, name):
+              text = f"  {n} / 5   {name}"
+              print("\n\033[1;36m" + text + "\033[0m\n" + "─"*50)
+
+          def ask(label, default=""):
+              return input("  › " + label + "  ").strip() or default
+
+          def free(port, host="127.0.0.1"):
+              with socket.socket() as s:
+                  try:
+                      s.bind((host, port))
+                      return True
+                  except OSError:
+                      return False
+
+          def domain(value):
+              name=value.lower().removeprefix("https://").rstrip("/").removesuffix("/miniapp")
+              if len(name)<=253 and re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}",name):
+                  return name
+
+          def contact(label):
+              while True:
+                  raw=ask(label)
+                  if not raw: return ""
+                  slug=raw.removeprefix("https://").removeprefix("t.me/").removeprefix("@").rstrip("/")
+                  if re.fullmatch(r"(?:\+[A-Za-z0-9_-]{10,64}|[A-Za-z][A-Za-z0-9_]{3,31})",slug):
+                      return "https://t.me/"+slug
+                  print("  Укажите @username или ссылку https://t.me/…")
+
+          def who(token):
+              with urllib.request.urlopen("https://api.telegram.org/bot"+token+"/getMe",timeout=15) as resp:
+                  return json.load(resp)["result"]["username"]
+
+          def wizard():
+              print("\n  \033[1mКРЕАТОР   /   7Б.3     Первая установка\033[0m")
+              print("  Enter — принять вариант в скобках. Ctrl+C — выйти.")
+              title(1, "Подключаем Telegram-бота")
+              print("  Создайте бота в @BotFather через /newbot. Вставьте токен.\n  При вводе символы не отображаются.")
+              while True:
+                  token=getpass.getpass("  › Токен бота  ").strip()
+                  if not re.fullmatch(r"[1-9][0-9]*:[A-Za-z0-9_-]+",token):
+                      print("  Нужен токен целиком, включая цифры перед двоеточием.")
+                      continue
+                  try:
+                      bot=who(token)
+                      break
+                  except HTTPError as e:
+                      if e.code not in (401,404): raise SystemExit("  Telegram временно недоступен. Повторите позже.") from None
+                      print("  Telegram отклонил токен. Скопируйте его ещё раз.")
+                  except Exception:
+                      raise SystemExit("  Нет ответа Telegram. Проверьте подключение и повторите запуск.") from None
+              print("  ✓ Telegram подтвердил @"+bot)
+              cfg={"BOT_TOKEN":token}
+              title(2, "Домен для веб-кабинета")
+              print("  Подойдёт отдельный домен, например app.example.org.\n  Для запуска только в Telegram нажмите Enter.")
+              auto=False
+              while True:
+                  raw=ask("Домен [пропустить]")
+                  if not raw: break
+                  host=domain(raw)
+                  if not host:
+                      print("  Нужен домен без порта и лишних путей.")
+                      continue
+                  try:
+                      ips={x[4][0] for x in socket.getaddrinfo(host,443)}
+                      print("  DNS → "+", ".join(sorted(ips)))
+                  except OSError:
+                      print("  Домен ещё не разрешается. Проверьте запись A или AAAA.")
+                  print("  Для HTTPS направьте DNS на этот VPS и откройте TCP 80 и 443.")
+                  if (not os.path.lexists("/etc/caddy") and not shutil.which("caddy")
+                      and free(80,"0.0.0.0") and free(443,"0.0.0.0")):
+                      auto=ask("Установить Caddy и запросить сертификат HTTPS? [да/НЕТ]").lower() in ("да","yes","y","д")
+                  if not auto:
+                      print("  Внешний HTTPS-прокси нужно настроить самостоятельно.")
+                  while True:
+                      port=ask("Локальный порт Mini App [8098]","8098")
+                      if re.fullmatch("[0-9]{4,5}",port) and 1024<=int(port)<=65535 and free(int(port)):
+                          break
+                      print("  Укажите свободный порт от 1024 до 65535.")
+                  cfg.update(MINIAPP_URL=f"https://{host}/miniapp/",MINIAPP_PORT=str(int(port)))
+                  break
+              title(3, "Доступ к админке")
+              print("  Введите ID своего личного аккаунта Telegram. Узнать его\n  можно у @userinfobot. Не вводите ID бота или канала.")
+              while True:
+                  owner=ask("Ваш Telegram ID")
+                  if re.fullmatch("[1-9][0-9]{0,15}",owner) and int(owner)<2**52 and owner!=token.split(":")[0]: break
+                  print("  Нужен положительный числовой ID личного аккаунта.")
+              cfg["ADMIN_IDS"]=owner
+              if ask("Бот создан с этого же аккаунта в BotFather? [ДА/нет]","да").lower() in ("да","yes","y","д"):
+                  cfg["CREATOR_BOT_OWNER_ID"]=owner
+              title(4, "Контакты и дочерние боты")
+              print("  Укажите @username или ссылку t.me. Enter пропускает поле.")
+              for key,label in (("ADMIN_URL","Поддержка"),("CHANNEL_URL","Канал новостей"),("CHAT_URL","Чат проекта")):
+                  val=contact(label)
+                  if val: cfg[key]=val
+              print("  1 — общий процесс, экономит память. 2 — процесс на каждого бота.")
+              while (mode:=ask("Режим [1]","1")) not in ("1","2"): print("  Введите 1 или 2.")
+              cfg["CHILD_RUNTIME"]="shared" if mode=="1" else "process"
+              title(5, "Проверьте перед запуском")
+              print(f"  Бот          @{bot}\n  Администратор {owner}\n  Каталог      /opt/bot-creator")
+              print("  Веб-кабинет ",cfg.get("MINIAPP_URL","выключен"))
+              if raw: print("  HTTPS       ", "Caddy" if auto else "свой прокси", "→ 127.0.0.1:"+port)
+              print("  Дочерние    ", "общий процесс" if mode=="1" else "отдельные процессы")
+              for k,label in (("ADMIN_URL","Поддержка"),("CHANNEL_URL","Канал"),("CHAT_URL","Чат")):
+                  if k in cfg: print("  "+label.ljust(13)+cfg[k])
+              if ask("Для установки введите ДА").lower() not in ("да","yes"):
+                  raise SystemExit("  Отменено. Креатор не установлен.")
+              Path(".env").write_text("".join(f"{k}={v}\n" for k,v in cfg.items()))
+              if auto:
+                  Path("../Caddyfile").write_text(host+" {\n  reverse_proxy /miniapp/* 127.0.0.1:"+str(int(port))+"\n}\n")
+
+          if __name__=="__main__":
+              try: wizard()
+              except (EOFError,KeyboardInterrupt): raise SystemExit("  Установка отменена.") from None
+          PY_WIZARD
+          python3 -I "$tmp/wizard.py"
+          if [[ -f $tmp/Caddyfile ]]; then
+            DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends caddy
+            caddy validate --config "$tmp/Caddyfile" --adapter caddyfile
+          fi
+          echo 'Готовлю окружение Python и проверяю все шаблоны…'
+          python3 -m venv "$tmp/project/.venv"
+          cd "$tmp/project"
+          .venv/bin/python -m pip --isolated install -q --disable-pip-version-check --no-cache-dir --only-binary=:all: -r requirements.txt
+          mv .env "$tmp/settings"
+          env -i HOME="$tmp" PATH="$PATH" LANG=C.UTF-8 .venv/bin/python -B -m creator --dry-run > "$tmp/test.log"
+          grep 'шаблон' "$tmp/test.log"
+          mv "$tmp/settings" .env
+          useradd --system --user-group --home-dir "$app" --no-create-home --shell /usr/sbin/nologin botcreator
+          mkdir -p /opt
+          mkdir "$app"
+          cp -a . "$app/"
+          cd "$app"
+          python3 -I - "$tmp/project" "$app" <<'PY_FIX'
+          import sys
+          from pathlib import Path
+          old,new=map(str.encode,sys.argv[1:])
+          for p in [Path(".venv/pyvenv.cfg"),*Path(".venv/bin").iterdir()]:
+              if not p.is_symlink() and p.is_file():
+                  blob=p.read_bytes()
+                  if old in blob and b"\0" not in blob: p.write_bytes(blob.replace(old,new))
+          PY_FIX
+          chown -R root:botcreator "$app"
+          chmod -R u=rwX,g=rX,o= "$app"
+          chmod 640 .env
+          install -d -o botcreator -g botcreator -m 700 data
+          install -m 644 deploy/bot-creator.service "$service"
+          systemctl daemon-reload
+          systemctl enable --now "$unit"
+          sleep 6
+          if ! systemctl is-active --quiet "$unit" || [[ $(systemctl show "$unit" -p NRestarts --value) != 0 ]]; then
+            fail "Служба не запустилась стабильно. Проверьте sudo systemctl status bot-creator --no-pager"
+          fi
+          if [[ -f $tmp/Caddyfile ]]; then
+            if [[ -f /etc/caddy/Caddyfile ]]; then cp -n /etc/caddy/Caddyfile /etc/caddy/Caddyfile.original; fi
+            install -m 644 "$tmp/Caddyfile" /etc/caddy/Caddyfile
+            systemctl enable caddy
+            systemctl restart caddy || echo "Проверьте службу Caddy. Telegram работает отдельно."
+          fi
+          python3 -I - <<'PY_RESULT'
+          import urllib.request
+          from pathlib import Path
+          cfg=dict(x.split("=",1) for x in Path(".env").read_text().splitlines())
+          if "MINIAPP_URL" in cfg:
+              url=cfg["MINIAPP_URL"]
+              print("Веб-кабинет:",url)
+              try:
+                  with urllib.request.urlopen(url,timeout=6) as r:
+                      if b"app.js" not in r.read(100000): raise ValueError
+                  print("✓ Страница Mini App доступна по HTTPS")
+              except Exception:
+                  print("HTTPS пока не подтверждён. Проверьте DNS, порты 80/443 и прокси на 127.0.0.1:"+cfg["MINIAPP_PORT"])
+          PY_RESULT
+          echo 'Креатор запущен. Отправьте боту /start и /admin. Настройки в /opt/bot-creator/.env'
+          exit 0
+          : <<'BOT_CREATOR_PAYLOAD_END'
+          __BOT_CREATOR_PAYLOAD_V1__
+          END_FILE
+          cat > build_release.py <<'END_FILE'
+          from pathlib import Path
+          import base64,hashlib,io,json,sys,zipfile
+          source=Path(sys.argv[1]).resolve()
+          out=Path(sys.argv[2]).resolve()
+          template=Path(__file__).with_name('launcher.in')
+          meta='deploy/release_manifest.json'
+          manifest=json.loads((source/meta).read_text())
+          assert manifest['release']=='7B.3'
+          paths=sorted([*manifest['files'],meta])
+          assert len(paths)==484
+          assert {str(f.relative_to(source)) for f in source.rglob('*') if f.is_file() and '.git' not in f.parts}==set(paths)
+          buf=io.BytesIO()
+          with zipfile.ZipFile(buf,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+              for name in paths:
+                  f=source/name
+                  assert f.is_file() and not f.is_symlink() and f.resolve().is_relative_to(source)
+                  data=f.read_bytes()
+                  if name!=meta:
+                      assert hashlib.sha256(data).hexdigest()==manifest['files'][name],name
+                  info=zipfile.ZipInfo(name,(2026,12,28,0,0,0))
+                  info.external_attr=0o100644<<16
+                  z.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+          blob=buf.getvalue()
+          out.mkdir(parents=True,exist_ok=True)
+          target=out/'install_creator_7b3.sh'
+          target.write_bytes(template.read_bytes().replace(b'@ARCHIVE_HASH@',hashlib.sha256(blob).hexdigest().encode())+base64.encodebytes(blob)+b'BOT_CREATOR_PAYLOAD_END\n')
+          target.chmod(0o755)
+          line=hashlib.sha256(target.read_bytes()).hexdigest()+'  '+target.name+'\n'
+          (out/(target.name+'.sha256')).write_text(line)
+          print(line,end='')
+          END_FILE
+          python3 build_release.py archive dist
+          (cd dist && bash -n install_creator_7b3.sh && sha256sum -c install_creator_7b3.sh.sha256 && bash install_creator_7b3.sh --check)
+          cd archive
+          python3 -m venv .venv
+          .venv/bin/python -m pip --isolated install -q --only-binary=:all: -r requirements.txt
+          .venv/bin/python -B -m creator --dry-run
       - name: Update releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -17,6 +316,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(gh api repos/$GH_REPO/releases/tags/v7B.3.1 --jq .id)" = 501183807
-          test "$(gh api repos/$GH_REPO/git/ref/tags/v7B.3.1 --jq .object.sha)" = 3b83581e73ca50391b2fbf4d1f959d958ae498e8
-          gh release delete v7B.3.1 --cleanup-tag --yes
+          test "$(gh api repos/$GH_REPO/releases/tags/v7B.3 --jq .id)" = 501117389
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v7B.3 --jq .object.sha)" = 980ed73f07c7b326f2d949418b15483670a27077
+          cd dist
+          echo 'be78ac63fc9fcfcf55786329674f5e55f3985686a1d88ca3449a943a663b0ce0  install_creator_7b3.sh' | sha256sum -c
+          gh release upload v7B.3 install_creator_7b3.sh install_creator_7b3.sh.sha256
+          gh release view v7B.3 --json body --jq .body > original.md
+          cat > notes.md <<'END'
+          ## Первая установка на чистый сервер Ubuntu
+
+          Скачайте [install_creator_7b3.sh](https://github.com/svod011929/bot-creator/releases/download/v7B.3/install_creator_7b3.sh) и файл с контрольной суммой. Подготовьте токен от @BotFather и свой числовой Telegram ID. Для веб-кабинета укажите отдельный домен, направленный на сервер. Этот шаг можно пропустить. Мастер предложит установить Caddy для HTTPS, если порты 80 и 443 свободны и Caddy ещё не установлен.
+
+          ```bash
+          sha256sum -c install_creator_7b3.sh.sha256
+          sudo bash install_creator_7b3.sh
+          ```
+
+          **Файл update_7b3_interfaces.sh предназначен только для существующей стандартной установки проекта с доменом bnbb.tech.** На новом сервере используйте install_creator_7b3.sh.
+
+          END
+          sed 's/скачайте оба файла из раздела Assets/скачайте update_7b3_interfaces.sh и update_7b3_interfaces.sh.sha256 из раздела Assets/' original.md >> notes.md
+          gh release edit v7B.3 --notes-file notes.md --latest
