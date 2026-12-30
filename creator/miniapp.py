@@ -1,4 +1,4 @@
-"""Opt-in, loopback by default, Telegram Mini App with scoped, confirmed admin edits."""
+"""Opt-in Telegram Mini App with scoped, confirmed admin edits. Loopback by default."""
 from __future__ import annotations
 
 import asyncio

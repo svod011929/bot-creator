@@ -60,6 +60,10 @@ def runtime() -> Path:
     req = ROOT / "requirements.txt"
     cache = ROOT / ".ptero"
     cache.mkdir(mode=0o700, exist_ok=True)
+    # Some panel images have a very small or read-only /tmp.
+    scratch = cache / "tmp"
+    scratch.mkdir(mode=0o700, exist_ok=True)
+    os.environ["TMPDIR"] = str(scratch)
     identity = f"{sys.version}|{sys.executable}|{platform.machine()}|{ROOT}|1".encode()
     key = hashlib.sha256(identity + req.read_bytes()).hexdigest()[:20]
     folder = cache / key

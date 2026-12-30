@@ -22,6 +22,9 @@ jobs:
       - name: First start and offline restart without panel dependencies
         run: |
           set -eu
+          mkdir -p data/bots/100
+          echo "existing" > data/bots/100/fixture.txt
+          echo "existing" > data/.fixture
           printf 'PTERO_CHECK_ONLY=1\n' > creator.env
           python main.py
           rm creator.env
@@ -30,9 +33,15 @@ jobs:
           python "$GITHUB_WORKSPACE/main.py" --dry-run > "$RUNNER_TEMP/restart.log"
           grep 'повторная установка не требуется' "$RUNNER_TEMP/restart.log"
           cd "$GITHUB_WORKSPACE"
+          grep -qx existing data/.fixture
+          grep -qx existing data/bots/100/fixture.txt
+          test ! -e data/creator.db
           env -i PATH="$PATH" HOME="$HOME" .ptero/*/bin/python -c 'import child.worker, child.__main__, aiohttp'
       - name: Test configuration and Telegram menus
         run: |
           python -m pip install -q -r requirements-dev.txt
           python -m ruff check main.py tests/test_pterodactyl.py
-          python -m pytest -q --tb=short tests/test_pterodactyl.py tests/test_workspace_ui.py tests/test_creator_b1.py
+          python -m pytest -q --tb=short tests/test_pterodactyl.py tests/test_workspace_ui.py tests/test_creator_b1.py \
+            tests/test_shared_worker.py::test_two_apps_isolated \
+            tests/test_shared_worker.py::test_start_stop_one_leaves_other \
+            tests/test_supervisor.py::test_child_env_excludes_all_parent_secrets
