@@ -16,12 +16,12 @@
   <a href="https://github.com/svod011929/bot-creator"><img src="https://img.shields.io/badge/GitHub-bot--creator-0D1117?style=for-the-badge&logo=github&logoColor=26A5E4" alt="repo" /></a>
   <a href="https://t.me/DDDDEVELOPER"><img src="https://img.shields.io/badge/Telegram-@DDDDEVELOPER-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="tg" /></a>
   <a href="https://github.com/svod011929"><img src="https://img.shields.io/badge/Author-svod011929-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="author" /></a>
-  <img src="https://img.shields.io/badge/version-7B.3.1-26A5E4?style=for-the-badge" alt="version" />
+  <img src="https://img.shields.io/badge/version-7B.3-26A5E4?style=for-the-badge" alt="version" />
 </p>
 
 <!-- /kododrive-readme-style -->
 
-# Bot Creator · 7Б.3.1
+# Bot Creator · 7Б.3
 
 Конструктор Telegram-ботов на **Python 3.10+ / aiogram 3** и **SQLite**. Пользователь выбирает шаблон, подключает токен своего бота и запускает его с хостингом, оплатой, обязательной подпиской и заработком на показах — не оставляя Telegram.
 
