@@ -22,3 +22,9 @@ creator.config
 *.key
 backups/
 .DS_Store
+
+# Local Pterodactyl settings and runtime
+creator.env
+.ptero/
+.local/
+.pip-tmp/

@@ -93,7 +93,7 @@ async def run() -> None:
         me = await bot.get_me()
     except TelegramUnauthorizedError:
         await bot.session.close()
-        raise SystemExit("BOT_TOKEN недействителен — проверьте токен в @BotFather и .env") from None
+        raise SystemExit("BOT_TOKEN недействителен — проверьте токен в @BotFather и настройках запуска") from None
 
     async def notify(uid: int, text: str) -> None:
         try:
@@ -183,7 +183,7 @@ async def run() -> None:
             try:
                 miniapp_runner = await start_miniapp(db, cfg, web_gate, supervisor=sup, ops=ctx.ops)
                 ctx.miniapp_ready = True
-                log.info("Mini App: loopback listener started")
+                log.info("Mini App: listener started")
             except Exception:  # noqa: BLE001 - optional feature; never log URL/credentials/exception contents
                 log.warning("Mini App: listener unavailable; Telegram menu remains available")
         await register_commands(bot, commands)

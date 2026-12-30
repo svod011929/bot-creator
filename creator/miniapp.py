@@ -1,4 +1,4 @@
-"""Opt-in, loopback-only Telegram Mini App with scoped, confirmed admin edits."""
+"""Opt-in, loopback by default, Telegram Mini App with scoped, confirmed admin edits."""
 from __future__ import annotations
 
 import asyncio
@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import re
 import time
 from collections import OrderedDict
@@ -270,13 +271,14 @@ def make_app(db: DB, cfg: Config, gate_check: GateCheck, *, supervisor: Supervis
 
 async def start(db: DB, cfg: Config, gate_check: GateCheck, *, supervisor: Supervisor | None = None,
                 ops: OpsMonitor | None = None) -> web.AppRunner:
-    """Bind only to loopback; a dedicated HTTPS reverse proxy is required."""
+    """An external proxy requires a private allocation and explicit opt-in."""
     if not 1 <= cfg.miniapp_port <= 65535:
         raise ValueError("Invalid Mini App port")
     runner = web.AppRunner(make_app(db, cfg, gate_check, supervisor=supervisor, ops=ops), access_log=None, shutdown_timeout=8)
     await runner.setup()
     try:
-        await web.TCPSite(runner, "127.0.0.1", cfg.miniapp_port).start()
+        host = "0.0.0.0" if os.environ.get("PTERO_PRIVATE_PROXY") == "1" else "127.0.0.1"
+        await web.TCPSite(runner, host, cfg.miniapp_port).start()
     except BaseException:
         await runner.cleanup()
         raise

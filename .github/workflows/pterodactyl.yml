@@ -1,0 +1,38 @@
+name: Pterodactyl
+on:
+  push:
+    branches: [pterodactyl]
+permissions:
+  contents: read
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: First start and offline restart without panel dependencies
+        run: |
+          set -eu
+          printf 'PTERO_CHECK_ONLY=1\n' > creator.env
+          python main.py
+          rm creator.env
+          test ! -e data/creator.db
+          cd /tmp
+          python "$GITHUB_WORKSPACE/main.py" --dry-run > "$RUNNER_TEMP/restart.log"
+          grep 'повторная установка не требуется' "$RUNNER_TEMP/restart.log"
+          cd "$GITHUB_WORKSPACE"
+          env -i PATH="$PATH" HOME="$HOME" .ptero/*/bin/python -c 'import child.worker, child.__main__, aiohttp'
+      - name: Test configuration and Telegram menus
+        run: |
+          python -m pip install -q -r requirements-dev.txt
+          python -m ruff check main.py tests/test_pterodactyl.py
+          python -m pytest -q --tb=short tests/test_pterodactyl.py tests/test_workspace_ui.py tests/test_creator_b1.py
