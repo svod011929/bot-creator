@@ -83,7 +83,7 @@
     "AI_RULES.md": "394e6af2019dfbfa04bd39b8a5ec430238c84dbce4349f2a8ccd55c6f44a7622",
     "CHANGES.md": "74a8ae50e17b0449e95f85c79c9d50e5b82750eeb909c1295eb35ce1003d25a5",
     "DESIGN.md": "6724975dbec73de96b8bbc9e3af9e2e73b6766d3d6f945e26bb5ea1a65481d23",
-    "README.md": "f68868c5cc80d408a499f2b1ea8d14c8e730e79820250e2e1e1bf1fce0958881",
+    "README.md": "f99dd8eeb1ede9280783e5403306e70a9837c5625effe5fd0e544e1ba089787f",
     "STAGE10_CHANGES.md": "e040cea6b14a7645e50af5740583f7bcb4ba532baad0aaa909d78c43fc4daf7a",
     "STAGE1_CHANGES.md": "8ddf2c9aefc4498ecfad8afda83fe15e474be2ed6231b93cd743a7a613ac6735",
     "STAGE2_CHANGES.md": "ae18858d5c15c7bb70aafc259089330cc406e6d6758abe0c345ace6f6add6e73",
@@ -2124,7 +2124,8 @@
       "1ec213bedeeb06b86c961ea4606b0575742653fad4a0112367e3534481107462",
       "9f0765eda833c09b903a1efb1e785eecc040da39eda0a88ccc3cbf6cc6608bdc",
       "9bcd31fa64bf58b546e7a763e965064a059d4b742b09b82f71116caa89d15e05",
-      "788393462d4360edae8e0db16bf8f482ae3eb1bc1aa1443ecbb3281dcbda8164"
+      "788393462d4360edae8e0db16bf8f482ae3eb1bc1aa1443ecbb3281dcbda8164",
+      "6416a61daee5601b536c3c885db6bd4faa0fce9de578ae7b7740fe95447a3bbb"
     ],
     "deploy/update_release.py": [
       "055a2c291cd3c23fc84662c4600141f71d0e7f7b1d69af1f8e4d8e850217dce1",
