@@ -16,12 +16,12 @@
   <a href="https://github.com/svod011929/bot-creator"><img src="https://img.shields.io/badge/GitHub-bot--creator-0D1117?style=for-the-badge&logo=github&logoColor=26A5E4" alt="repo" /></a>
   <a href="https://t.me/DDDDEVELOPER"><img src="https://img.shields.io/badge/Telegram-@DDDDEVELOPER-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="tg" /></a>
   <a href="https://github.com/svod011929"><img src="https://img.shields.io/badge/Author-svod011929-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="author" /></a>
-  <img src="https://img.shields.io/badge/version-7B.5-26A5E4?style=for-the-badge" alt="version" />
+  <img src="https://img.shields.io/badge/version-7B.6-26A5E4?style=for-the-badge" alt="version" />
 </p>
 
 <!-- /kododrive-readme-style -->
 
-# Bot Creator · 7Б.5
+# Bot Creator · 7Б.6
 
 Конструктор Telegram-ботов на **Python 3.10+ / aiogram 3** и **SQLite**. Пользователь выбирает шаблон, подключает токен своего бота и запускает его с хостингом, оплатой, обязательной подпиской и заработком на показах — не оставляя Telegram.
 
@@ -31,10 +31,10 @@
 
 Подключитесь к серверу по SSH под пользователем с правами `sudo`. Подготовьте токен от [@BotFather](https://t.me/BotFather) и свой числовой Telegram ID. Для запуска бота в Telegram домен не нужен.
 
-Скопируйте **всю строку** в терминал сервера. Команда скачает [установщик 7Б.5](https://github.com/svod011929/bot-creator/releases/tag/v7B.5), сверит SHA-256 и запустит мастер.
+Скопируйте **всю строку** в терминал сервера. Команда скачает [установщик 7Б.6](https://github.com/svod011929/bot-creator/releases/tag/v7B.6), сверит SHA-256 и запустит мастер.
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && f=install_creator_7b5.sh && u=https://github.com/svod011929/bot-creator/releases/download/v7B.5 && wget -q --show-progress "$u/$f" "$u/$f.sha256" && sha256sum -c "$f.sha256" && sudo bash "$f")
+(d=$(mktemp -d) && cd "$d" && f=install_creator_7b6.sh && u=https://github.com/svod011929/bot-creator/releases/download/v7B.6 && wget -q --show-progress "$u/$f" "$u/$f.sha256" && sha256sum -c "$f.sha256" && sudo bash "$f")
 ```
 
 [Пошаговая инструкция](#первый-запуск-по-шагам) · [Решение проблем](#если-что-то-пошло-не-так) · [Установка в Pterodactyl без SSH](https://github.com/svod011929/bot-creator/tree/pterodactyl#readme)
@@ -44,7 +44,7 @@
 Для штатной установки в `/opt/bot-creator` выполните следующую команду. Перед заменой файлов скрипт проверит совместимость, остановит службу и создаст резервную копию. Ваш `.env` сохранится. Для первой установки используйте команду выше.
 
 ```bash
-(d=$(mktemp -d) && cd "$d" && f=update_creator_7b5.sh && u=https://github.com/svod011929/bot-creator/releases/download/v7B.5 && wget -q --show-progress "$u/$f" "$u/$f.sha256" && sha256sum -c "$f.sha256" && sudo bash "$f")
+(d=$(mktemp -d) && cd "$d" && f=update_creator_7b6.sh && u=https://github.com/svod011929/bot-creator/releases/download/v7B.6 && wget -q --show-progress "$u/$f" "$u/$f.sha256" && sha256sum -c "$f.sha256" && sudo bash "$f")
 ```
 
 [Инструкция для владельца](#настройка-креатора-после-покупки) · [Фабрики](#фабрики-и-трансляция) · [Подписка в дочернем боте](#своя-обязательная-подписка-в-дочернем-боте)
@@ -113,7 +113,11 @@
 
 ### Помощь разработчика
 
-Откройте **/admin → Ещё → Настройки → Помощь разработчика** в личном чате с вашим Креатором. Отправка выключена, пока владелец не согласится при установке или в меню. Если администраторов несколько, укажите одного из них через CREATOR_SUPPORT_OWNER_ID в настройках сервера. По умолчанию используется CREATOR_BOT_OWNER_ID из числа администраторов либо единственный администратор.
+После успешного интерактивного обновления на Ubuntu мастер предложит подключить отчёты. Введите **да** для подключения или нажмите **Enter**, чтобы оставить их выключенными. Уже подключённые установки сохраняют свой ключ. Без терминала, при проверке пакета, на основном боте и во время удаления карточки вопрос пропускается. В Pterodactyl используйте меню Telegram.
+
+Подключение не даёт прав администратора. Центральный кабинет и команда /developer доступны только владельцу 9117683931 в @DDDCReatorBot. Остальные установки управляют только отправкой своих отчётов и отдельным временным доступом техподдержки.
+
+Откройте **/admin → Ещё → Настройки → Помощь разработчика** в личном чате с вашим Креатором. Отправка выключена, пока владелец не согласится при установке, обновлении или в меню. Если администраторов несколько, укажите одного из них через CREATOR_SUPPORT_OWNER_ID в настройках сервера. По умолчанию используется CREATOR_BOT_OWNER_ID из числа администраторов либо единственный администратор.
 
 - Получатель — @DDDCReatorBot, разработчик 9117683931. Сводка отправляется через HTTPS на support.bnbb.tech раз в пять минут и при изменениях с проверкой раз в минуту. Передаются логин Креатора, случайный идентификатор установки, версия, счётчики ботов, размер очереди и категории сбоев. Сервер видит IP соединения. Токены Telegram, суммы, сообщения, логи и идентификаторы клиентов не отправляются.
 - В меню видны содержимое отчёта и время успешной доставки. Отключение останавливает передачу, отзывает доступ, выданный через эту функцию, и запрашивает удаление карточки с историей. Если сервер недоступен, повторяется только запрос удаления. Карточка удаляется через 30 дней без отчётов. Хранится до 20 изменений за 30 дней. Ранее отправленные уведомления в Telegram и резервные копии этим действием не удаляются.

@@ -9,6 +9,11 @@ fail(){ echo "$*" >&2; exit 1; }
 getent ahostsv4 "$domain" >/dev/null || fail "Добавьте A-запись $domain с адресом этого сервера."
 command -v curl >/dev/null || apt-get install -y curl
 probe(){ [[ $(curl -fsS --max-time 6 "$1/health") == creator-support-v1 ]]; }
+echo 'Жду запуска службы поддержки…'
+for i in {1..30}; do
+  if probe http://127.0.0.1:18751 2>/dev/null; then break; fi
+  sleep 2
+done
 probe http://127.0.0.1:18751 || fail 'Обновите @DDDCReatorBot и проверьте наличие 9117683931 в ADMIN_IDS.'
 if probe "https://$domain" 2>/dev/null; then echo 'HTTPS уже работает.'; exit 0; fi
 if systemctl is-active --quiet nginx; then
