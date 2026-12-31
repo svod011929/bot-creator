@@ -65,8 +65,8 @@ class GateResult(str, Enum):
         return {
             self.TEMPORARY_ACCESS: '⚠️ Проверка временно недоступна. Доступ предоставлен на 60 секунд, подписка не подтверждена.',
             self.TEMPORARY_UNAVAILABLE: '⏳ Проверка временно недоступна. Попробуйте позже.',
-            self.CONFIG_ERROR: '⚠️ Настройка канала требует внимания владельца. Попробуйте проверить позже.',
-        }.get(self, '🔒 Чтобы пользоваться ботом, подпишитесь на канал и нажмите «Я подписался».')
+            self.CONFIG_ERROR: '⚠️ Бот не может проверить подписку. Сообщите владельцу. Попробуйте проверить позже.',
+        }.get(self, '🔒 Чтобы пользоваться ботом, подпишитесь на канал или вступите в группу. Затем нажмите «Проверить».')
 
 
 def temporary_error(exc: Exception) -> bool:
@@ -76,8 +76,8 @@ def temporary_error(exc: Exception) -> bool:
 async def validate_channel(bot, target):
     """Read-only checks using this CHILD bot's own client and identity."""
     chat = await bot.get_chat(target)
-    if chat.type != 'channel':
-        raise ValueError('Channel required')
+    if chat.type not in {'channel', 'group', 'supergroup'}:
+        raise ValueError('Channel or group required')
     member = await bot.get_chat_member(chat.id, bot.id)
     if member.status != 'administrator':
         raise ValueError('Child bot must be administrator')

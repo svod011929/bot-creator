@@ -20,7 +20,7 @@ import aiohttp
 
 from child.tgrass_contract import date_bounds, observed_price, statistics_rows
 from creator.db import now
-from creator.sponsor_sources import SourceError, SourceStore, atomic_object
+from creator.sponsor_sources import SourceError, SourceStore, account, atomic_object, default_mode, relay_key, still_pending
 
 if TYPE_CHECKING:  # pragma: no cover
     from creator.services import Ctx
@@ -77,7 +77,7 @@ class TGrassClient:
                                   {"username": username, "user_id": user_id, "bot_name": bot_name})
         token = data.get("auth_token") if isinstance(data, dict) else None
         if not token:
-            raise TGrassError(f"нет auth_token в ответе: {str(data)[:200]}")
+            raise TGrassError("Нет ключа бота в ответе TGrass")
         return str(token)
 
     async def balance(self, bot_key: str) -> float:
@@ -291,6 +291,7 @@ class TGrassService:
         self.notify = notify
         self._hub_key: str | None = None
         self._hub_lock = asyncio.Lock()
+        self._approving = set()
 
     @property
     def db(self):
@@ -307,11 +308,7 @@ class TGrassService:
         return child_users_count(self.ctx.sup.bot_dir(bot_id))
 
     def owner_login(self) -> str:
-        cfg = self.ctx.cfg
-        if cfg.tgrass_owner_username:
-            return cfg.tgrass_owner_username
-        u = self.db.user(cfg.tgrass_owner_id) if cfg.tgrass_owner_id else None
-        return (u["username"] or "") if u else ""
+        return account(self.ctx)[1]
 
     def hub_path(self) -> Path:
         return self.ctx.cfg.data_dir / "tgrass_hub.json"
@@ -339,10 +336,10 @@ class TGrassService:
                 source = store.resolve()
                 if source.key:
                     return source.key
-                if not _factory_token(self.ctx.cfg) or not self.ctx.cfg.tgrass_owner_id:
+                if not _factory_token(self.ctx.cfg) or not account(self.ctx)[0]:
                     raise TGrassError("Нет ключа источника или данных для регистрации хаба")
                 name = (self.ctx.bot_username or "creator_hub").lstrip("@")
-                key = await self.client.new_bot(self.owner_login(), self.ctx.cfg.tgrass_owner_id, name)
+                key = await self.client.new_bot(self.owner_login(), account(self.ctx)[0], name)
                 # Settings may have changed while registration was awaiting a response.
                 source = store.resolve()
                 if source.key:
@@ -352,15 +349,24 @@ class TGrassService:
             except SourceError:
                 raise TGrassError("Источник недоступен; проверьте настройки источника") from None
 
-    async def approve(self, bot_id: int, admin_id: int) -> None:
-        """Одобряет заявку: сначала factory (/new_bot), при любой ошибке — relay (хаб).
-        Уже одобренные не трогаем. Disabled с готовым ключом — повторно без /new_bot."""
+    async def approve(self, bot_id: int, admin_id: int, choice: str | None = None) -> None:
+        if bot_id in self._approving:
+            raise LookupError("Заявка уже обрабатывается")
+        self._approving.add(bot_id)
+        try:
+            await self._approve(bot_id, admin_id, choice or default_mode(self.db, "tgrass"))
+        finally:
+            self._approving.discard(bot_id)
+
+    async def _approve(self, bot_id: int, admin_id: int, choice: str) -> None:
         t = self.db.tgrass(bot_id)
         b = self.db.bot(bot_id)
         if not t or not b:
             raise LookupError("заявка не найдена")
         if t["status"] == "approved":
             return
+        if t["status"] not in ("pending", "disabled") or choice not in ("auto", "factory", "relay"):
+            raise LookupError("Нет активной заявки")
         prev_mode = (t["mode"] if "mode" in t.keys() else None) or "factory"
         key = t["api_key"]
         mode, fell_back, factory_err = "factory", False, None
@@ -381,27 +387,32 @@ class TGrassService:
             log.info("bot %s снова включён в TGrass mode=%s (админ %s)", bot_id, mode, admin_id)
             return
 
-        if not _factory_token(self.ctx.cfg) or not self.ctx.cfg.tgrass_owner_id:
-            # без owner_id factory невозможна — сразу relay
-            factory_err = TGrassError("не задан TGRASS_OWNER_ID")
-            try:
-                mode, key, fell_back = "relay", await self.ensure_hub_key(), True
-            except TGrassError as hub_e:
-                self.db.tgrass_set(bot_id, error="factory: нет данных фабрики; hub: источник недоступен")
-                raise hub_e
+        if choice == "relay":
+            # Never auto-register either bot when a manual relay was requested.
+            key = relay_key(self.ctx, "tgrass")
+            if not key:
+                raise TGrassError("Нет ключа трансляции")
+            mode = "relay"
         else:
             try:
-                key = await self.client.new_bot(self.owner_login(), self.ctx.cfg.tgrass_owner_id,
-                                                (b["username"] or f"bot{bot_id}").lstrip("@"))
-            except TGrassError as e:
-                factory_err = e
-                log.info("TGrass: factory failed for bot %s — fallback relay (%s)", bot_id, "ошибка сети/API")
+                uid, login = account(self.ctx)
+                if not _factory_token(self.ctx.cfg) or not uid:
+                    raise TGrassError("Не настроена фабрика")
+                key = await self.client.new_bot(login, uid, (b["username"] or f"bot{bot_id}").lstrip("@"))
+            except (TGrassError, ValueError, TypeError) as exc:
+                still_pending(self.ctx, "tgrass", t, b)
+                if choice == "factory":
+                    self.db.tgrass_set(bot_id, error="factory: регистрация не подтверждена")
+                    raise TGrassError("Регистрация не подтверждена") from None
+                factory_err = exc
                 try:
                     mode, key, fell_back = "relay", await self.ensure_hub_key(), True
-                except TGrassError as hub_e:
+                except TGrassError:
+                    still_pending(self.ctx, "tgrass", t, b)
                     self.db.tgrass_set(bot_id, error="factory: ошибка сети/API; hub: источник недоступен")
-                    raise hub_e
+                    raise
 
+        still_pending(self.ctx, "tgrass", t, b)
         fields = dict(status="approved", mode=mode, api_key=key, error=None,
                       decided_at=now(), decided_by=admin_id)
         if fell_back and factory_err is not None:
@@ -417,6 +428,8 @@ class TGrassService:
         await hook_after_approve(self.ctx, bot_id, "tgrass")
 
     async def reject(self, bot_id: int, admin_id: int) -> bool:
+        if bot_id in self._approving:
+            return False
         t = self.db.tgrass(bot_id)
         if not t or t["status"] != "pending":
             return False

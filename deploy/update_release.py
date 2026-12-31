@@ -28,9 +28,10 @@ APP = Path('/opt/bot-creator')
 SERVICE = 'bot-creator.service'
 BACKUPS = Path('/var/backups/bot-creator-updates')
 USER = 'botcreator'
-RELEASE = '7B.3.1'
+RELEASE = '7B.4'
 # Only explicitly reviewed runtimes are safe for code-only downgrade after startup.
 ROLLBACK_SAFE_RUNTIMES = {
+    '6ba4ee9c2c7a0ee77af82ac70ec58e6e7bb2481804a49b4a0f79933a4a0cc3a9': '7B.3.1',
     '30cdf2fead54a1e8e64b28191f004efdf2db6652156c83e236c1220128436891': '7B.3',
     '546c8f5a530207f888ff8854046851d1425bd4470e4ddded4bfbb1abd49cb4f7': '7B.2',
     '572a88ad3e3afaf77bd4306a54019d349bc4a789c6fc5478004ad95ae16e5871': '7B.1',
@@ -322,7 +323,19 @@ def port_available(port):
         return True
 
 
+def existing_listener(env):
+    url = env.get('MINIAPP_URL', '').strip()
+    if not url and not int(env.get('MINIAPP_PORT', '').strip() or 0):
+        return '', 0
+    import re
+    require(re.fullmatch(r'https://[A-Za-z0-9.-]+/miniapp/', url) and
+            int(env.get('MINIAPP_PORT', '').strip() or 0) > 0,
+            'Incomplete Mini App configuration. Check MINIAPP_URL and MINIAPP_PORT.')
+    return url, configured_port(env)
+
+
 def service_check():
+    global MINIAPP_URL
     require(prop('WorkingDirectory') == str(APP), 'Unsupported systemd WorkingDirectory')
     require(prop('User') == USER and prop('Group') == USER, 'Unsupported systemd User/Group')
     require(f'argv[]={APP}/.venv/bin/python -m creator ;' in prop('ExecStart'), 'Unsupported systemd ExecStart')
@@ -334,8 +347,6 @@ def service_check():
     env = dict(item.decode(errors='surrogateescape').split('=', 1) for item in raw if b'=' in item)
     config = safe_path(APP, '.env')
     require(config.is_file(), 'Missing .env')
-    # The initial process environment overrides .env, including systemd drop-ins.
-    external = {key: env[key] for key in ('MINIAPP_URL', 'MINIAPP_PORT') if key in env}
     text = config.read_bytes().decode('utf-8')
     for key, value in dotenv_values(text).items():
         env.setdefault(key, value)
@@ -347,14 +358,7 @@ def service_check():
     # Refuse symlinks inside live data: a cold backup must include the actual bytes.
     require(not any(p.is_symlink() for p in data.rglob('*')), 'Symlinks in data require a custom backup')
     require(bool(env.get('BOT_TOKEN', '').strip()), 'BOT_TOKEN is not configured')
-    port = configured_port(env)
-    require(external.get('MINIAPP_URL', MINIAPP_URL).strip() == MINIAPP_URL
-            and external.get('MINIAPP_PORT', str(port)).strip() == str(port),
-            'Systemd environment overrides Mini App URL/port; resolve before updating')
-    old_port = int(env.get('MINIAPP_PORT', '').strip() or 0)
-    old_url = env.get('MINIAPP_URL', '').strip()
-    if not (old_url and old_port == port):
-        require(port_available(port), 'Mini App port is already in use')
+    MINIAPP_URL, port = existing_listener(env)
     return port, text
 
 
@@ -571,7 +575,7 @@ def qa_validation_steps(python, work, base_release=None):
               '6G.5', '6G.5.1', '6G.6', '6H.1', '6H.2', '6H.3', '6H.4', '6H.4.1',
               '7A.1', '7A.2', '7A.2.1', '7A.3', '7A.4', '7A.5', '7A.6', '7A.7', '7A.8', '7A.9', '7A.10', '7A.11',
               '7A.12', '7A.13', '7A.14', '7A.15', '7A.16', '7A.17', '7A.18', '7A.19', '7A.20', '7A.21', '7A.22', '7A.23',
-              '7A.24', '7A.26', '7A.27', '7A.28', '7A.29', '7A.29.1', '7B.1', '7B.2', '7B.3'}
+              '7A.24', '7A.26', '7A.27', '7A.28', '7A.29', '7A.29.1', '7B.1', '7B.2', '7B.3', '7B.3.1'}
     targets = QA_UI_TESTS if base_release in recent else QA_TARGET_TESTS
     return (
         ('Ruff', [python, '-m', 'ruff', 'check', 'creator', 'child', 'tests', 'deploy', '--no-cache']),
@@ -876,25 +880,25 @@ def miniapp_probe(url, release, *, full=True, timeout=3):
 
 def public_status(port=DEFAULT_PORT):
     # Public proxy failure is reported separately; never change proxy/TLS/DNS automatically.
+    if not port:
+        return True
     ready = miniapp_probe(MINIAPP_URL, RELEASE, timeout=5)
     if ready:
         print('Public HTTPS verified (release assets and API authorization): open /web or /admin in Telegram.')
     else:
-        print(f'WARNING: public HTTPS route not verified. Configure bnbb.tech /miniapp/ -> 127.0.0.1:{port}.')
+        print(f'WARNING: public HTTPS route not verified. Check your domain /miniapp/ -> 127.0.0.1:{port}.')
         print('No proxy/TLS/DNS configuration was modified. See DESIGN.md.')
     return ready
 
 
 def apply(source, manifest, *, full=False):
-    require(os.geteuid() == 0, 'Run as root: sudo bash update_7b3_1_github.sh')
+    require(os.geteuid() == 0, 'Run as root: sudo bash update_creator_7b4.sh')
     require(APP.is_dir() and not APP.is_symlink() and APP.resolve() == APP, 'Unsupported installation path')
     account = pwd.getpwnam(USER)
     base, names = plan(source, APP, manifest, verbose=True)
     original_runtime = runtime_hash(APP)
     port, env_text = service_check()
-    new_env = render_env(env_text, port)
-    env_changed = new_env != env_text
-    if not names and not env_changed:
+    if not names:
         print('Release already installed. No files changed.')
         public_status(port)
         return
@@ -944,20 +948,11 @@ def apply(source, manifest, *, full=False):
         require(plan(source, APP, manifest) == (base, names), 'Source changed before backup')
         require((APP / '.env').read_bytes().decode('utf-8') == env_text, 'Environment changed before backup')
         # Once the old process has stopped, a competing listener must not hold the target port.
-        require(port_available(port), 'Mini App port is not free after stopping creator')
-        records = backup_files(APP, backup, names + (['.env'] if env_changed else []))
+        require(not port or port_available(port), 'Mini App port is not free after stopping creator')
+        records = backup_files(APP, backup, names)
         backup_data(APP, backup)
-        print('Backup verified; installing source and Mini App URL/port only', flush=True)
+        print('Backup verified; installing source, preserving .env', flush=True)
         install_files(source, APP, names, account, records)
-        if env_changed:
-            # Write the two values without shell evaluation or printing credentials.
-            env_file = backup / 'new-env'
-            env_file.write_bytes(new_env.encode('utf-8'))
-            os.chmod(env_file, 0o600)
-            try:
-                copy_file(env_file, APP / '.env', account.pw_uid, account.pw_gid, 0o600)
-            finally:
-                env_file.unlink(missing_ok=True)
         require(runtime_hash(APP) == manifest['runtime'], 'Installed runtime checksum mismatch')
         require(not plan(source, APP, manifest)[1], 'Installed release checksum mismatch')
         try:
@@ -971,7 +966,8 @@ def apply(source, manifest, *, full=False):
         run(['systemctl', 'start', SERVICE])
         health(port, RELEASE)
         print(f'Update {RELEASE} installed. Backup: {backup}', flush=True)
-        print(f'Mini App: {MINIAPP_URL} (loopback port {port})', flush=True)
+        if port:
+            print(f'Mini App: {MINIAPP_URL} (loopback port {port})', flush=True)
     except BaseException:
         if stopped:
             try:
@@ -1003,7 +999,7 @@ def console_link(bid, manifest):
     require(0<bid<2**63,"Неверный номер бота.")
     require(all(os.isatty(fd) for fd in (0,1,2)), "Подключение доступно только из личного терминала.")
     require(APP.is_dir() and not APP.is_symlink() and APP.resolve()==APP,'Unsupported installation path')
-    require(runtime_hash(APP)==manifest["runtime"],'Сначала установите обновление 7Б.3.1.')
+    require(runtime_hash(APP)==manifest["runtime"],'Сначала установите обновление 7Б.4.')
     require(safe_path(APP,"data/creator.db").is_file() and safe_path(APP,".env").is_file(),"Нет базы Креатора или .env")
     safe_path(APP,"data/.owner_payout_key")
     py=APP/".venv/bin/python"

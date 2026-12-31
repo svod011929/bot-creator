@@ -50,7 +50,14 @@ def test_mask_and_status_hide_full_secret():
     assert SECRET not in mask_tail(SECRET)
 
 
-def test_store_precedence_backup_permissions_and_env_lock(tmp_path):
+def test_store_precedence_backup_permissions_and_env_lock(tmp_path, monkeypatch):
+    # Isolate compatibility with legacy JSON from the retired MGRAM task hub.
+    # No currently editable account key has a legacy filename.
+    from dataclasses import replace
+
+    from creator.integration_keys import SPECS_BY_ID
+
+    monkeypatch.setitem(SPECS_BY_ID, "piarflow", replace(SPECS_BY_ID["piarflow"], legacy_name="old_account.json"))
     from creator.integration_keys import (
         KeyErrorSafe,
         has_admin_file,
@@ -61,43 +68,43 @@ def test_store_precedence_backup_permissions_and_env_lock(tmp_path):
         value,
     )
     cfg = Config(data_dir=tmp_path)
-    assert resolve(cfg, "mgram_hub").origin == "unset"
-    assert value(cfg, "mgram_hub") == ""
-    legacy = tmp_path / "mgram_hub.json"
+    assert resolve(cfg, "piarflow").origin == "unset"
+    assert value(cfg, "piarflow") == ""
+    legacy = tmp_path / "old_account.json"
     legacy.write_text(json.dumps({"api_key": HUB_LEGACY}), encoding="utf-8")
-    st = resolve(cfg, "mgram_hub")
+    st = resolve(cfg, "piarflow")
     assert st.origin == "file" and st.key == HUB_LEGACY
     assert st.mask == "…" + HUB_LEGACY[-4:]
     assert HUB_LEGACY not in repr(st)
     old = revision(cfg, st.spec)
-    save(cfg, "mgram_hub", SECRET, old)
-    st = resolve(cfg, "mgram_hub")
+    save(cfg, "piarflow", SECRET, old)
+    st = resolve(cfg, "piarflow")
     assert st.origin == "admin" and st.key == SECRET
-    path = tmp_path / "integration_keys" / "mgram_hub.json"
+    path = tmp_path / "integration_keys" / "piarflow.json"
     assert path.stat().st_mode & 0o777 == 0o600
     assert path.parent.stat().st_mode & 0o777 == 0o700
     assert has_admin_file(cfg, st.spec)
     # second save keeps a 0600 backup of the previous file
-    save(cfg, "mgram_hub", SECRET2, revision(cfg, st.spec))
+    save(cfg, "piarflow", SECRET2, revision(cfg, st.spec))
     bak = path.with_name(path.name + ".bak")
     assert bak.is_file() and bak.stat().st_mode & 0o777 == 0o600
     assert SECRET in bak.read_text(encoding="utf-8")
-    assert resolve(cfg, "mgram_hub").key == SECRET2
+    assert resolve(cfg, "piarflow").key == SECRET2
     # stale revision is rejected and current value stays
     with pytest.raises(KeyErrorSafe):
-        save(cfg, "mgram_hub", SECRET, old)
-    assert resolve(cfg, "mgram_hub").key == SECRET2
-    cfg.mgram_hub_api_key = "example-env-hub-key-env1"
-    assert resolve(cfg, "mgram_hub").origin == "env"
+        save(cfg, "piarflow", SECRET, old)
+    assert resolve(cfg, "piarflow").key == SECRET2
+    cfg.piarflow_token = "example-env-hub-key-env1"
+    assert resolve(cfg, "piarflow").origin == "env"
     with pytest.raises(KeyErrorSafe):
-        save(cfg, "mgram_hub", SECRET, revision(cfg, st.spec))
+        save(cfg, "piarflow", SECRET, revision(cfg, st.spec))
     with pytest.raises(KeyErrorSafe):
-        remove(cfg, "mgram_hub", revision(cfg, st.spec))
-    cfg.mgram_hub_api_key = ""
-    remove(cfg, "mgram_hub", revision(cfg, st.spec))
+        remove(cfg, "piarflow", revision(cfg, st.spec))
+    cfg.piarflow_token = ""
+    remove(cfg, "piarflow", revision(cfg, st.spec))
     assert not path.exists()
-    assert resolve(cfg, "mgram_hub").key == HUB_LEGACY
-    assert resolve(cfg, "mgram_hub").origin == "file"
+    assert resolve(cfg, "piarflow").key == HUB_LEGACY
+    assert resolve(cfg, "piarflow").origin == "file"
     assert bak.is_file()  # last admin value remains in backup only
 
 
@@ -133,10 +140,13 @@ def test_lavepay_and_mgram_enabled_see_admin_file(tmp_path):
     assert cfg.mgram_enabled is False
     save(cfg, "lavepay", SECRET, revision(cfg, spec("lavepay")))
     save(cfg, "mgram_partner", SECRET2, revision(cfg, spec("mgram_partner")))
-    save(cfg, "mgram_hub", HUB_LEGACY, revision(cfg, spec("mgram_hub")))
+    from creator.integration_keys import KeyErrorSafe
+    with pytest.raises(KeyErrorSafe):
+        spec("mgram_hub")
+    (tmp_path / "mgram_hub.json").write_text(json.dumps({"api_key": HUB_LEGACY}))
     assert cfg.lavepay_enabled is True
     assert cfg.mgram_enabled is True
-    assert load_hub_key(cfg) == HUB_LEGACY
+    assert load_hub_key(cfg) == ""  # retired, including stale on-disk files
     # partner key must never be used as the hub key
     cfg2 = Config(data_dir=tmp_path / "other", mgram_partner_api_key=SECRET2)
     assert load_hub_key(cfg2) == ""

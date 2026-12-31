@@ -62,7 +62,7 @@ def sections(
     if mgram:
         provider_rows += ((Link("📢 MGRAM · регистрация ботов", "a:mg"),),)
     provider_rows += ((Link("⚙️ Порог MGRAM", "a:mg:min"), Link("🩺 Статус сетей", "a:diag:providers")),)
-    provider_rows += ((Link("🎛 Приём заявок", "cf:scope:all"),),)
+    provider_rows += ((Link("🎛 Приём заявок", "cf:scope:all"), Link("🏭 Фабрики и ОП", "src:home")),)
     withdrawal_rows: Rows = ((Link("💸 Заявки на вывод", "a:wd:0"),),) if approver else ()
     links: dict[str, Section] = {
         "more": Section(
@@ -140,9 +140,10 @@ def sections(
         ),
         "settings": Section(
             "⚙️ Настройки",
-            "Управление шаблонами, подпиской и контактами.",
+            "Начните с проверки настроек. Подписка здесь относится к самому Креатору.",
             (
-                (Link("🧩 Шаблоны и правила", "cf:home", True),),
+                (Link("🧭 С чего начать", "src:setup", True),),
+                (Link("🧩 Шаблоны и правила", "cf:home"), Link("🏭 Фабрики и ОП", "src:home")),
                 (Link("🏷 Тарифы", "a:prices"), Link("🔑 Ключи интеграций", "ik:home")),
                 (Link("🔒 Подписка", "a:set:gate"), Link("📞 Контакты", "a:set:contacts")),
                 (Link("💡 Награда за идеи", "a:set:reward"), Link("🔐 Права", "a:staff:0")),

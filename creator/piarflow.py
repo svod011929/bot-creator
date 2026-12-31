@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable
 import aiohttp
 
 from creator.db import now
-from creator.sponsor_sources import SourceError, SourceStore, atomic_object
+from creator.sponsor_sources import SourceError, SourceStore, atomic_object, default_mode, relay_key, still_pending
 from creator.tgrass import child_users_count
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -142,6 +142,7 @@ class PiarFlowService:
         self.notify = notify
         self._hub_key: str | None = None
         self._hub_lock = asyncio.Lock()
+        self._approving = set()
 
     @property
     def db(self):
@@ -196,16 +197,24 @@ class PiarFlowService:
             except SourceError:
                 raise PiarFlowError("Источник недоступен; проверьте настройки источника") from None
 
-    async def approve(self, bot_id: int, admin_id: int) -> None:
-        """Одобряет заявку: сначала factory, при любой ошибке — relay (хаб).
-        Уже одобренные не трогаем. Повторное включение disabled с готовым factory-ключом —
-        только set_active (без повторной регистрации). Если и хаб недоступен — ошибка, статус не approved."""
+    async def approve(self, bot_id: int, admin_id: int, choice: str | None = None) -> None:
+        if bot_id in self._approving:
+            raise LookupError("Заявка уже обрабатывается")
+        self._approving.add(bot_id)
+        try:
+            await self._approve(bot_id, admin_id, choice or default_mode(self.db, "piarflow"))
+        finally:
+            self._approving.discard(bot_id)
+
+    async def _approve(self, bot_id: int, admin_id: int, choice: str) -> None:
         t = self.db.pf(bot_id)
         b = self.db.bot(bot_id)
         if not t or not b:
             raise LookupError("заявка не найдена")
         if t["status"] == "approved":
             return
+        if t["status"] not in ("pending", "disabled") or choice not in ("auto", "factory", "relay"):
+            raise LookupError("Нет активной заявки")
         prev_mode = (t["mode"] if "mode" in t.keys() else None) or "factory"
         key, pf_id = t["api_key"], t["pf_bot_id"]
         mode, fell_back, factory_err = "factory", False, None
@@ -217,6 +226,8 @@ class PiarFlowService:
                     raise PiarFlowError("Нет данных фабрики")
                 await self.client.set_active(pf_id, True)
             except PiarFlowError as e:
+                if choice == "factory":
+                    raise
                 factory_err = e
                 log.info("PiarFlow: set_active failed for bot %s — fallback relay (%s)", bot_id, "ошибка сети/API")
                 try:
@@ -246,23 +257,34 @@ class PiarFlowService:
             log.info("bot %s снова включён в PiarFlow mode=relay (админ %s)", bot_id, admin_id)
             return
 
-        # Новая заявка (и любые pending): всегда factory → при ошибке relay.
-        try:
-            if not _account_token(self.ctx.cfg):
-                raise PiarFlowError("Нет данных фабрики")
-            bot = await self.client.add_bot(b["token"])
-            key = str(bot["api_key"])
-            pf_id = int(bot.get("bot_id") or token_bot_id(b["token"]) or 0) or None
-        except PiarFlowError as e:
-            factory_err = e
-            log.info("PiarFlow: factory failed for bot %s — fallback relay (%s)", bot_id, "ошибка сети/API")
+        pf_id = None
+        if choice == "relay":
+            # Never auto-register either bot when a manual relay was requested.
+            key = relay_key(self.ctx, "piarflow")
+            if not key:
+                raise PiarFlowError("Нет ключа трансляции")
+            mode = "relay"
+        else:
             try:
-                mode, key, pf_id, fell_back = "relay", await self.ensure_hub_key(), None, True
-            except PiarFlowError as hub_e:
-                msg = "factory: ошибка сети/API; hub: источник недоступен"
-                self.db.pf_set(bot_id, error=msg)
-                raise hub_e
+                if not _account_token(self.ctx.cfg):
+                    raise PiarFlowError("Не настроена фабрика")
+                bot = await self.client.add_bot(b["token"])
+                key = str(bot["api_key"])
+                pf_id = int(bot.get("bot_id") or token_bot_id(b["token"]) or 0) or None
+            except (PiarFlowError, ValueError, TypeError) as exc:
+                still_pending(self.ctx, "piarflow", t, b)
+                if choice == "factory":
+                    self.db.pf_set(bot_id, error="factory: регистрация не подтверждена")
+                    raise PiarFlowError("Регистрация не подтверждена") from None
+                factory_err = exc
+                try:
+                    mode, key, fell_back = "relay", await self.ensure_hub_key(), True
+                except PiarFlowError:
+                    still_pending(self.ctx, "piarflow", t, b)
+                    self.db.pf_set(bot_id, error="factory: ошибка сети/API; hub: источник недоступен")
+                    raise
 
+        still_pending(self.ctx, "piarflow", t, b)
         fields = dict(status="approved", mode=mode, api_key=key, pf_bot_id=pf_id, error=None,
                       decided_at=now(), decided_by=admin_id)
         if fell_back and factory_err is not None:
@@ -278,6 +300,8 @@ class PiarFlowService:
         await hook_after_approve(self.ctx, bot_id, "piarflow")
 
     async def reject(self, bot_id: int, admin_id: int) -> bool:
+        if bot_id in self._approving:
+            return False
         t = self.db.pf(bot_id)
         if not t or t["status"] != "pending":
             return False

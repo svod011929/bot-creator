@@ -104,7 +104,10 @@ def owner_screen(ctx, b, network: str):
             lines.append("Текущие условия временно недоступны; уточните их у администратора.")
     if row is not None:
         lines += _stats(ctx, bot_id, network, b["owner_id"])
-    lines += ["Для нового подключения: сначала factory; при ошибке регистрации — автоматический relay. Выбирать режим не нужно.",
+    if network == "pf" and status not in ("approved", "pending"):
+        lines.append("При подаче заявки вы разрешаете передать токен бота сервису PiarFlow, "
+                     "если администратор выберет регистрацию в своём кабинете.")
+    lines += ["Администратор выбирает отдельную регистрацию в сети или показ заданий через Креатор.",
               DISCLAIMER, "Начисления креатора — в рублях. Гарантированного дохода нет."]
     rows = []
     if enabled and status not in ("pending", "approved") and not accepting:

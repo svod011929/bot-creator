@@ -238,7 +238,7 @@ async def test_apply_approve_credit_disable(tenv):
     assert ctx.db.tgrass(bot_id)["status"] == "pending" and ctx.db.tgrass(bot_id)["mode"] == "factory"
     note = [m for m in session.of(SendMessage) if m.chat_id == ADMIN][-1]
     assert "Заявка TGrass" in note.text and "Фабрика" not in note.text
-    assert kb_texts(note) == ["✅ Одобрить", "❌ Отклонить"]
+    assert kb_texts(note) == ["✅ Одобрить · Авто", "Фабрика", "Трансляция", "⚙️ Настроить", "❌ Отклонить"]
     await feed(cb_update(OWNER, f"b:{bot_id}:tgapply"))  # повторно — нельзя
     assert len([m for m in session.of(SendMessage) if m.chat_id == ADMIN]) == 1
 

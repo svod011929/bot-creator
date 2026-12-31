@@ -112,6 +112,15 @@ def detail_screen(ctx: Ctx, key_id: str):
         rows.append([ui_btn("🔑 Задать / заменить", f"ik:edit:{item.id}", style="primary")])
         if has_admin_file(ctx.cfg, item):
             rows.append([ui_btn("🗑 Удалить сохранённый", f"ik:remove:{item.id}", style="danger")])
+    if key_id in {"tgrass_factory", "piarflow", "tgrass_hub", "piarflow_hub"}:
+        code = "tg" if key_id.startswith("tgrass") else "pf"
+        if key_id.endswith("_hub"):
+            text += "\n\nДля трансляции нужен ключ бота Креатора в сети. Не присылайте токен @BotFather."
+        elif code == "tg":
+            text += "\n\nЗапросите BOT_MARKET_TOKEN у @tgrass_support_bot. Ключ отдельного бота здесь не подходит."
+        else:
+            text += "\n\nВ @PiarFlowBot выберите «Личный кабинет» → «Интеграция API». Нужен API token аккаунта."
+        rows.append([ui_btn("🏭 К настройке сети", f"src:{code}:view")])
     rows.append([ui_btn("⬅️ К списку", "ik:home")])
     return text, ui_ikb(*rows)
 

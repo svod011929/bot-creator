@@ -326,3 +326,12 @@ def test_visual_only_gate_does_not_reduce_older_release_checks(tmp_path, base):
     assert {node for node in updater.QA_TARGET_TESTS if 'test_control_center_' in node} <= set(updater.QA_UI_TESTS)
     older = dict(updater.qa_validation_steps('python', tmp_path, '6B'))
     assert older['targeted pytest'][-len(updater.QA_TARGET_TESTS):] == list(updater.QA_TARGET_TESTS)
+
+
+def test_preserve_customer_listener_or_telegram_only():
+    assert updater.existing_listener({}) == ("", 0)
+    assert updater.existing_listener({"MINIAPP_PORT": "0"}) == ("", 0)
+    assert updater.existing_listener({"MINIAPP_URL": "https://my.domain/miniapp/", "MINIAPP_PORT": "8199"}) == (
+        "https://my.domain/miniapp/", 8199)
+    with pytest.raises(updater.UpdateError):
+        updater.existing_listener({"MINIAPP_URL": "https://my.domain/miniapp/"})

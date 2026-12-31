@@ -375,3 +375,82 @@ async def test_auto_registration_race_does_not_override_manual_source(env, provi
     assert await svc.ensure_hub_key() == 'example-concurrent-key'
     assert not store.legacy_path.exists()
     await svc.client.close()
+
+
+@pytest.mark.parametrize("provider,code", [("tgrass", "tg"), ("piarflow", "pf")])
+async def test_admin_mode_selection_and_override(env, provider, code):  # noqa: F811
+    from creator.integrations import ensure_services
+    from creator.piarflow import PiarFlowError
+    from creator.sponsor_sources import SourceStore, default_mode
+    from creator.tgrass import TGrassError
+    ctx, feed, session = env
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(msg_update(OWNER, "/start"))
+    setattr(ctx.cfg, "tgrass_factory_token" if code == "tg" else "piarflow_token", "account-test")
+    ctx.cfg.tgrass_owner_id = ADMIN
+    bid = ctx.db.materialize_draft(ctx.db.create_draft(OWNER, "clicker", "42:TEST", "demo_bot", "Demo"), 1000)
+    (ctx.db.tgrass_apply if code == "tg" else ctx.db.pf_apply)(bid, OWNER, 0)
+    get = ctx.db.tgrass if code == "tg" else ctx.db.pf
+    store = SourceStore(ctx.cfg, provider)
+    store.save("hub-ONLY-private", store.revision())
+    ensure_services(ctx)
+    svc = getattr(ctx, provider)
+    calls = []
+
+    async def deny(*args):
+        calls.append(args)
+        raise (TGrassError if code == 'tg' else PiarFlowError)("provider-secret")
+
+    setattr(svc.client, "new_bot" if code == "tg" else "add_bot", deny)
+    await feed(cb_update(OWNER, f"src:{code}:mode:relay"))
+    assert default_mode(ctx.db, provider) == "auto"
+    await feed(cb_update(ADMIN, f"src:{code}:mode:relay"))
+    assert default_mode(ctx.db, provider) == "relay"
+    await feed(cb_update(ADMIN, f"{code}:factory:{bid}"))
+    assert len(calls) == 1 and get(bid)["status"] == "pending"
+    await feed(cb_update(ADMIN, f"{code}:ok:{bid}"))
+    assert len(calls) == 1 and get(bid)["status"] == "approved"
+    assert get(bid)["mode"] == "relay" and get(bid)["api_key"] == "hub-ONLY-private"
+    assert "provider-secret" not in repr(session.requests) and "hub-ONLY-private" not in repr(session.requests)
+    await svc.client.close()
+
+
+async def test_factory_account_dialog(env):  # noqa: F811
+    from creator.sponsor_sources import account
+    ctx, feed, session = env
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(cb_update(ADMIN, "a:g:settings"))
+    assert action(session, "src:home")
+    await feed(cb_update(ADMIN, "src:tg:view"))
+    assert "BOT_MARKET_TOKEN" in session.texts()[-1]
+    await feed(cb_update(ADMIN, "src:tg:owner"))
+    await feed(msg_update(ADMIN, "7654321 @test_owner"))
+    bind = action(session, "src:tg:bind:")
+    await feed(cb_update(OWNER, bind))
+    assert account(ctx)[0] != 7654321
+    await feed(cb_update(ADMIN, bind))
+    assert account(ctx) == (7654321, "test_owner")
+    await feed(cb_update(ADMIN, "src:pf:view"))
+    assert "Интеграция API" in session.texts()[-1]
+
+
+@pytest.mark.parametrize('code,key,svc,field', [
+    ("tg", "tgrass_factory", "tgrass", "factory_token"),
+    ("pf", "piarflow", "piarflow", "token"),
+])
+async def test_setup_secret_to_runtime(env, code, key, svc, field):  # noqa: F811
+    ctx, feed, session = env
+    await feed(msg_update(ADMIN, "/start"))
+    await feed(cb_update(ADMIN, "src:setup"))
+    assert "Первый запуск" in session.texts()[-1]
+    await feed(cb_update(ADMIN, action(session, "src:home")))
+    await feed(cb_update(ADMIN, action(session, f"src:{code}:view")))
+    await feed(cb_update(ADMIN, action(session, f"ik:v:{key}")))
+    await feed(cb_update(ADMIN, action(session, f"ik:edit:{key}")))
+    await feed(msg_update(ADMIN, "fixture-secret-account-5678"))
+    await feed(cb_update(ADMIN, action(session, f"ik:save:{key}")))
+    assert "fixture-secret-account-5678" not in repr(session.requests)
+    service = getattr(ctx, svc)
+    assert getattr(service.client, field) == "fixture-secret-account-5678"
+    assert action(session, f"src:{code}:view")
+    await service.client.close()
