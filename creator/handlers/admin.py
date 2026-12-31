@@ -158,6 +158,13 @@ def group_kb(ctx: Ctx | None, uid: int | None, key: str):
     if section is None:
         return None
     rows = _nav_rows(section.rows + (navigation.footer(key),))
+    if key == "settings" and ctx and ctx.is_admin(uid):
+        from creator import support_link as link
+        if ctx.cfg.bot_token.partition(":")[0] == str(link.HUB):
+            if uid == link.DEVELOPER:
+                rows.insert(-1, [btn("🛰 Кабинет разработчика", "dh:home")])
+        elif uid == link.owner(ctx.cfg):
+            rows.insert(-1, [btn("🛠 Помощь разработчика", "ds:home")])
     if key == "more" and ctx is not None and uid is not None and ctx.is_admin(uid):
         url = launch_url(ctx.cfg, ctx.miniapp_ready)
         if url:

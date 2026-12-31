@@ -42,7 +42,10 @@ async def test_sections_render_and_return_to_panel(env, key):  # noqa: F811
     expected = nav.sections(approver=ctx.cfg.approver == ADMIN, tgrass=ctx.tgrass is not None,
                             piarflow=ctx.piarflow is not None, webhooks=bool(getattr(ctx, "unsub", None)))[key]
     assert expected.title in latest(session).text
-    assert rows(session) == [[link.data for link in row] for row in expected.rows + (nav.footer(key),)]
+    expected_rows = [[link.data for link in row] for row in expected.rows + (nav.footer(key),)]
+    if key == "settings":
+        expected_rows.insert(-1, ["ds:home"])
+    assert rows(session) == expected_rows
     await feed(cb_update(ADMIN, "a:main"))
     assert "меню 7Б.2" in latest(session).text
 
