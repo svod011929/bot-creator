@@ -410,3 +410,48 @@ def test_control_center_empty_and_access(env):
     with pytest.raises(miniapp_views.AccessDenied):
         project(env, ADMIN, "admin_home")
     assert db.scalar("SELECT COUNT(*) FROM users") == 3
+
+
+async def test_runtime_creator_name_is_escaped_in_all_slots(env):
+    from types import SimpleNamespace
+
+    from deploy.update_release import matches_asset
+
+    async def gate(uid):
+        return True
+
+    profile = SimpleNamespace(first_name='Stars <i> & Co', username='private_fixture')
+    app = miniapp.make_app(*env, gate, profile=profile)
+    async with TestClient(TestServer(app)) as client:
+        response = await client.get('/miniapp/')
+        assert response.status == 200
+        body = await response.read()
+        escaped = b'Stars &lt;i&gt; &amp; Co'
+        assert body.count(escaped) == 5
+        assert b'DDDC' not in body and b'private_fixture' not in body and TOKEN.encode() not in body
+        path = miniapp.ASSETS / 'index.html'
+        assert matches_asset(path, body)
+        assert not matches_asset(path, body + b'bad')
+        assert not matches_asset(path, body.replace(escaped, b'<script>'))
+        assert not matches_asset(path, body.replace(escaped, b'Other', 1))
+
+
+async def test_telegram_name_refresh_is_cached_and_survives_failure():
+    from types import SimpleNamespace
+
+    calls = []
+
+    async def refresh():
+        calls.append(True)
+        if len(calls) > 1:
+            raise TimeoutError
+        return SimpleNamespace(first_name='Новое имя ⭐')
+
+    title = miniapp.CreatorTitle(SimpleNamespace(first_name='Мой бот'), refresh)
+    assert await title.get() == 'Мой бот' and not calls
+    title.next_check = 0
+    assert await title.get() == 'Новое имя ⭐'
+    assert await title.get() == 'Новое имя ⭐' and len(calls) == 1
+    title.next_check = 0
+    assert await title.get() == 'Новое имя ⭐' and len(calls) == 2
+    assert await miniapp.CreatorTitle(None, None).get() == 'Креатор'

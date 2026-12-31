@@ -181,7 +181,10 @@ async def run() -> None:
                 return True
 
             try:
-                miniapp_runner = await start_miniapp(db, cfg, web_gate, supervisor=sup, ops=ctx.ops)
+                miniapp_runner = await start_miniapp(
+                    db, cfg, web_gate, supervisor=sup, ops=ctx.ops,
+                    profile=me, refresh_profile=bot.get_me,
+                )
                 ctx.miniapp_ready = True
                 log.info("Mini App: listener started")
             except Exception:  # noqa: BLE001 - optional feature; never log URL/credentials/exception contents
