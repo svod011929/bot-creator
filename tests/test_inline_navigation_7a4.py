@@ -1,4 +1,5 @@
 """Inline-only menus and private navigation through the real Telegram dispatcher."""
+import ast
 from pathlib import Path
 
 import pytest
@@ -60,8 +61,23 @@ def test_creator_main_menu_inline():
         assert ('a:main' in callbacks) == admin
 
 
-def test_no_runtime_reply_keyboard_constructors():
+def test_only_native_chat_picker_uses_a_temporary_reply_keyboard():
     root = Path(__file__).resolve().parents[1]
     for folder in ('child', 'creator'):
         for path in (root / folder).rglob('*.py'):
-            assert 'ReplyKeyboardMarkup' not in path.read_text(encoding='utf-8'), str(path.relative_to(root))
+            source = path.read_text(encoding='utf-8')
+            if path == root / 'creator' / 'handlers' / 'subscription.py':
+                # Telegram request_chat is only available on a reply keyboard.
+                picker = next(node for node in ast.parse(source).body
+                              if isinstance(node, ast.FunctionDef) and node.name == 'picker')
+                assert source.count('ReplyKeyboardMarkup') == 2  # import and one call
+                assert ast.get_source_segment(source, picker).count('ReplyKeyboardMarkup(') == 1
+            else:
+                assert 'ReplyKeyboardMarkup' not in source, str(path.relative_to(root))
+
+    from creator.handlers.subscription import picker as chat_picker
+
+    keyboard = chat_picker({})
+    assert keyboard.one_time_keyboard
+    assert [b.request_chat.chat_is_channel for b in keyboard.keyboard[0]] == [True, False]
+    assert len(keyboard.keyboard) == 2 and [b.text for b in keyboard.keyboard[1]] == ['/cancel']
