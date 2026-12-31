@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import html
 import json
 import os
 import pwd
@@ -831,6 +832,28 @@ def protective_headers(headers):
             and any(' '.join(value.split()) == PROBE_CSP for value in headers.get_all('Content-Security-Policy', [])))
 
 
+def matches_asset(path, body):
+    """Allow only escaped title text in known HTML slots. Compare every other byte."""
+    if path.name != "index.html":
+        return hashlib.sha256(body).hexdigest() == digest(path)
+    template = path.read_bytes()
+    marker = "Креатор".encode()
+    if marker not in template:
+        return body == template
+    before, _, suffix = template.partition(marker)
+    if not body.startswith(before):
+        return False
+    tail = suffix.split(b"<", 1)[0] + b"<"
+    raw, sep, _ = body[len(before):].partition(tail)
+    if not sep or not raw or len(raw) > 1024:
+        return False
+    try:
+        title = html.unescape(raw.decode("utf-8"))
+    except UnicodeError:
+        return False
+    return len(title) <= 128 and template.replace(marker, html.escape(title).encode()) == body
+
+
 def miniapp_probe(url, release, *, full=True, timeout=3):
     """Verify served bytes and fail-closed auth without any real initData or user data.
 
@@ -852,7 +875,7 @@ def miniapp_probe(url, release, *, full=True, timeout=3):
                 if name == 'index.html' and f'Веб-кабинет {release}'.encode() not in body:
                     return False
                 if full and (not protective_headers(res.headers) or res.headers.get_content_type() != content_type
-                             or len(body) > 2_000_000 or hashlib.sha256(body).hexdigest() != digest(assets / name)):
+                             or len(body) > 2_000_000 or not matches_asset(assets / name, body)):
                     return False
         if full:
             origin = MINIAPP_URL.removesuffix('/miniapp/')

@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import hmac
+import html
 import json
 import logging
 import re
@@ -152,8 +153,31 @@ async def protected_headers(request, handler):
     return response
 
 
+class CreatorTitle:
+    """One public Telegram display name per instance. Never return other profile fields."""
+    def __init__(self, profile, refresh):
+        self.name = self.display(profile) or "Креатор"
+        self.refresh = refresh
+        self.next_check = time.monotonic() + 60
+
+    @staticmethod
+    def display(profile):
+        return " ".join((getattr(profile, "first_name", "") or "").split())[:128]
+
+    async def get(self):
+        if self.refresh and time.monotonic() >= self.next_check:
+            # Claim the refresh before awaiting so concurrent visitors use the last valid name.
+            self.next_check = time.monotonic() + 60
+            try:
+                profile = await asyncio.wait_for(self.refresh(), timeout=2)
+                self.name = self.display(profile) or self.name
+            except Exception:
+                pass  # Telegram may be unavailable. Keep the last known public display name.
+        return self.name
+
+
 def make_app(db: DB, cfg: Config, gate_check: GateCheck, *, supervisor: Supervisor | None = None,
-             ops: OpsMonitor | None = None) -> web.Application:
+             ops: OpsMonitor | None = None, profile=None, refresh_profile=None) -> web.Application:
     """Single POST endpoint, fixed response shapes; access is re-checked after awaits."""
     url = public_url(cfg.miniapp_url)
     if not url or not cfg.bot_token:
@@ -173,11 +197,16 @@ def make_app(db: DB, cfg: Config, gate_check: GateCheck, *, supervisor: Supervis
     types.update({"rs29.html": "text/html", "rs29.js": "application/javascript", "rs29.css": "text/css"})
     assets = {name: (ASSETS / name).read_bytes() for name in types}
 
+    title = CreatorTitle(profile, refresh_profile)
+
     async def static(request):
         name = request.match_info.get("asset", "index.html")
         if name not in types:
             raise web.HTTPNotFound
-        return web.Response(body=assets[name], content_type=types[name], charset="utf-8")
+        content = assets[name]
+        if name == "index.html":
+            content = content.replace("Креатор".encode(), html.escape(await title.get()).encode())
+        return web.Response(body=content, content_type=types[name], charset="utf-8")
 
     async def api(request):
         if request.headers.get("Origin") != origin or request.content_type != "application/json":
@@ -269,11 +298,13 @@ def make_app(db: DB, cfg: Config, gate_check: GateCheck, *, supervisor: Supervis
 
 
 async def start(db: DB, cfg: Config, gate_check: GateCheck, *, supervisor: Supervisor | None = None,
-                ops: OpsMonitor | None = None) -> web.AppRunner:
+                ops: OpsMonitor | None = None, profile=None, refresh_profile=None) -> web.AppRunner:
     """Bind only to loopback; a dedicated HTTPS reverse proxy is required."""
     if not 1 <= cfg.miniapp_port <= 65535:
         raise ValueError("Invalid Mini App port")
-    runner = web.AppRunner(make_app(db, cfg, gate_check, supervisor=supervisor, ops=ops), access_log=None, shutdown_timeout=8)
+    application = make_app(db, cfg, gate_check, supervisor=supervisor, ops=ops,
+                           profile=profile, refresh_profile=refresh_profile)
+    runner = web.AppRunner(application, access_log=None, shutdown_timeout=8)
     await runner.setup()
     try:
         await web.TCPSite(runner, "127.0.0.1", cfg.miniapp_port).start()

@@ -380,7 +380,7 @@
     if (active === "home") {
       const wallet=el("section",null,"wallet-hero");wallet.setAttribute("aria-label","Баланс кабинета");
       const brand=el("div",null,"wallet-brand"), logo=document.querySelector(".brand-mark svg").cloneNode(true);
-      logo.classList.add("wallet-mark");brand.append(logo,el("span","DDDC / WALLET"));
+      logo.classList.add("wallet-mark");brand.append(logo,el("span","КОШЕЛЁК"));
       const balance=el("div",null,"wallet-main"), amount=el("strong",d.balance??"Нет данных","wallet-value");
       if(lastBalance!==null&&lastBalance!==d.balance)amount.classList.add("balance-change");lastBalance=d.balance??null;
       balance.append(el("span","Баланс кабинета","wallet-label"),amount);
@@ -969,7 +969,7 @@
   function designPreview(parent, rows, value) {
     parent.replaceChildren();
     const phone=el("div",null,"design-phone");
-    phone.append(el("small","DDDC CREATOR / TELEGRAM PREVIEW"),el("h3","Меню вашего бота"));
+    phone.append(el("small","ПРЕДПРОСМОТР В TELEGRAM"),el("h3","Меню вашего бота"));
     let sizes=rows.map(r=>r.length);
     if(value.mode==="compact")sizes=Array(Math.ceil(value.order.length/2)).fill(2);
     if(value.mode==="focus")sizes=[1,...Array(Math.floor(value.order.length/2)).fill(2)];

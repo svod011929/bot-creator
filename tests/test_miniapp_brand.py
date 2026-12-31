@@ -10,9 +10,11 @@ ASSETS = Path(__file__).resolve().parents[1] / 'creator' / 'miniapp_static'
 
 def test_brand_and_release_assets():
     html = (ASSETS / 'index.html').read_text()
-    assert f'<title>DDDC Creator · Веб-кабинет {RELEASE}</title>' in html
+    assert 'DDDC' not in html and 'DDDC' not in (ASSETS / 'app.js').read_text()
+    assert 'id="creator-title"' in html
+    assert f'<title>Креатор · Веб-кабинет {RELEASE}</title>' in html
     assert f'style.css?v={RELEASE}' in html and f'app.js?v={RELEASE}' in html
-    assert f'<footer>DDDC Creator · {RELEASE} ·' in html
+    assert f'<footer>Креатор · {RELEASE} ·' in html
     assert 'id="splash"' in html and 'class="splash" aria-hidden="true"' in html
     assert 'trace-one' in html and 'trace-two' in html and 'trace-three' in html
     assert 'mark-core' in html and 'id="notice" role="status"' in html

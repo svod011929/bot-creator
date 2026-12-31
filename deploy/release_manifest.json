@@ -65,6 +65,7 @@
     "d26dede5278c68a3adb5a945f24c65cb67cb500a599d4fd2df2346b6e0ae994a": "7A.17",
     "d2d96f5a3e415fd7e91127a432ea81d3c01654801ed1798d2ab5a5e0b5d609b4": "7A.16",
     "d455fb5e5701220dfe8f10ded6376c474139c17e2e75c03ed144fc3c2e53fb28": "7A.6",
+    "d4686c69c6ce136467583879d408b42b38132e21001b8ab8f5ca032d1b911da1": "7B.4",
     "d8df9f19c03cce88e745980320aa55bc32a84640086f18849291c938cb77823b": "6D",
     "e1e6857bde915a7b19cb54acb236ec3668909156ae1ccc8f566cd26a8077dd11": "7A.26",
     "eeede6b2f8b46fecbb234de9c6168d6422dc0a6583db0432bcbb248759e992bd": "2D",
@@ -82,7 +83,7 @@
     ".gitignore": "e523e8cae516928108ec214ad38bb8edfafbdb0021e9b93a88eec7a94a71baa6",
     "AI_AUDIT_TASK.md": "a684734dec80d44e360f68f77dd97bb1941b357017cf94d16ec7a7c3ad3dc95a",
     "AI_RULES.md": "394e6af2019dfbfa04bd39b8a5ec430238c84dbce4349f2a8ccd55c6f44a7622",
-    "CHANGES.md": "c0e44729bd704413f9352e6bd9e7bacf70a93d6158ccec0983bead7e34cf458a",
+    "CHANGES.md": "a8654d82ec046dd33edcd6d2e5a11fbe6abf1ff1d6d426f8a7062e24f3ff2bd8",
     "DESIGN.md": "6724975dbec73de96b8bbc9e3af9e2e73b6766d3d6f945e26bb5ea1a65481d23",
     "README.md": "90a3acf5ff3d593cce69f18cc8aa26b7785b2b04c9cc07c7628fe81b57d15949",
     "STAGE10_CHANGES.md": "e040cea6b14a7645e50af5740583f7bcb4ba532baad0aaa909d78c43fc4daf7a",
@@ -177,7 +178,7 @@
     "child/workspace.py": "b9239bfc5a900010c29f233aa052048d7dfa877accda58b3c7e019fedee8d8ca",
     "config.example": "173a5e8aa00cb88bfefdd1ee91f9b9fd295406b9078cac6b3ac8f7903184d167",
     "creator/__init__.py": "826bf9713b1a57e31708b07440aa9d898a7bc4aa11dee5434ccc2f3382a95227",
-    "creator/__main__.py": "a4043b9ba1bf029a21c669f51375ba7b12101fdb5a5f2295121f364aa9ab0238",
+    "creator/__main__.py": "2c87ba898b71ac97de732e04ba5662aa94409d62e08d93c5c7c6947bf8ba591c",
     "creator/ad_network.py": "4076e29f3e1507dd51a9708c30ad7e2f55b084261d23cb13b750b95b4c6fcbc3",
     "creator/ad_network_ui.py": "a43525a736ce181c69c291835814885b5a5125882587e22a83c215eaab1b0b2d",
     "creator/admin_desk.py": "66f83653a6f5e252395a292d69d3c57479ee118f1b3d41b155aa05db4e8c2f80",
@@ -269,7 +270,7 @@
     "creator/mgram_factory.py": "7fb9a2921c7b5cb02c5fbe17264aff799e834db3ae8ca3c7abf13082fbe1f009",
     "creator/mgram_hub.py": "631fd87345e15242a5706b277f33a18e5a6c9353940c41c52688dc4e37440ac9",
     "creator/mgram_tasks.py": "0c8586d34d9184f77c3ec6cd9b4be1183a7a49194486f1211f0077ccaf468d7c",
-    "creator/miniapp.py": "d8a1689ecdf7d2492e43ab40cc5358a21e65f84bb7c670ca297a20ae7a3f43e9",
+    "creator/miniapp.py": "7335df9b0380e4bdcd08faf652d523bc148ec136c48ba761cd1171a81b2ce4fe",
     "creator/miniapp_admin_runtime.py": "63b8ef1fb393db82f2bf4b75a4481461cc3f7276faee09d80f011ffb61b90807",
     "creator/miniapp_analytics.py": "8b1f16432bf67974326ef8332bbda6c5cfcc5f2af616a63d38d8e12c6428b868",
     "creator/miniapp_design.py": "3fc79cbf805de224206809d918e806df53755723fdb3a582c6d97b2e094948df",
@@ -278,12 +279,12 @@
     "creator/miniapp_runtime.py": "324ede6609039073d915ae7ab66976e9ef8e81a1a7923dc69b9f157696aa77b5",
     "creator/miniapp_security.py": "f58221d3fd3cec6de844a517d7f5e5ec3aafc5cab58672cb8a31aa9cf3bddc06",
     "creator/miniapp_settings.py": "5b6dd1bab02d98be6003a35ba9a26b07ea5bf33886ee67fdef72a9bc4675354c",
-    "creator/miniapp_static/app.js": "f4c28a33f1e285ab006e86ef6f19c8376faa435aa87656da15226cc65aba0f52",
-    "creator/miniapp_static/index.html": "5fae186f09ca67969eb985b6622f37baaecf9f768f4458b3e5b80e0fd6bb299f",
+    "creator/miniapp_static/app.js": "f1c7f33b6eb36077b0c089ee771f783ab669e88e45b51cfb84d0234a82bfbe70",
+    "creator/miniapp_static/index.html": "43f11edb8e146a4098e7a536978b4b758306023e3c222bcf07618dca1d6989b9",
     "creator/miniapp_static/rs29.css": "a4bfef36b3d9ff3ad11ba7e53392a503ce72a9dfee8e6104c845fd7026c663ce",
     "creator/miniapp_static/rs29.html": "32c29d7eba25d549e2e9613d442abb4670ec9b5d2044aea5d95a078c5a03fac0",
     "creator/miniapp_static/rs29.js": "b0688ce7c6fef24b64d65755b61af9e2d3c19d8a5d4901f02176ece7e4858139",
-    "creator/miniapp_static/style.css": "e6c08539c26a827283b0a909256edcc7487b6aa087acf7fa5da5b4d6064a457b",
+    "creator/miniapp_static/style.css": "63c6b217cac521614ac382c8b223fea8720f63b1df90f446e3d4f6549bd4c23c",
     "creator/miniapp_views.py": "6970f3d9ecf2341f2bd228957bdff4bb093db4d6f013d8de51fb1ca18d0094ab",
     "creator/monetization.py": "5a10ac9e82d6c8310f0deb57e8fa310a8e24f352b0f8be6601b9dce6927919c5",
     "creator/monetization_analytics.py": "c24484f2abed2a92d88e129cd7e34b29eef8f84f33924f6f0e597d42195a6bee",
@@ -330,7 +331,7 @@
     "deploy/bot-creator-backup.service": "3440b395e67af43c5516ce76c92f0422de1f766c7a6d1616d5f7d89d260a7955",
     "deploy/bot-creator-backup.timer": "ac4cc8f3569923e9bf7a22ffcc4145a60adab0aac3dff578c2aa2c3ac28c174d",
     "deploy/bot-creator.service": "3578c292262c880cd2d5bfcff46a48673fc6b0177f6e76fdb8fc19db85d380b2",
-    "deploy/update_release.py": "5f95d13171abacb38526d11e5843a94e8fee490e2b2f2d76d48632b88fe7eaf9",
+    "deploy/update_release.py": "afcce34c15b647e675d938ece9e94ef80db45449545a1447e1260cf57db22033",
     "docs/ADMIN_NAVIGATION_2_1_2026-12-12.md": "6751076f35abd8035c4b7cf003fd19d202d70191e5b0480204ca9f51a123e177",
     "docs/ADMIN_OPERATING_MODEL.md": "b5d53974dfe5b176c616f7a35c747ff4f61886ef85c60a763676b4f76aebb2b1",
     "docs/ADMIN_STAGE2A_2026-12-12.md": "43d5d8998a543d9c5cd7c81e3a1d9a4cb7f90d2c267661dd4ffbc29a51650e7b",
@@ -430,7 +431,7 @@
     "tests/test_bot_setup.py": "a2cac24ee871debcadc771dc1073944b5370379f9a6c3d4281ce82f2682275c5",
     "tests/test_bot_stats.py": "24c97182d3a9edfac8c82ebba6a57f1e573a954434f2763f72c8424ecf008546",
     "tests/test_child_b3.py": "9efa590cec97266a2d7b87db8b07379342273be4386387e89d4376e83f843ae7",
-    "tests/test_child_bots.py": "02ba7a73474c6a091e0513d688d9c0382d4f3340aa12254ce78d62e39c717abb",
+    "tests/test_child_bots.py": "fc19d701e2bcd75fda39aaa5d023f3f3bc692701527ce112830bbc72a591fa35",
     "tests/test_child_commands.py": "e1b2e1d7d5f5b720fe61d8151dd2ee746806670da1dc36b9b8d0f8ad4f7ec8e3",
     "tests/test_child_lavepay_payouts.py": "9aca3f60b5c80c6f57c075d6bfe12f10e22f8866d37dc933c847a3643a022a8a",
     "tests/test_child_money.py": "31303d3876eb01482c548ec1324fb3f56529672b52e302ffa67dd06cc366a38a",
@@ -475,7 +476,7 @@
     "tests/test_help_contacts.py": "0aece04a4855d049f4191a28029fb8f06c094fdbf1fb55fe4db7126d727ebd83",
     "tests/test_hotfix_711.py": "dcb0085f522a47b7f03cc090a812e2f011cdec3707800a9e6b8fffeddf8843bd",
     "tests/test_income21.py": "92c66df94ebadad84749bfe529d1e6f687f81ec7bb3b69f24742fc1cf63de950",
-    "tests/test_inline_navigation_7a4.py": "573ba5924585f4edf7e73334c0b64fd1ea2cce1b3c2d6ac1b24c4e65dbbe5531",
+    "tests/test_inline_navigation_7a4.py": "4ad5423282fe8933a416519884f327117f5cd97fd5335c5ca24c92f9f28e5901",
     "tests/test_integration_keys.py": "f4c1fec75b0e6ada473ecf8ebee95e5e4d76ec387b79a62364ccabdf57989e00",
     "tests/test_lavepay.py": "3027a562158a7a8bcd4c27d6b20a530147b46cc308d6f555650bf7bbfc2e0433",
     "tests/test_menu23.py": "c7cf6696905b7476a96b452c6f6e7147c52d86ab763ddfa80f51bfe3b8c5c329",
@@ -487,10 +488,10 @@
     "tests/test_mgram_microtasks.py": "1a265187c215678fda7cd7f138af2af3fb14c404c1abf07f2718285462a36594",
     "tests/test_microtasks.py": "bf3917fd83687186ff67f83e1bd2b10bf5b3ca27292bd791bf33c2c7d738b7e6",
     "tests/test_microtasks_76.py": "71eaccfc8bdc1c496cc8453c9d46755aee583348ab5e9a6570b1750cb76a29cc",
-    "tests/test_miniapp.py": "593f48042f7a2fb7dec2ba2435edfe6dc3de56827bdbafaee2e527442c35c942",
+    "tests/test_miniapp.py": "9609e49959d1656e5d0588283b7314f044f8b59a385761b0a236bb6d132a2ea0",
     "tests/test_miniapp_admin_runtime.py": "3af1d36cb3d3f50a1091d8317a7c938f471b7d8b43768a13ddef8b41d737fdb0",
     "tests/test_miniapp_analytics.py": "669706496f85a630448b394e38e8cf05bf61d22fde59377dd2361169bb51a860",
-    "tests/test_miniapp_brand.py": "e72f1095da9bfe05213d46c9922be24c503067d34715ac346c0548b94e113109",
+    "tests/test_miniapp_brand.py": "66ddc0debe7cf046098a57523f7f05b4f84fda4157d4b6ce92a67fd06a198075",
     "tests/test_miniapp_crm.py": "872a3c664cd386b386b6baf0e70177bec2ea946aff759e01fccd9cbe1bd2b70c",
     "tests/test_miniapp_design.py": "7f38384e904f406f24a5458af2731a5ea44b1b5e51a06f0aba2cf0a152dee9d5",
     "tests/test_miniapp_finance.py": "cfeb07f0e0c8e455b0b0845480881dcb07a2875e16b517e0cbe3915930a60ef6",
@@ -648,7 +649,8 @@
       "ac965fc5400ee2c9ed0516b3ec0ef45bbc57cd2f59d1c6024fb8d1c94d4b81b6",
       "dfc53c30dda87803eeb1ffe73754ba74d0ce31ecf14874c3cee3c814a1c86938",
       "74a8ae50e17b0449e95f85c79c9d50e5b82750eeb909c1295eb35ce1003d25a5",
-      "90e5c96dc144ac9bacff425245fed4f2a6aeb7f1c363aecc10aecd34f4a85970"
+      "90e5c96dc144ac9bacff425245fed4f2a6aeb7f1c363aecc10aecd34f4a85970",
+      "c0e44729bd704413f9352e6bd9e7bacf70a93d6158ccec0983bead7e34cf458a"
     ],
     "CLAUDE.md": [
       "e6d77ef04fba645ef6b769a1f4fcdaa1f7f2a7114e5ae73e8be255e5ba6fcfd2"
@@ -690,7 +692,8 @@
       "e10169240f085ca2624710fd5eee6918acf43aa07c3b32e26bca8725db614697",
       "f68868c5cc80d408a499f2b1ea8d14c8e730e79820250e2e1e1bf1fce0958881",
       "f023e0bc7a1b344975c4dab25b8450b4637d9097bab313d52ef9c4e68a3d6ba4",
-      "f99dd8eeb1ede9280783e5403306e70a9837c5625effe5fd0e544e1ba089787f"
+      "f99dd8eeb1ede9280783e5403306e70a9837c5625effe5fd0e544e1ba089787f",
+      "90a3acf5ff3d593cce69f18cc8aa26b7785b2b04c9cc07c7628fe81b57d15949"
     ],
     "README_ARCHIVE.md": [
       "c17916ba331716d149fab0627c50c663c7f5bbc6b5c403190d29157b49f4cc0a"
@@ -820,7 +823,8 @@
       "ef12afa75523cdf6cdf3651ff3e88829228bb1a5702ec42478b1803d46603b77",
       "73169fac0656328b12104060e854e2c349c59871b85357c8de44346f068938d3",
       "fee6686e7412943518d05eafb425634f47a7b61c19b907066292b8ce979e99b3",
-      "0725d632948675d62537b723d24d558164c401787746ea344555ec80b3b0bd5c"
+      "0725d632948675d62537b723d24d558164c401787746ea344555ec80b3b0bd5c",
+      "db02f06fa9442e8d8ee837525cc1b475389eba6cab185003b84dbc672e01fd4f"
     ],
     "child/db.py": [
       "32f5f5231c524b3d411b7c5c767013a2f738e273a123aefc19a67fee294febff",
@@ -1013,7 +1017,8 @@
       "5cf93592a6e5583e6ef327c513fd93b6ece7a6dc24183d71f93fd19f4e31a105"
     ],
     "child/subscription.py": [
-      "d44151e8b1815cafead1a970f82ece31c82e8f49895fd17567895be0e653d991"
+      "d44151e8b1815cafead1a970f82ece31c82e8f49895fd17567895be0e653d991",
+      "60b3d5aea8f1436f2a383071e5f6c6e98f8fa22aeaee6ec28074f7dd72681c4a"
     ],
     "child/task_admin.py": [
       "42550c4275b9fc67c11285d0201373a03f043f2fd4e88381012fe6f57575ef1c"
@@ -1166,7 +1171,8 @@
       "a43525a736ce181c69c291835814885b5a5125882587e22a83c215eaab1b0b2d"
     ],
     "creator/admin_desk.py": [
-      "5ffa7ae4df63849aa3340fc016f35767b088fe3399d76a3939f337bd5f695986"
+      "5ffa7ae4df63849aa3340fc016f35767b088fe3399d76a3939f337bd5f695986",
+      "66f83653a6f5e252395a292d69d3c57479ee118f1b3d41b155aa05db4e8c2f80"
     ],
     "creator/admin_navigation.py": [
       "8becdc6c66ea4102aa24a5b3a16f11125e324ccc1c33616b3cc4f10270a72946",
@@ -1177,7 +1183,8 @@
       "f7356964e9f1f1125cc5e4379ff8b6db3dcd56f1f02c80ddcf3569fed3f5079f",
       "1d2aa1d971fa4f45196fdab2ebd043f8838b693c893bede06bcfc3e88cf752a8",
       "5f8bffa90081c142b7d6f55bbcfb979c1b72f09af24e7e06054d985f9bd2977b",
-      "cfedc911d4c2354904aacf9fa9fdc67924ed3e7989060dd7cd7873683cd7c641"
+      "cfedc911d4c2354904aacf9fa9fdc67924ed3e7989060dd7cd7873683cd7c641",
+      "7100929b646fc257bd29d20a284628be4307b852832134d0dcb88e54455f7c03"
     ],
     "creator/admin_overview.py": [
       "20ddf168c8b142d3393b65c52198b90194b74935ccba0ca1170bde7fe951e6a9",
@@ -1305,7 +1312,8 @@
     "creator/earnings_status.py": [
       "f1d7a0b108a8b1c99acbf22e59a44d9e8dc11ba31ae469cd924cff6e11133401",
       "f6605242151fdfedab882d804bf6e2f15ff74bc1cfd6d2712b7ceb8c920ab9e4",
-      "f8cd27df93d6cd824c019db8ebaebc83dc2754698b79cb51bd5b352c3f007002"
+      "f8cd27df93d6cd824c019db8ebaebc83dc2754698b79cb51bd5b352c3f007002",
+      "e3ad5e503fbe9ceb01888cf231428b64cab52b0e0ea606f82c97c8569aac351a"
     ],
     "creator/economics.py": [
       "751eb39c051a84ede79ee3a490019876ab243658d85fd389a9add49984d1eed8"
@@ -1453,7 +1461,8 @@
       "b23370f8813b8d7c20e6485e2cb79222260e22c26319106805595c3fe276c545",
       "48f6f5f1ab4a7c6d864a5e451ddc0c3432aea36e236fd495664a40bb54eadaea",
       "bd1c1719ba0ebe8d3779d08c6ec340c4307e10a0e85fb8dbbe15a7e33ad380b9",
-      "de11adb91c909fc6f6744c473c1d26f5219f07af24e696e57d9eb96f102635c1"
+      "de11adb91c909fc6f6744c473c1d26f5219f07af24e696e57d9eb96f102635c1",
+      "f0b15c7ea8a4a2c707709ee8e1f348812b2906ecbb78f8ff57005a7cff199cbd"
     ],
     "creator/handlers/content.py": [
       "7fa21e4c512c98bcb73a321cfed13e5dae01288b708e68008d3932c5bd1bbd6f"
@@ -1513,7 +1522,8 @@
     ],
     "creator/handlers/integration_keys.py": [
       "340a96262de2cb36916ae700230fd1c93bc694954fbadfed83ae01d659e80308",
-      "48a9b3c9f4b8a530c0e0f5ff1021963684e16f5caad951b2b880e4c3cb185ef7"
+      "48a9b3c9f4b8a530c0e0f5ff1021963684e16f5caad951b2b880e4c3cb185ef7",
+      "1da1f8478d71c176042abd2e6a9daa31c2191c0193d0553558e482497aa3a562"
     ],
     "creator/handlers/lavepay.py": [
       "f3ff1eb5f2508c37ac4afa428e8366d4c8f73e3bb2bba366a1991ea2d8170f1f",
@@ -1554,7 +1564,8 @@
     "creator/handlers/piarflow.py": [
       "20160a17458fe001b89a733c56b09905d34a0abd138677765e121d6042687996",
       "850f80faa5e953baa06b3abbece0c39b6ada2f4dff58424e5259c6238dec2ace",
-      "adf1a1af47ad5933e82a4ffd10a3e64866d647ef9e997aafd2773e0ce99f2d89"
+      "adf1a1af47ad5933e82a4ffd10a3e64866d647ef9e997aafd2773e0ce99f2d89",
+      "fc285ca48c344095ba4d390e189fe3ea8bfabe239d4b4092a704a042362651c6"
     ],
     "creator/handlers/platform_config.py": [
       "a9719fefabb8f685aa846c387ac7a8d9711dcfa92a2c0f0ed8626674a0b0a011",
@@ -1571,7 +1582,8 @@
       "53d153d4c10dd02adbaca122f7de1cfaf96e804c4b5d8b40d4c75fd9d30b7586"
     ],
     "creator/handlers/sponsor_sources.py": [
-      "3b4b8a0b815b30a6dc97a0bb2210f47835f42b3d104c4dfe32ccc5f19c46c3ea"
+      "3b4b8a0b815b30a6dc97a0bb2210f47835f42b3d104c4dfe32ccc5f19c46c3ea",
+      "8372670b0fd45d2cfc1d89e16d7a08675ebb7e3c699be999ce9b3b0cbe30735f"
     ],
     "creator/handlers/staff.py": [
       "95f4b239a7e6ca2de3ae2ff4fcf9c280c4265d22ab2fc4c5f384a6c533f168a5",
@@ -1586,13 +1598,15 @@
       "5149340f5a09340dc472ca14453e8194aab3d7a9353fbdbb042d0d4d80434840"
     ],
     "creator/handlers/subscription.py": [
-      "bc909f5850de7dc7b1ba05b02bea9ce298a7e78a9816f60dbc3987932f0471bf"
+      "bc909f5850de7dc7b1ba05b02bea9ce298a7e78a9816f60dbc3987932f0471bf",
+      "1315da2662b3dcc6ec07f4f662d2c4f0d3fe441761c38d834ee3405811895231"
     ],
     "creator/handlers/tgrass.py": [
       "4a4f3817f469250fc5b4c0dd0e2c0b8a40343324866178139cb3e93bb2d591d0",
       "4a81f16097c26b5fe979f57da4e454ecc4fbc0b978fec106ad205c4281a740f9",
       "f168f93b2e4945d0b0b5024f1e100c16ee61275498ad913cdb5019bbbba9bac8",
-      "f626b1dfb5608d3e0a6f00db675a04e0a9a8e44757b6cede83409bbd21f32668"
+      "f626b1dfb5608d3e0a6f00db675a04e0a9a8e44757b6cede83409bbd21f32668",
+      "d029ca3b6211253dc642ff141a6cee68cbd41feca26274e74b415f9e377acc90"
     ],
     "creator/handlers/webhooks.py": [
       "12bc05e2e20f06415ad2fddd287e053cacdea2be28047406c5ce1d6074ecdd46",
@@ -1803,7 +1817,8 @@
       "7e914391685ae6940ffef262be4bc8285c0174ee5c7c033ff53379daa28a56e6",
       "33c80ba4583c746949b953064338c69a1428a682bcb7191e2c9396f5601d7bfd",
       "f406d1540c6f2e0081df8c9b0ddda6ff9e2dcf922833da7dbade454798e357ba",
-      "a2cad4df131361cf9689d4815d7472339508426f8edc314d03e5a668699184c0"
+      "a2cad4df131361cf9689d4815d7472339508426f8edc314d03e5a668699184c0",
+      "5fae186f09ca67969eb985b6622f37baaecf9f768f4458b3e5b80e0fd6bb299f"
     ],
     "creator/miniapp_static/rs29.css": [
       "a4bfef36b3d9ff3ad11ba7e53392a503ce72a9dfee8e6104c845fd7026c663ce"
@@ -1894,7 +1909,8 @@
     ],
     "creator/piarflow.py": [
       "3760a42719563948d31dee602b0f390863995c6225ea3d549363869302738a66",
-      "dbbf3ccda95603eb541bddbee742423474e61ad25835774c680c57b8d2c0a57d"
+      "dbbf3ccda95603eb541bddbee742423474e61ad25835774c680c57b8d2c0a57d",
+      "3821b71c0dc234246aa711cdc5301f243451e4e4f6162d2ea522e26d0e6a0de7"
     ],
     "creator/platform_config.py": [
       "1bbb369ed060dfeb3e233133879312a6ce39f8bd12faf6af8d710c5eafb4c6cf",
@@ -1922,7 +1938,8 @@
       "78d986c2ab5248906f549ac7b7af42c26cbd0182b40de6b5fce489d09d4c9648",
       "829e802eba4a32ff32ada8833a9c3f79f5ac9807e957599f2ddeb46660b56446",
       "207f03b53ca37341256e40380810f9819b89169814bebbe5392f78bd00157e69",
-      "286ba53efdd36f6f7837f3deb85b176d58015740f2f352c05b5d905271e29988"
+      "286ba53efdd36f6f7837f3deb85b176d58015740f2f352c05b5d905271e29988",
+      "88926171f05c61c3b35272371860eca8720046ce7b2abf58f50caa4d68463caa"
     ],
     "creator/rs29_console.py": [
       "798fca91cca57db0c894ae87f3c9061a6888fa96e5b257d3dd025ca6982f91e6"
@@ -1972,7 +1989,8 @@
       "5891f446a3189bcd3d066b574d7273fc311a91e1c666a8a558a57ee7f81a132d"
     ],
     "creator/sponsor_sources.py": [
-      "a1a54e422164633c69fbed198aa37318cc08bad4037a03b7ffffe5fb4a259d53"
+      "a1a54e422164633c69fbed198aa37318cc08bad4037a03b7ffffe5fb4a259d53",
+      "18d86f42e1b6b206f51136f597d1bc2dadae97b9f19e4f7f93fc615d599f7789"
     ],
     "creator/sponsor_tasks.py": [
       "46be5de3bdd8f17a1b90b4519ba83132c0818b3fb655902539bac9d10e0e2f72",
@@ -2026,7 +2044,8 @@
       "3e8ae29c8a97f6537cb346e5fc5bc72e4d14d14e31d59ea57ac195e9fadccbe0",
       "9fdadbcdda5b901da1e65e0a267a71f7f3d9e5b5182d5d0713f0daed436be662",
       "ddd7708c27214f9b3a4238f18d5189ce74fa4baa3dd285898348e77c84c142a3",
-      "c7ec29ae207af1db53f292884ec151d61b39de706fb8c9863c243ada76a7734e"
+      "c7ec29ae207af1db53f292884ec151d61b39de706fb8c9863c243ada76a7734e",
+      "5bb8de2227f8bd9ec362d0296f65186ebbfc1724b88b714304d4577e0d11ab2c"
     ],
     "creator/ui.py": [
       "13179c348ea7e062f892972db65fb571d403c0c38de7b3b81b5215eb31e09191",
@@ -2134,7 +2153,8 @@
       "788393462d4360edae8e0db16bf8f482ae3eb1bc1aa1443ecbb3281dcbda8164",
       "6416a61daee5601b536c3c885db6bd4faa0fce9de578ae7b7740fe95447a3bbb",
       "a87848c5b5bd35bcd095ba8154a6c2f540563d22538188c8e115c92f1c0552b4",
-      "d248b08d36f2ff49a25b58f3bc5c9fd52300b8082dcc0da67ff71d05ec939d04"
+      "d248b08d36f2ff49a25b58f3bc5c9fd52300b8082dcc0da67ff71d05ec939d04",
+      "36981e67b517b8c838fb7096f826227c1ddec9ed737a365f10a6d6412b30ebf3"
     ],
     "deploy/update_release.py": [
       "055a2c291cd3c23fc84662c4600141f71d0e7f7b1d69af1f8e4d8e850217dce1",
@@ -2201,7 +2221,8 @@
       "0de34091558ed81ed710a374b264ed0b2fba68e1734416a8bc0d4cfd9f4c6f4b",
       "651e986bfb0296d7ffedd2ecbea65f1db04f46d81299ec2b810fa42ce334c257",
       "604997abcd8c7410910a265492c6e7a26b38b18213ca09f9ebd088c79b771651",
-      "71c9dc81fa554f110ea17ca33f4c7b321b1cf3607d74e9b463f23fbf5d2d9b55"
+      "71c9dc81fa554f110ea17ca33f4c7b321b1cf3607d74e9b463f23fbf5d2d9b55",
+      "5f95d13171abacb38526d11e5843a94e8fee490e2b2f2d76d48632b88fe7eaf9"
     ],
     "deploy/upload.sh": [
       "14275040ccedec17466fbba44a528993610ee9475dbfa92a2185b843d8832d20"
@@ -2507,7 +2528,8 @@
       "390686147d3243bc9026b51923c310f66a4099de1dc1a4eeb1ccf199aeb3878c",
       "63d3b27af034284b169f8c675e92df6a4204db0c81a0bc69591837184bbcd5ae",
       "8da7a0078d2ee91cf2ffbb4e84f4a74cbd225816825eb1eaa36f883dce35cd9c",
-      "31a17b00307fe94c0a8971405607c2faa306c0086dc91102009a878a3a5226ac"
+      "31a17b00307fe94c0a8971405607c2faa306c0086dc91102009a878a3a5226ac",
+      "b8baa950386e9f59439cf8efd84577c08aad5ab7404e1f29b27d9a7e3efac7d9"
     ],
     "tests/test_admin_problems_select.py": [
       "59086232c8243746e513e52b71e211e29b5b22e318c0da52f00d21eefa273211"
@@ -2766,7 +2788,8 @@
       "573ba5924585f4edf7e73334c0b64fd1ea2cce1b3c2d6ac1b24c4e65dbbe5531"
     ],
     "tests/test_integration_keys.py": [
-      "173807a1ea14ce7bab24626616c9bf48e9a75f139f9053eed154bca5ce074aa0"
+      "173807a1ea14ce7bab24626616c9bf48e9a75f139f9053eed154bca5ce074aa0",
+      "f4c1fec75b0e6ada473ecf8ebee95e5e4d76ec387b79a62364ccabdf57989e00"
     ],
     "tests/test_lavepay.py": [
       "68c77e291a83f98f8b687cbb4f5c06d837ec56017583706088fead5ad8c22d77",
@@ -2984,7 +3007,8 @@
       "dde93bf1e49e639dcf3a2358c87dbd4d86c56e086c25d17b85d0886f0556f7f0",
       "f094a79691e8172c5ed64b579eb32fc3802935ad50a265a771d5cb2aab78a0c9",
       "4c14da2c8e9947d468299ffaf6a70faac75b54a533a1f029aae27d919c162cb3",
-      "29e6f19a3e89dd51fa8f368ce9247fe1d548dac82e1ba273ea4556e82a1b38a2"
+      "29e6f19a3e89dd51fa8f368ce9247fe1d548dac82e1ba273ea4556e82a1b38a2",
+      "3080996e51ed30f11f6cefc372a34b9f7aab5a58fbb10a3305ba88f91c48978f"
     ],
     "tests/test_reliability_6h2.py": [
       "3737b25a35f91bad9723b181039dd7bbdfa09a2e7c23861777fedc8123a83b18",
@@ -3022,7 +3046,8 @@
       "24d29d659ab2052a6054615255008b22cd5740aba1ddffb360af6d96c8e1b797"
     ],
     "tests/test_sponsor_sources.py": [
-      "c54e26b114db8d088f8a5e5ff68041acbd4e156144b350c1c8c42103eac5cbf9"
+      "c54e26b114db8d088f8a5e5ff68041acbd4e156144b350c1c8c42103eac5cbf9",
+      "d891ed597019e6b9ee23016535b90b89b8a806c5b2576c5e7f7776b0d56e4a6e"
     ],
     "tests/test_staff_access.py": [
       "8e475dc5c7e66fbdaf1184ceba817941b60979a9319157248b6e24874b12544d"
@@ -3050,7 +3075,8 @@
       "e7182ca183ee152e89f3f72f5d8d613a86220269e9d1e9caf0aa04b4f51d6679"
     ],
     "tests/test_subscription.py": [
-      "2ce1c29a8acbe76ae774332c6c13d7b7636ff3a27ab5f05c229da8a44ab7f7ef"
+      "2ce1c29a8acbe76ae774332c6c13d7b7636ff3a27ab5f05c229da8a44ab7f7ef",
+      "db4476001400afdc03c30f96254dc8de4bc9963bf5f7744037b8b7d38344d7d5"
     ],
     "tests/test_subscription_core.py": [
       "3f98abe71537d454cb2047946c207668d9e3374fda2afad67274872d292b5891"
@@ -3059,7 +3085,8 @@
       "dca4300cc8df1b2457dbf13620fc1a01d72ec8d3326f97904105d8d07919e9e2"
     ],
     "tests/test_subscription_wizard.py": [
-      "ae2db886c137c18d547f8ae96f9c55e6aa9dcb1ddd5a4a66d09aa1c5e30a76d0"
+      "ae2db886c137c18d547f8ae96f9c55e6aa9dcb1ddd5a4a66d09aa1c5e30a76d0",
+      "03518b76722a76aaa7064d0bfedc784a247507ea285bf8b826ac3d44ff7bb8e5"
     ],
     "tests/test_supervisor.py": [
       "661755346bb1ad61356d5278fc3579d64c7bfbbf695c0c8303f94cdd0b6b4321",
@@ -3083,7 +3110,8 @@
       "1ae0bd5e1c8ac9ef5386b964a7d0a351e6d25e739e92d1495f3318d143e4e6a7",
       "3dbae3133fa338a6782dc79da3e8f78d8701663c1947f5cc6a103e63d1a1f7a1",
       "a924e7954b7b6062489793e1f3a00989ef5a905a01340deacf4677090c1813aa",
-      "508c1aeae8ee2fc3de1fb01fd17192da5d11f009d44666f560750fe5a7508fab"
+      "508c1aeae8ee2fc3de1fb01fd17192da5d11f009d44666f560750fe5a7508fab",
+      "4daf2b4dc4567804200703f9c7d5a2d6c98146df98abf599f7a2aa76a2dac4e7"
     ],
     "tests/test_u260_security.py": [
       "7a18f0d1cdce56a72e3e79409b4c09515f82ce9cc5239e0ed29dbe3d5de2f5bc"
@@ -3244,7 +3272,7 @@
     "pyproject.toml",
     "requirements.txt"
   ],
-  "runtime": "d4686c69c6ce136467583879d408b42b38132e21001b8ab8f5ca032d1b911da1",
+  "runtime": "ce17eecb9e23ad24d36d3f0cadc64290e67aa34247ebfe453eaae01ee6e4653c",
   "runtime_by_release": {
     "0": {
       "child/__init__.py": "533b6482eef3b32bc00a37d2ed2d9e57affc99dfd43367eb584b937911f4e82f",

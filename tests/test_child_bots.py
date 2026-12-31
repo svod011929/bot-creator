@@ -267,7 +267,7 @@ async def test_owner_admin_groups_keep_all_actions(tmp_path, bot, session):
     assert ("📢 Рассылка", "adm:bc", None) in tools
     assert ("🎯 События", None, "https://t.me/creator_bot?start=events_77") in tools
     assert ("🎨 Оформление", None, "https://t.me/creator_bot?start=pres_77") in tools
-    assert ("🔒 Настроить подписку в конструкторе", None, "https://t.me/creator_bot?start=sub_77") in tools
+    assert ("🔒 Подписка на канал или группу", None, "https://t.me/creator_bot?start=sub_77") in tools
 
 
 async def test_owner_user_filters(tmp_path, bot, session):
