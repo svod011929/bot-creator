@@ -168,6 +168,18 @@ async def run() -> None:
     log.info("Конструктор @%s запущен, поднято дочерних ботов: %s", me.username, started)
     billing = ctx.ops.launch("billing", billing_loop(ctx, notify))
     tasks.append(asyncio.create_task(alert_loop(ctx, notify_strict), name="creator:ops-alerts"))
+    from creator import support_hub, support_link
+    support_runner = None
+    if support_hub.enabled(ctx, bot.id):
+        support_hub.init(db)
+        tasks.append(asyncio.create_task(support_hub.watch(ctx, bot)))
+        try:
+            support_runner = await support_hub.listen(db)
+        except OSError:
+            log.warning("Приём отчётов недоступен. Проверьте порт 18751")
+    elif bot.id != support_link.HUB:
+        support_link.bootstrap(ctx, bot.id)
+        tasks.append(asyncio.create_task(support_link.reporter(ctx, bot)))
     miniapp_runner = None
     try:
         if cfg.miniapp_url or cfg.miniapp_port:
@@ -193,6 +205,8 @@ async def run() -> None:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), close_bot_session=False)
     finally:
         ctx.miniapp_ready = False
+        if support_runner is not None:
+            await support_runner.cleanup()
         if miniapp_runner is not None:
             await miniapp_runner.cleanup()
         billing.cancel()

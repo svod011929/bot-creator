@@ -52,6 +52,8 @@ class Ctx:
     boostly: Any = None  # creator.boostly.BoostlyService; хаб-ключ не передаётся детям
     unsub: Any = None  # creator.unsubscribe_webhooks.UnsubscribeService
 
+    support_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    support_confirm: dict = field(default_factory=dict, repr=False)
     source_inputs: dict = field(default_factory=dict, repr=False)  # expiring candidate secrets, never FSM/DB
     key_inputs: dict = field(default_factory=dict, repr=False)  # integration-key candidates, never FSM/DB
     subscription_checks: dict = field(default_factory=dict)

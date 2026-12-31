@@ -12,6 +12,7 @@ from creator.handlers import (
     create,
     crm,
     design,
+    developer,
     diagnostics,
     economics,
     engagement,
@@ -43,6 +44,7 @@ def build_routers() -> list[Router]:
     # common первым: /start, отмена и сброс состояния по кнопкам меню
     routers = [
         common.router,
+        developer.router,
         studio.router,
         content.router,
         presentation.router,
