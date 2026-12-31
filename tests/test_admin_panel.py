@@ -7,7 +7,7 @@ from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from tests.conftest import cb_update, msg_update
 from tests.test_creator_flow import ADMIN, OWNER, env  # noqa: F401
 
-MENU = ["✨ Создать первого бота", "🛒 Готовые боты", "💼 Кабинет", "❓ Помощь", "Ещё ⋯"]
+MENU = ["✨ Создать первого бота", "🛒 Готовые боты", "💼 Кабинет", "❓ Помощь", "Ещё ⋯", "Хочу такой же Креатор"]
 ADMIN_BTN = "🛠 Админ-панель"
 
 

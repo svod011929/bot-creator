@@ -335,8 +335,8 @@ class ChildApp:
                 pass
         rows = []
         if url:
-            rows.append([InlineKeyboardButton(text="📢 Подписаться", url=url)])
-        rows.append([InlineKeyboardButton(text="✅ Я подписался", callback_data="chk_sub")])
+            rows.append([InlineKeyboardButton(text="Открыть канал или группу", url=url)])
+        rows.append([InlineKeyboardButton(text="✅ Проверить", callback_data="chk_sub")])
         return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -846,13 +846,13 @@ def subscription_link(app: ChildApp) -> InlineKeyboardMarkup | None:
     if not USERNAME.fullmatch(username) or not isinstance(bot_id, int) or bot_id <= 0:
         return None
     return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
-        text="🔒 Настроить подписку в конструкторе", url=f"https://t.me/{username}?start=sub_{bot_id}"
+        text="🔒 Подписка на канал или группу", url=f"https://t.me/{username}?start=sub_{bot_id}"
     )]])
 
 
 async def subscription_redirect(message: Message, app: ChildApp):
     markup = subscription_link(app)
-    text = ("🔒 Обязательная подписка настраивается мастером в конструкторе." if markup
+    text = ("🔒 Добавьте этого бота в администраторы канала или группы. Откройте мастер в Креаторе по кнопке ниже." if markup
             else "Переход к мастеру недоступен: откройте своего бота в конструкторе.")
     await message.answer(text, reply_markup=markup)
 

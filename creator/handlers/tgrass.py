@@ -17,6 +17,7 @@ from creator.keyboards import btn, ikb, url_btn
 from creator.money import rub
 from creator.platform_config import PAUSED, PolicyError, allowed, submit_application
 from creator.services import Ctx
+from creator.sponsor_sources import MODES, default_mode
 from creator.tgrass import TGrassError
 
 log = logging.getLogger("tgrass.ui")
@@ -61,12 +62,15 @@ def app_text(ctx: Ctx, t) -> str:
     return text
 
 
-def app_kb(bot_id: int):
-    return ikb([btn("✅ Одобрить", f"tg:ok:{bot_id}"), btn("❌ Отклонить", f"tg:no:{bot_id}")])
+def app_kb(bot_id: int, ctx: Ctx):
+    default = default_mode(ctx.db, "tgrass")
+    return ikb([btn(f"✅ Одобрить · {MODES[default]}", f"tg:{default}:{bot_id}")],
+               [btn(MODES[k], f"tg:{k}:{bot_id}") for k in MODES if k != default],
+               [btn("⚙️ Настроить", "src:tg:view"), btn("❌ Отклонить", f"tg:no:{bot_id}")])
 
 
 async def owner_apply(cb: CallbackQuery, ctx: Ctx, b, mode: str | None = None) -> None:
-    """Подача заявки. mode из старых кнопок tgmod игнорируется — всегда factory-first на approve."""
+    """Подача заявки. mode из старых кнопок tgmod игнорируется — способ выбирает администратор."""
     if mode is not None and mode not in ("relay", "factory"):
         await cb.answer("Устаревшая кнопка. Откройте «💸 Доп заработок» снова.", show_alert=True)
         return
@@ -91,7 +95,7 @@ async def owner_apply(cb: CallbackQuery, ctx: Ctx, b, mode: str | None = None) -
     if t is not None:
         for admin in ctx.cfg.admin_ids:
             try:
-                await cb.bot.send_message(admin, app_text(ctx, t), reply_markup=app_kb(b["id"]))
+                await cb.bot.send_message(admin, app_text(ctx, t), reply_markup=app_kb(b["id"], ctx))
             except Exception as e:  # noqa: BLE001
                 log.info("notify admin %s failed: %s", admin, e)
     text, kb = owner_screen(ctx, b)
@@ -111,21 +115,32 @@ async def _edit(cb: CallbackQuery, text: str, kb) -> None:
 
 @router.callback_query(F.data.startswith("tg:"))
 async def decide(cb: CallbackQuery, ctx: Ctx) -> None:
-    _, action, raw = cb.data.split(":")
+    parts = cb.data.split(":")
+    if len(parts) != 3 or not re.fullmatch(r"[1-9][0-9]{0,17}", parts[2]):
+        await cb.answer("Откройте заявку заново", show_alert=True)
+        return
+    _, action, raw = parts
     bot_id = int(raw)
     t = ctx.db.tgrass(bot_id)
     b = ctx.db.bot(bot_id)
     if not t or not b:
         await cb.answer("Заявка не найдена", show_alert=True)
         return
-    if action == "ok":
+    if action == "ok" or action in MODES:
         if t["status"] not in ("pending", "disabled"):
             await cb.answer(f"Уже обработано: {STATUS.get(t['status'], t['status'])}", show_alert=True)
             return
+        if action in MODES and t["status"] != "pending":
+            await cb.answer("Откройте актуальную карточку бота", show_alert=True)
+            return
+        await cb.answer("Подключаю…")
         try:
-            await ctx.tgrass.approve(bot_id, cb.from_user.id)
+            await ctx.tgrass.approve(bot_id, cb.from_user.id, None if action == "ok" else action)
         except (TGrassError, LookupError):
-            await cb.answer("TGrass: операция не выполнена; проверьте источник и заявку", show_alert=True)
+            await cb.message.answer("Подключение не подтверждено. Проверьте ключи и статус заявки. "
+                                    "При сбое фабрики проверьте также кабинет сети.",
+                                    reply_markup=ikb([btn("⚙️ Настроить TGrass", "src:tg:view")],
+                                                     [btn("📥 Заявки", "a:tgl:pending")]))
             return
         reward = rub(ctx.tgrass.reward())
         t2 = ctx.db.tgrass(bot_id)
@@ -143,6 +158,7 @@ async def decide(cb: CallbackQuery, ctx: Ctx) -> None:
                                                      "«💸 Доп заработок».")
         except Exception:  # noqa: BLE001
             pass
+        return
     elif action == "no":
         if not await ctx.tgrass.reject(bot_id, cb.from_user.id):
             await cb.answer(f"Уже обработано: {STATUS.get(t['status'], t['status'])}", show_alert=True)
@@ -178,10 +194,8 @@ async def tg_main(cb: CallbackQuery, ctx: Ctx) -> None:
             f"📊 ОП всего: {ops}, выплачено владельцам: {rub(paid)}\n\n"
             f"Награда за ОП: {rub(ctx.tgrass.reward())}, минимум пользователей: "
             f"{ctx.tgrass.min_users()} (меняется в «💰 Цены»)")
-    if not ctx.cfg.tgrass_owner_id:
-        text += ("\n\n⚠️ Не задан TGRASS_OWNER_ID: регистрация фабрики/автохаба недоступна. "
-                 "Можно задать готовый ключ в «Источники ОП».")
-    await _edit(cb, text, ikb([btn(f"⏳ Заявки ({len(pending)})", "a:tgl:pending")],
+    await _edit(cb, text, ikb([btn("🏭 Фабрика и трансляция", "src:tg:view")],
+                              [btn(f"⏳ Заявки ({len(pending)})", "a:tgl:pending")],
                               [btn(f"✅ Подключённые ({len(approved)})", "a:tgl:approved")],
                               [btn(f"⛔ Отключённые ({len(disabled)})", "a:tgl:disabled")] if disabled else [],
                               [btn("⬅️ Подключения", "a:g:providers")]))
@@ -209,7 +223,7 @@ async def tg_list(cb: CallbackQuery, ctx: Ctx) -> None:
         await cb.answer()
         slice_ = rows[page * PAGE:(page + 1) * PAGE]
         for t in slice_:
-            await cb.message.answer(app_text(ctx, t), reply_markup=app_kb(t["bot_id"]))
+            await cb.message.answer(app_text(ctx, t), reply_markup=app_kb(t["bot_id"], ctx))
         if pages > 1:
             nav = []
             if page > 0:
@@ -262,8 +276,10 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx, bot_id: int) -> None:
         kb.append([btn("📊 7 дней", f"a:tgs:{bot_id}:7"), btn("📊 30 дней", f"a:tgs:{bot_id}:30")])
     if t["status"] == "approved":
         kb.append([btn("⛔ Отключить ОП в боте", f"tg:off:{bot_id}")])
-    elif t["status"] in ("disabled", "pending"):
-        kb.append([btn("✅ Включить" if t["status"] == "disabled" else "✅ Одобрить", f"tg:ok:{bot_id}")])
+    elif t["status"] == "pending":
+        kb.extend(app_kb(bot_id, ctx).inline_keyboard)
+    elif t["status"] == "disabled":
+        kb.append([btn("✅ Включить", f"tg:ok:{bot_id}")])
     kb.append([btn("⬅️ Назад", "a:tg")])
     await _edit(cb, "\n".join(lines), ikb(*kb))
 

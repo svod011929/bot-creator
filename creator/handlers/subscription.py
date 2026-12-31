@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import html
+import re
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -14,10 +15,18 @@ from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.exceptions import TelegramRetryAfter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import (
+    CallbackQuery,
+    KeyboardButton,
+    KeyboardButtonRequestChat,
+    Message,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
+)
 
 from child.files import invalidate_subscription, settings_pair, strict_settings, write_settings_pair
-from child.subscription import join_url, parse_channel, temporary_error, validate_channel
+from child.subscription import INVITE_URL, join_url, parse_channel, temporary_error, validate_channel
+from creator.handlers.access import own_private_chat
 from creator.keyboards import btn, ikb
 from creator.services import Ctx
 
@@ -75,6 +84,8 @@ async def reply(target, text, markup=None):
 
 
 async def screen(target, state: FSMContext, ctx: Ctx, bot_id: int, notice: str = ''):
+    if not own_private_chat(target):
+        return
     uid = target.from_user.id
     try:
         row = owned(ctx, bot_id, uid)
@@ -96,12 +107,14 @@ async def screen(target, state: FSMContext, ctx: Ctx, bot_id: int, notice: str =
         status = 'ошибка доступа'
     elif notice.startswith('⏳'):
         status = 'проверка временно недоступна'
-    text += (f'Настроена ({status}).\nКанал: <code>' + html.escape(pair[0])
-             + '</code>\nСсылка: ' + html.escape(pair[1])) if pair[0] else 'Выключена.'
+    text += (f'Настроена ({status}).\nКанал или группа: <code>' + html.escape(pair[0])
+             + '</code>\nСсылка: ' + html.escape(pair[1])) if pair[0] else 'Выключена. Выберите канал или группу.'
     if notice:
         text += '\n\n' + notice
-    await reply(target, text, kb(data, ('Настроить / Изменить', 'begin'),
-                                ('Перепроверить', 'recheck'), ('Отключить', 'disable')))
+    actions = [('Изменить' if pair[0] else 'Добавить канал или группу', 'begin')]
+    if pair[0]:
+        actions += [('Проверить права', 'recheck'), ('Отключить', 'disable')]
+    await reply(target, text, kb(data, *actions))
 
 
 async def current(state, ctx, bot_id, uid, nonce=None):
@@ -131,37 +144,95 @@ async def checked(ctx, row, target):
 def check_error(exc):
     if temporary_error(exc) or isinstance(exc, RuntimeError):
         return '⏳ Проверка временно недоступна. Повторите позже; настройки не изменены.'
-    return '❌ Нужен канал и доступ дочернего бота: добавьте его администратором. Настройки не изменены.'
+    return ('❌ Не удалось проверить чат. Назначьте именно дочернего бота администратором '
+            'канала или группы и проверьте ID. Прежние настройки сохранены.')
 
 
-async def channel_step(target, state, data):
+async def channel_step(target, state, data, row):
+    data.pop('invite', None)
     data.update(stage='channel', nonce=secrets.token_hex(6))
     await state.set_data(data)
-    await reply(target, 'Шаг 1/3. Перешлите публикацию канала, пришлите @username, '
-                'https://t.me/username или числовой ID. Добавьте дочернего бота администратором.',
-                kb(data))
+    username = html.escape(row["username"] or "дочернего бота")
+    await reply(target, f'Шаг 1/3 · <b>Выберите канал или группу</b>\n\n'
+                f'Добавьте @{username} в администраторы. Затем выберите чат кнопкой ниже '
+                'или отправьте @username, ссылку t.me, ID или пересланный пост канала.\n\n'
+                'Для закрытой группы без username нажмите «Выбрать в Telegram». '
+                'Можно также прислать ссылку на сообщение вида t.me/c/… или ID и ссылку-приглашение.',
+                kb(data, ('📲 Выбрать в Telegram', 'pick')))
+
+
+def picker(data):
+    data['pick'] = secrets.randbelow(2**30)
+    buttons = [KeyboardButton(text=name, request_chat=KeyboardButtonRequestChat(
+        request_id=data["pick"] + i, chat_is_channel=(i == 0)))
+        for i, name in enumerate(("📢 Канал", "💬 Группа"))]
+    return ReplyKeyboardMarkup(keyboard=[buttons, [KeyboardButton(text="/cancel")]],
+                               resize_keyboard=True, one_time_keyboard=True)
+
+
+def link_kb(data):
+    return kb(data, ('🔗 Создать приглашение', 'generate'), ('Выбрать другой чат', 'begin'))
+
+
+async def generate(cb, state, ctx, data, row):
+    # Explicit action only. Never replace the primary invite or grant outsiders invite access.
+    data.update(stage="creating", nonce=secrets.token_hex(6))
+    await state.set_data(data)
+    try:
+        async with child_client(ctx, row) as child:
+            chat = await validate_channel(child, int(data["channel"]))
+            member = await child.get_chat_member(chat.id, cb.from_user.id)
+            if member.status != "creator" and not (
+                member.status == "administrator" and getattr(member, "can_invite_users", False)
+            ):
+                raise ValueError("Missing permission")
+            await current(state, ctx, row["id"], cb.from_user.id, data["nonce"])
+            invite = await child.create_chat_invite_link(chat.id, name="Обязательная подписка")
+            data["url"] = join_url(invite.invite_link, None)
+    except Exception:
+        try:
+            await current(state, ctx, row["id"], cb.from_user.id, data["nonce"])
+        except ValueError:
+            return
+        data.update(stage="link")
+        await state.set_data(data)
+        await reply(cb, "Не удалось создать приглашение. Проверьте право приглашать участников у себя и бота "
+                    "или пришлите готовую ссылку.", link_kb(data))
+        return
+    try:
+        await current(state, ctx, row["id"], cb.from_user.id, data["nonce"])
+    except ValueError:
+        return
+    data.update(stage="confirm")
+    await state.set_data(data)
+    await summary(cb, data)
 
 
 async def summary(target, data):
     text = ('Шаг 3/3. <b>Проверьте настройки</b>\n'
-            f"Канал: {html.escape(data['title'])} (<code>{data['channel']}</code>)\n"
+            f"{data['kind']}: {html.escape(data['title'])} (<code>{data['channel']}</code>)\n"
             f"Ссылка: {html.escape(data['url'])}\n")
     if not data['username']:
         text += ('⚠️ Подтверждая сохранение, вы подтверждаете, что invite-ссылка ведёт именно '
-                 'в выбранный канал. Синтаксис не проверяет её назначение или действительность. '
+                 'в выбранный чат. Проверьте ссылку перед сохранением. '
                  'Заявка на вступление не равна подписке до одобрения.\n')
     await reply(target, text, kb(data, ('✅ Сохранить', 'save'), ('Другая ссылка', 'url'),
-                                ('Другой канал', 'begin')))
+                                ('Другой чат', 'begin')))
 
 
 @router.callback_query(F.data.startswith('sub:'))
 async def action(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
+    if not own_private_chat(cb):
+        await cb.answer("Откройте личный чат с Креатором", show_alert=True)
+        return
     try:
         parts = cb.data.split(':')
         bot_id = int(parts[1])
         command = parts[2]
         owned(ctx, bot_id, cb.from_user.id)
         if command == 'open':
+            if (await state.get_data()).get("pick") is not None:
+                await reply(cb, "Выбор чата закрыт.", ReplyKeyboardRemove())
             await screen(cb, state, ctx, bot_id)
             await cb.answer()
             return
@@ -175,12 +246,19 @@ async def action(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
     # Acknowledge before child API work: callbacks may expire during network timeouts.
     await cb.answer()
     if command == 'begin' and data['stage'] in {'status', 'confirm', 'channel', 'link', 'check'}:
-        await channel_step(cb, state, data)
+        await channel_step(cb, state, data, row)
+    elif command == "pick" and data["stage"] == "channel":
+        markup = picker(data)
+        await state.set_data(data)
+        await reply(cb, "Выберите канал или группу на клавиатуре Telegram. Для отмены — /cancel.", markup)
+    elif command == "generate" and data["stage"] == "link" and not data["username"]:
+        await generate(cb, state, ctx, data, row)
     elif command == 'url' and data['stage'] == 'confirm':
         data.update(stage='link', nonce=secrets.token_hex(6))
         await state.set_data(data)
-        await reply(cb, 'Пришлите ссылку вступления: публичную на этот канал или приватную '
-                    'https://t.me/+token / https://t.me/joinchat/token.', kb(data))
+        await reply(cb, 'Пришлите публичную ссылку выбранного чата.' if data['username'] else
+                    'Отправьте приглашение https://t.me/+… или https://t.me/joinchat/…',
+                    kb(data) if data['username'] else link_kb(data))
     elif command == 'retry' and data['stage'] == 'check':
         await accept_channel(cb, state, ctx, data, row, data['target'])
     elif command == 'disable' and data['stage'] == 'status':
@@ -212,7 +290,7 @@ async def action(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
             except ValueError:
                 notice = '⚠️ Права доступны, но ссылка/публичность изменились. Откройте мастер.'
             else:
-                notice = '✅ Канал доступен, дочерний бот — администратор. Назначение приватной ссылки не проверяется.'
+                notice = '✅ Чат доступен, дочерний бот — администратор. Назначение приватной ссылки не проверяется.'
         except Exception as exc:
             notice = check_error(exc)
         # screen rechecks ownership, never restores another session's draft after await.
@@ -227,12 +305,12 @@ async def action(cb: CallbackQuery, state: FSMContext, ctx: Ctx):
             chat = await checked(ctx, row, int(data['channel']))
             await current(state, ctx, bot_id, cb.from_user.id, data['nonce'])
             if str(chat.id) != data['channel'] or (chat.username or '') != data['username']:
-                await reply(cb, 'Публичность канала изменилась. Выберите канал заново.',
-                            kb(data, ('Другой канал', 'begin')))
+                await reply(cb, 'Адрес чата изменился. Выберите его заново.',
+                            kb(data, ('Другой чат', 'begin')))
             else:
                 url = join_url(data['url'], chat.username)
                 commit_pair(ctx, row, data, str(chat.id), url)
-                notice = '✅ Настройки сохранены вместе. Канал: ' + html.escape(chat.title or 'Канал') + '.'
+                notice = '✅ Подписка включена. ' + html.escape(chat.title or 'Канал') + '.'
                 await screen(cb, state, ctx, bot_id, notice)
         except (ValueError, OSError):
             await reply(cb, 'Не сохранено: проверьте права, настройки и владение; при конфликте откройте мастер заново.')
@@ -254,7 +332,7 @@ def commit_pair(ctx, row, data, channel, url):
 async def accept_channel(target, state, ctx, data, row, channel):
     data.update(stage='check', target=channel)
     await state.set_data(data)
-    await reply(target, 'Шаг 2/3. Проверяем доступ дочернего бота к каналу…')
+    await reply(target, 'Шаг 2/3 · Проверяю права дочернего бота…')
     try:
         chat = await checked(ctx, row, channel)
         await current(state, ctx, row['id'], data['user_id'], data['nonce'])
@@ -264,22 +342,58 @@ async def accept_channel(target, state, ctx, data, row, channel):
             await current(state, ctx, row['id'], data['user_id'], data['nonce'])
         except ValueError:
             return
-        await reply(target, check_error(exc), kb(data, ('Повторить', 'retry'), ('Другой канал', 'begin')))
+        await reply(target, check_error(exc), kb(data, ('Повторить', 'retry'), ('Другой чат', 'begin')))
         return
-    data.update(channel=str(chat.id), username=chat.username or '', title=chat.title or 'Канал')
+    kind = 'Канал' if chat.type == 'channel' else 'Группа'
+    data.update(channel=str(chat.id), username=chat.username or '', title=chat.title or kind, kind=kind)
     if chat.username:
         data.update(url=join_url('@' + chat.username, chat.username), stage='confirm')
+        await state.set_data(data)
+        await summary(target, data)
+    elif data.get("invite"):
+        data.update(url=data.pop("invite"), stage="confirm", nonce=secrets.token_hex(6))
         await state.set_data(data)
         await summary(target, data)
     else:
         data.update(stage='link', nonce=secrets.token_hex(6))
         await state.set_data(data)
-        await reply(target, 'Шаг 3/3. Канал приватный. Пришлите invite-ссылку '
-                    'https://t.me/+token или https://t.me/joinchat/token.', kb(data))
+        await reply(target, f'🔒 {html.escape(data["title"])} · закрытый чат.\n'
+                    'Пришлите приглашение https://t.me/+… или https://t.me/joinchat/…\n'
+                    'Можно создать отдельную ссылку. Для этого вам и боту нужно право приглашать участников. '
+                    'Ссылка создаётся сразу и останется активной даже при отмене.', link_kb(data))
+
+
+def identify(message, data):
+    shared = message.chat_shared
+    if shared:
+        if 'pick' not in data or shared.request_id not in {data['pick'], data['pick'] + 1}:
+            raise ValueError("Expired picker")
+        return shared.chat_id
+    origin = message.forward_origin
+    if origin and origin.type == 'channel':
+        return origin.chat.id
+    if origin and origin.type == 'chat':
+        return origin.sender_chat.id
+    raw = (message.text or '').strip()
+    if raw.startswith("t.me/"):
+        raw = "https://" + raw
+    match = re.fullmatch(r"https://t[.]me/c/([1-9][0-9]{0,12})/[0-9]+(?:/[0-9]+)?", raw)
+    if match:
+        return -1000000000000 - int(match[1])
+    parts = raw.split()
+    if len(parts) == 2 and re.fullmatch(r"-[1-9][0-9]{0,15}", parts[0]):
+        data["invite"] = join_url(parts[1], None)
+        return int(parts[0])
+    if INVITE_URL.fullmatch(raw):
+        data["invite"] = raw
+        return None
+    return parse_channel(raw)
 
 
 @router.message(Wizard.active)
 async def value(message: Message, state: FSMContext, ctx: Ctx):
+    if not own_private_chat(message):
+        return
     data = await state.get_data()
     try:
         data, row = await current(state, ctx, data.get('bot_id'), message.from_user.id)
@@ -288,18 +402,24 @@ async def value(message: Message, state: FSMContext, ctx: Ctx):
         await message.answer('Мастер устарел или бот не найден. Откройте настройки заново.')
         return
     if data['stage'] == 'channel':
-        origin = message.forward_origin
         try:
-            channel = (origin.chat.id if origin and origin.type == 'channel'
-                       else parse_channel(message.text or ''))
+            channel = identify(message, data)
         except ValueError:
-            await message.answer('Источник канала недоступен. Пришлите @username, числовой ID '
-                                 'или публичную ссылку канала, не invite-ссылку.')
+            await reply(message, 'Не удалось определить чат. Выберите его в Telegram или пришлите '
+                        '@username либо числовой ID.', kb(data, ('📲 Выбрать в Telegram', 'pick')))
             return
+        if channel is None:
+            await state.set_data(data)
+            await reply(message, 'Приглашение принято. Telegram не сообщает ID по ссылке. Выберите этот же чат '
+                        'или пришлите его числовой ID для проверки участия.', kb(data, ('📲 Выбрать в Telegram', 'pick')))
+            return
+        if data.pop("pick", None) is not None:
+            await reply(message, 'Чат выбран.', ReplyKeyboardRemove())
         await accept_channel(message, state, ctx, data, row, channel)
     elif data['stage'] == 'link':
         try:
-            data['url'] = join_url(message.text or '', data['username'] or None)
+            raw = (message.text or '').strip()
+            data['url'] = join_url('https://' + raw if raw.startswith('t.me/') else raw, data['username'] or None)
         except ValueError:
             await message.answer('Некорректная ссылка: нужен URL выбранного публичного канала '
                                  'или приватный https://t.me/+token / https://t.me/joinchat/token.')

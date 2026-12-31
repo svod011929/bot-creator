@@ -164,3 +164,37 @@ def configured(cfg, provider: str) -> bool:
         return bool(SourceStore(cfg, provider).resolve().key)
     except SourceError:
         return False
+
+
+MODES = {"auto": "Авто", "factory": "Фабрика", "relay": "Трансляция"}
+
+
+def default_mode(db, provider):
+    mode = db.kv_get(f"sponsors:mode:{provider}") or "auto"
+    return mode if mode in MODES else "auto"
+
+
+def account(ctx):
+    """The owner may explicitly bind an account. Old installs keep their existing settings."""
+    value = ctx.db.kv_get("sponsors:account:tgrass")
+    if value:
+        uid, name = json.loads(value)
+        return int(uid), name
+    uid = ctx.cfg.tgrass_owner_id
+    user = ctx.db.user(uid) if uid else None
+    return uid, ctx.cfg.tgrass_owner_username or (user["username"] or "" if user else "")
+
+
+def relay_key(ctx, provider):
+    try:
+        return SourceStore(ctx.cfg, provider).resolve().key
+    except SourceError:
+        return ""
+
+
+def still_pending(ctx, provider, original, bot):
+    current = (ctx.db.tgrass if provider == "tgrass" else ctx.db.pf)(bot["id"])
+    live = ctx.db.bot(bot["id"])
+    if (not live or not current or dict(current) != dict(original) or live["owner_id"] != bot["owner_id"]
+            or live["token"] != bot["token"] or live["username"] != bot["username"]):
+        raise LookupError("Заявка изменилась")

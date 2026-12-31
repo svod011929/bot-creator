@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import logging
+import re
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -16,6 +17,7 @@ from creator.money import rub
 from creator.piarflow import PiarFlowError
 from creator.platform_config import PAUSED, PolicyError, allowed, submit_application
 from creator.services import Ctx
+from creator.sponsor_sources import MODES, default_mode
 
 log = logging.getLogger("piarflow.ui")
 
@@ -58,12 +60,15 @@ def app_text(ctx: Ctx, t) -> str:
     return text
 
 
-def app_kb(bot_id: int):
-    return ikb([btn("✅ Одобрить", f"pf:ok:{bot_id}"), btn("❌ Отклонить", f"pf:no:{bot_id}")])
+def app_kb(bot_id: int, ctx: Ctx):
+    default = default_mode(ctx.db, "piarflow")
+    return ikb([btn(f"✅ Одобрить · {MODES[default]}", f"pf:{default}:{bot_id}")],
+               [btn(MODES[k], f"pf:{k}:{bot_id}") for k in MODES if k != default],
+               [btn("⚙️ Настроить", "src:pf:view"), btn("❌ Отклонить", f"pf:no:{bot_id}")])
 
 
 async def owner_apply(cb: CallbackQuery, ctx: Ctx, b, mode: str | None = None) -> None:
-    """Подача заявки. mode из старых кнопок pfmod игнорируется — всегда factory-first на approve."""
+    """Подача заявки. mode из старых кнопок pfmod игнорируется — способ выбирает администратор."""
     if mode is not None and mode not in ("relay", "factory"):
         await cb.answer("Устаревшая кнопка. Откройте «💸 Доп заработок» снова.", show_alert=True)
         return
@@ -88,7 +93,7 @@ async def owner_apply(cb: CallbackQuery, ctx: Ctx, b, mode: str | None = None) -
     if t is not None:
         for admin in ctx.cfg.admin_ids:
             try:
-                await cb.bot.send_message(admin, app_text(ctx, t), reply_markup=app_kb(b["id"]))
+                await cb.bot.send_message(admin, app_text(ctx, t), reply_markup=app_kb(b["id"], ctx))
             except Exception as e:  # noqa: BLE001
                 log.info("notify admin %s failed: %s", admin, e)
     text, kb = owner_screen(ctx, b)
@@ -108,21 +113,32 @@ async def _edit(cb: CallbackQuery, text: str, kb) -> None:
 
 @router.callback_query(F.data.startswith("pf:"))
 async def decide(cb: CallbackQuery, ctx: Ctx) -> None:
-    _, action, raw = cb.data.split(":")
+    parts = cb.data.split(":")
+    if len(parts) != 3 or not re.fullmatch(r"[1-9][0-9]{0,17}", parts[2]):
+        await cb.answer("Откройте заявку заново", show_alert=True)
+        return
+    _, action, raw = parts
     bot_id = int(raw)
     t = ctx.db.pf(bot_id)
     b = ctx.db.bot(bot_id)
     if not t or not b:
         await cb.answer("Заявка не найдена", show_alert=True)
         return
-    if action == "ok":
+    if action == "ok" or action in MODES:
         if t["status"] not in ("pending", "disabled"):
             await cb.answer(f"Уже обработано: {STATUS.get(t['status'], t['status'])}", show_alert=True)
             return
+        if action in MODES and t["status"] != "pending":
+            await cb.answer("Откройте актуальную карточку бота", show_alert=True)
+            return
+        await cb.answer("Подключаю…")
         try:
-            await ctx.piarflow.approve(bot_id, cb.from_user.id)
+            await ctx.piarflow.approve(bot_id, cb.from_user.id, None if action == "ok" else action)
         except (PiarFlowError, LookupError):
-            await cb.answer("PiarFlow: операция не выполнена; проверьте источник и заявку", show_alert=True)
+            await cb.message.answer("Подключение не подтверждено. Проверьте ключи и статус заявки. "
+                                    "При сбое фабрики проверьте также кабинет сети.",
+                                    reply_markup=ikb([btn("⚙️ Настроить PiarFlow", "src:pf:view")],
+                                                     [btn("📥 Заявки", "a:pfl:pending")]))
             return
         reward = rub(ctx.piarflow.reward())
         t2 = ctx.db.pf(bot_id)
@@ -142,6 +158,7 @@ async def decide(cb: CallbackQuery, ctx: Ctx) -> None:
                                                      "«💸 Доп заработок».")
         except Exception:  # noqa: BLE001
             pass
+        return
     elif action == "no":
         if not await ctx.piarflow.reject(bot_id, cb.from_user.id):
             await cb.answer(f"Уже обработано: {STATUS.get(t['status'], t['status'])}", show_alert=True)
@@ -183,9 +200,10 @@ async def pf_main(cb: CallbackQuery, ctx: Ctx) -> None:
         tot = bal.get("totals") or {}
         text += (f"\n\n💼 Аккаунт PiarFlow: заработано {b.get('earned', '—')} ₽, к выводу "
                  f"{b.get('available_to_withdraw', '—')} ₽, за всё время {tot.get('earned_all_time', '—')} ₽")
-    except PiarFlowError as e:
-        text += f"\n\n⚠️ PiarFlow: не удалось получить баланс ({html.escape(e.message[:100])})"
-    await _edit(cb, text, ikb([btn(f"⏳ Заявки ({len(pending)})", "a:pfl:pending")],
+    except PiarFlowError:
+        text += "\n\n⚠️ Баланс недоступен. Проверьте ключ аккаунта."
+    await _edit(cb, text, ikb([btn("🏭 Фабрика и трансляция", "src:pf:view")],
+                              [btn(f"⏳ Заявки ({len(pending)})", "a:pfl:pending")],
                               [btn(f"✅ Подключённые ({len(approved)})", "a:pfl:approved")],
                               [btn(f"⛔ Отключённые ({len(disabled)})", "a:pfl:disabled")] if disabled else [],
                               [btn("⬅️ Подключения", "a:g:providers")]))
@@ -213,7 +231,7 @@ async def pf_list(cb: CallbackQuery, ctx: Ctx) -> None:
         await cb.answer()
         slice_ = rows[page * PAGE:(page + 1) * PAGE]
         for t in slice_:
-            await cb.message.answer(app_text(ctx, t), reply_markup=app_kb(t["bot_id"]))
+            await cb.message.answer(app_text(ctx, t), reply_markup=app_kb(t["bot_id"], ctx))
         if pages > 1:
             nav = []
             if page > 0:
@@ -266,8 +284,10 @@ async def bot_card(cb: CallbackQuery, ctx: Ctx, bot_id: int) -> None:
     kb = []
     if t["status"] == "approved":
         kb.append([btn("⛔ Отключить задания в боте", f"pf:off:{bot_id}")])
-    elif t["status"] in ("disabled", "pending"):
-        kb.append([btn("✅ Включить" if t["status"] == "disabled" else "✅ Одобрить", f"pf:ok:{bot_id}")])
+    elif t["status"] == "pending":
+        kb.extend(app_kb(bot_id, ctx).inline_keyboard)
+    elif t["status"] == "disabled":
+        kb.append([btn("✅ Включить", f"pf:ok:{bot_id}")])
     kb.append([btn("⬅️ Назад", "a:pf")])
     await _edit(cb, "\n".join(lines), ikb(*kb))
 

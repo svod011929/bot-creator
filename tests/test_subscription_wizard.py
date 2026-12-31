@@ -104,7 +104,7 @@ async def test_invalid_child_rights_never_save(wizard, failure):
         await save(w)
     else:
         w.fake.admin = failure != 'admin'
-        w.fake.type = 'supergroup' if failure == 'type' else 'channel'
+        w.fake.type = 'private' if failure == 'type' else 'channel'
         if failure == 'badrequest':
             w.fake.error = TelegramBadRequest(method=GetChat(chat_id=-100123), message='SECRET')
         await enter(w)
@@ -264,3 +264,54 @@ async def test_callback_acknowledged_before_slow_child_api(wizard):
     w.fake.hook = during_api
     await w.feed(cb_update(OWNER, saved))
     assert settings_pair(read_json(w.path / 'settings.json'))[0] == '-100123'
+
+
+@pytest.mark.parametrize("kind", ["group", "supergroup", "channel"])
+async def test_closed_picker_after_invitation(wizard, kind):
+    w = wizard
+
+    async def get_chat(target):
+        assert target == -100789
+        return NS(id=-100789, type=kind, username=None, title='Team & Co')
+
+    w.fake.get_chat = get_chat
+    await enter(w, 'https://t.me/+Private_test')
+    await w.feed(cb_update(OWNER, callback(w.session, "pick")))
+    kb = next(m.reply_markup for m in reversed(w.session.requests)
+              if getattr(getattr(m, 'reply_markup', None), 'keyboard', None))
+    req = kb.keyboard[0][int(kind != "channel")].request_chat
+    assert req.chat_is_channel == (kind == "channel")
+    await w.feed(msg_update(OWNER, None, chat_shared=dict(request_id=req.request_id, chat_id=-100789)))
+    await save(w)
+    assert settings_pair(read_json(w.path / 'settings.json')) == ('-100789', 'https://t.me/+Private_test')
+
+
+async def test_group_public(wizard):
+    w = wizard
+    w.fake.type = "supergroup"
+    await enter(w, "t.me/mychan")
+    await save(w)
+    assert settings_pair(read_json(w.path / "settings.json")) == ("-100123", "https://t.me/mychan")
+
+
+async def test_new_invite_only_with_rights(wizard):
+    w = wizard
+    created = []
+
+    async def private(target):
+        return NS(id=-100123, type="supergroup", username=None, title="Team")
+
+    async def make(chat_id, name):
+        created.append(chat_id)
+        return NS(invite_link="https://t.me/+bot_invite")
+
+    w.fake.get_chat = private
+    w.fake.create_chat_invite_link = make
+    await enter(w, "-100123")
+    await w.feed(cb_update(OWNER, callback(w.session, "generate")))
+    assert not created
+    w.fake.status = "creator"
+    await w.feed(cb_update(OWNER, callback(w.session, "generate")))
+    assert created == [-100123]
+    await save(w)
+    assert settings_pair(read_json(w.path / "settings.json")) == ("-100123", "https://t.me/+bot_invite")

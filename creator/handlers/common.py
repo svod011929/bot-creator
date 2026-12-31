@@ -157,6 +157,10 @@ async def cancelled(target, state, ctx):
     uid = target.from_user.id
     data = await state.get_data()
     current = await state.get_state()
+    if current == "Wizard:active" and data.get("pick") is not None and own_private_chat(target):
+        from aiogram.types import ReplyKeyboardRemove
+        message = target.message if isinstance(target, CallbackQuery) else target
+        await message.answer("Выбор чата закрыт.", reply_markup=ReplyKeyboardRemove())
     await state.clear()
     ctx.discard_pending_secrets(uid)
     if own_private_chat(target) and ctx.is_admin(uid):

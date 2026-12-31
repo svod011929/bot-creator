@@ -55,12 +55,12 @@ def setup(tmp_path):
     return SubscriptionGate(tmp_path, owner_id=99, clock=clock), Fake(), clock, tmp_path
 
 
-async def test_admin_and_channel_only(setup):
+async def test_admin_required_and_private_user_rejected(setup):
     gate, fake, clock, path = setup
     fake.admin = False
     assert (await gate.check(fake, 10)).value == 'config_error'
     fake.admin = True
-    fake.type = 'supergroup'
+    fake.type = 'private'
     assert (await gate.check(fake, 10)).value == 'config_error'
     fake.type = 'channel'
     assert (await gate.check(fake, 10)).value == 'subscribed'
@@ -209,3 +209,15 @@ async def test_known_nonmember_not_soft_passed_until_success(setup):
     fake.error = None
     fake.status = 'member'
     assert (await gate.check(fake, 10)).confirmed
+
+
+@pytest.mark.parametrize("kind", ["group", "supergroup"])
+async def test_chat_membership_and_rights(setup, kind):
+    gate, fake, clock, path = setup
+    fake.type = kind
+    fake.status = "left"
+    assert (await gate.check(fake, 10)).value == "not_subscribed"
+    fake.status = "member"
+    assert (await gate.check(fake, 10)).confirmed
+    fake.admin = False
+    assert (await gate.check(fake, 11)).value == "config_error"
