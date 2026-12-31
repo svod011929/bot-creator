@@ -19,7 +19,7 @@ from creator.staff_access import GrantError
 HUB = 9185664303
 DEVELOPER = 9117683931
 URL = "https://support.bnbb.tech/v1/report"
-RELEASE = "7B.5"
+RELEASE = "7B.6"
 PREFIX = "CreatorHealth/1 "
 INTERVAL = 300
 TIMEOUT = 900
@@ -223,3 +223,84 @@ async def reporter(ctx, bot):
         except Exception:
             pass  # Keep the host running even during a local database failure.
         await asyncio.sleep(60)
+
+
+def offer_update(cfg, conn, ask):
+    """Offer opt-in once per interactive update, without locking the DB during user input."""
+    uid = owner(cfg)
+    raw = cfg.bot_token.partition(":")[0]
+    if not raw.isdecimal() or not 0 < int(raw) < 2**52:
+        return
+    bot_id = int(raw)
+    if bot_id == HUB:
+        return
+    if not uid:
+        print("Для подключения укажите владельца в CREATOR_SUPPORT_OWNER_ID и откройте «Помощь разработчика».")
+        return
+
+    def state():
+        return dict(conn.execute("SELECT key,value FROM kv WHERE key LIKE 'devsupport:%'"))
+
+    before = state()
+    if before.get(KEY + "consent") == f"{bot_id}/{uid}":
+        print("✓ Отчёты разработчику уже подключены. Настройки сохранены.")
+        return
+    if before.get(KEY + "forget", "0") not in ("0", ""):
+        print("Отключение ещё обрабатывается. Новые отчёты не отправляются.")
+        return
+    print(
+        "\n  ПОМОЩЬ РАЗРАБОТЧИКА  ·  по желанию\n"
+        "  Получатель — @DDDCReatorBot (9117683931) на support.bnbb.tech\n"
+        "  Каждые 5 минут и при изменениях — логин, номер установки, версия,\n"
+        "  счётчики ботов, размер очереди и категории сбоев. Сервер видит IP.\n"
+        "  До 20 событий за 30 дней. Без токенов Telegram, переписок и балансов.\n"
+        "  Доступ к админке не выдаётся. Отключение в /admin → Ещё → Настройки → Помощь разработчика."
+    )
+    if ask("  Подключить отчёты? [да/НЕТ]  ").strip().lower() not in ("да", "yes"):
+        print("Отчёты остались выключены.")
+        return
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if state() != before:
+            print("Настройки изменились в Telegram. Проверьте раздел «Помощь разработчика».")
+            return
+        values = dict(
+            consent=f"{bot_id}/{uid}",
+            secret=secrets.token_hex(32),
+            revision=secrets.token_hex(6),
+            forget="0",
+            ack="",
+            last="",
+            attempt="",
+            error="",
+        )
+        conn.executemany(
+            "INSERT INTO kv(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            [(KEY + key, value) for key, value in values.items()],
+        )
+        conn.execute(
+            "INSERT INTO admin_actions(admin_id,action,target,detail,created_at) VALUES(?,?,?,?,?)",
+            (uid, "developer_support", "on", f"source=updater;recipient={HUB}", int(time.time())),
+        )
+    print("✓ Отчёты включены. В течение минуты Креатор попробует отправить первую сводку.")
+
+
+def update_prompt():
+    import sqlite3
+    import sys
+    from contextlib import closing
+
+    from creator.config import load_config
+
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        return
+    cfg = load_config()
+    with closing(sqlite3.connect(cfg.db_path.resolve().as_uri() + "?mode=rw", uri=True, timeout=4)) as conn:
+        offer_update(cfg, conn, input)
+
+
+if __name__ == "__main__":
+    try:
+        update_prompt()
+    except (Exception, KeyboardInterrupt):
+        print("Настройка отчётов прервана. Проверьте выбор в админке. Обновление уже установлено.")

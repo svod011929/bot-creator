@@ -163,3 +163,49 @@ async def test_real_hub_routes(env, session):
     assert not session.of(EditMessageText)
     await dp.feed_update(fake, cb_update(link.DEVELOPER, "dh:all:0"))
     assert "Выберите Креатор" in session.of(EditMessageText)[-1].text
+
+
+@pytest.mark.parametrize("answer", ["", "нет", "no", "ok", "да", "YES"])
+async def test_update_prompt(env, bot, answer):
+    ctx, _, _ = env
+    ctx.cfg.bot_token = bot.token
+    db = ctx.db
+    link.offer_update(ctx.cfg, db.conn, lambda _: answer)
+    assert link.consent(ctx, bot.id) == (answer in ("да", "YES"))
+    assert not ctx.staff_mask(link.DEVELOPER)
+    assert link.DEVELOPER not in ctx.cfg.admin_ids
+    if link.consent(ctx, bot.id):
+        key = db.kv_get(link.KEY + "secret")
+        link.offer_update(ctx.cfg, db.conn, lambda _: pytest.fail("already connected"))
+        assert key and key == db.kv_get(link.KEY + "secret")
+        link.change(ctx, bot.id, ADMIN, "off")
+        link.offer_update(ctx.cfg, db.conn, lambda _: pytest.fail("pending deletion"))
+
+
+async def test_dashboard_is_private_to_one_user_and_bot(env, bot, session):
+    from tests.conftest import msg_update
+
+    ctx, feed, _ = env
+    ctx.cfg.bot_token = bot.token
+    ctx.cfg.admin_ids.add(link.DEVELOPER)
+    await feed(msg_update(link.DEVELOPER, "/developer"))
+    await feed(cb_update(link.DEVELOPER, "dh:home"))
+    assert not session.of(EditMessageText)
+    assert not any("Кабинет разработчика" in m.text for m in session.of(SendMessage))
+    assert "dh:home" not in str(group_kb(ctx, link.DEVELOPER, "settings"))
+    ctx.cfg.bot_token = f"{link.HUB}:fixture"
+    ctx.cfg.admin_ids = {link.DEVELOPER}
+    link.offer_update(ctx.cfg, ctx.db.conn, lambda _: pytest.fail("hub"))
+
+
+async def test_update_prompt_race(env, bot):
+    ctx, _, _ = env
+    ctx.cfg.bot_token = bot.token
+
+    def change_during_prompt(_):
+        link.change(ctx, bot.id, ADMIN, "on")
+        link.change(ctx, bot.id, ADMIN, "off")
+        return "да"
+
+    link.offer_update(ctx.cfg, ctx.db.conn, change_during_prompt)
+    assert not link.consent(ctx, bot.id)
