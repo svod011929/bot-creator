@@ -12,7 +12,7 @@ from child.inline_nav import clear_legacy_keyboard
 from creator.handlers.access import own_private_chat
 from creator.keyboards import BTN_ADMIN, BTN_HOME, MENU_BUTTONS, btn, ikb, miniapp_btn, url_btn
 from creator.miniapp import launch_url
-from creator.owner_catalog import home
+from creator.owner_catalog import github_visible, home
 from creator.services import Ctx
 from creator.ui import show
 from creator.workspace import HOME_UNAVAILABLE, PUBLIC_WELCOME, home_text, owner_summary
@@ -241,6 +241,8 @@ async def workspace_nav(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
     if active and active != "CRM:catalog":
         await cb.answer("Завершите текущую настройку или нажмите /cancel.", show_alert=True)
         return
+    if route == "github" and not github_visible(ctx.db):
+        route = "main"
     if route == "main":
         await state.clear()
         ctx.bot_lists.pop(cb.from_user.id, None)

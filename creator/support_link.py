@@ -19,7 +19,7 @@ from creator.staff_access import GrantError
 HUB = 9185664303
 DEVELOPER = 9117683931
 URL = "https://support.bnbb.tech/v1/report"
-RELEASE = "7B.6"
+RELEASE = "7B.7"
 PREFIX = "CreatorHealth/1 "
 INTERVAL = 300
 TIMEOUT = 900

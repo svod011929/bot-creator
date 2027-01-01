@@ -160,6 +160,12 @@ def group_kb(ctx: Ctx | None, uid: int | None, key: str):
     rows = _nav_rows(section.rows + (navigation.footer(key),))
     if key == "settings" and ctx and ctx.is_admin(uid):
         from creator import support_link as link
+        from creator.owner_catalog import github_visible
+
+        if github_visible(ctx.db):
+            rows.insert(-1, [btn("Скрыть «Хочу такой же Креатор»", "a:github:0")])
+        else:
+            rows.insert(-1, [btn("Показать «Хочу такой же Креатор»", "a:github:1")])
         if ctx.cfg.bot_token.partition(":")[0] == str(link.HUB):
             if uid == link.DEVELOPER:
                 rows.insert(-1, [btn("🛰 Кабинет разработчика", "dh:home")])
@@ -265,6 +271,24 @@ async def panel_group(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
     parent = navigation.PARENTS[key][1] + " / " if key in navigation.PARENTS else ""
     await show(cb, screen(f"Панель / {parent}{section.title}", *lines), kb)
     await cb.answer()
+
+
+@router.callback_query(F.data.in_({"a:github:0", "a:github:1"}))
+async def github_menu(cb: CallbackQuery, state: FSMContext, ctx: Ctx) -> None:
+    from creator.owner_catalog import GITHUB_MENU_KEY
+
+    if not private_admin(cb, ctx):
+        return await cb.answer("Нет доступа", show_alert=True)
+    uid = cb.from_user.id
+    await leave_form(ctx, uid, state)
+    value = cb.data[-1]
+    with ctx.db.tx():
+        ctx.db.kv_set(GITHUB_MENU_KEY, value)
+        ctx.db.log_admin(uid, "github_menu", "home", value)
+    section = _sections(ctx, uid)["settings"]
+    text = "Кнопка скрыта" if value == "0" else "Кнопка включена"
+    await show(cb, screen(section.title, text + ". Откройте /start для проверки."), group_kb(ctx, uid, "settings"))
+    await cb.answer(text)
 
 
 @router.callback_query(F.data == "a:main")
