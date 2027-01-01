@@ -16,12 +16,12 @@
   <a href="https://github.com/svod011929/bot-creator"><img src="https://img.shields.io/badge/GitHub-bot--creator-0D1117?style=for-the-badge&logo=github&logoColor=26A5E4" alt="repo" /></a>
   <a href="https://t.me/DDDDEVELOPER"><img src="https://img.shields.io/badge/Telegram-@DDDDEVELOPER-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="tg" /></a>
   <a href="https://github.com/svod011929"><img src="https://img.shields.io/badge/Author-svod011929-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="author" /></a>
-  <img src="https://img.shields.io/badge/version-7B.6-26A5E4?style=for-the-badge" alt="version" />
+  <img src="https://img.shields.io/badge/version-7B.7-26A5E4?style=for-the-badge" alt="version" />
 </p>
 
 <!-- /kododrive-readme-style -->
 
-# Bot Creator · 7Б.6
+# Bot Creator · 7Б.7
 
 ## Pterodactyl · установка без терминала
 
@@ -113,6 +113,10 @@
 ### 💳 Платежи
 
 Пополнение баланса конструктора и оплаты идут через [LavePay](https://t.me/laveshka?startapp=ref_p8lzxfvu). Владелец дочернего бота может подключить свой магазин для выводов USDT TRC-20. Вывод заработанного в конструкторе — заявками, с подтверждением назначенного сотрудника. Для RefStars предусмотрены отдельные настройки автовыплат с аккаунта владельца, журнал операций и отчёты.
+
+### Кнопка «Хочу такой же Креатор»
+
+В личном чате откройте **/admin → Ещё → Настройки → Скрыть «Хочу такой же Креатор»** и отправьте /start. Кнопка исчезнет из новых меню для всех пользователей этой установки. Нажатие на старую кнопку вернёт пользователя в главное меню. Чтобы вернуть кнопку, выберите «Показать» в том же разделе. По умолчанию кнопка видна.
 
 ### Помощь разработчика
 

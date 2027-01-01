@@ -149,9 +149,17 @@ def change(db, uid, kind, value, add):
     return True
 
 
+GITHUB_MENU_KEY = "menu:github"
+
+
+def github_visible(db):
+    return db.kv_get(GITHUB_MENU_KEY) != "0"
+
+
 def home(ctx, uid, summary):
     from creator.keyboards import workspace_kb
 
     return workspace_kb(
-        bool(summary and summary.total), admin=ctx.has_admin_panel(uid), quick=[action(k) for k in favorites(ctx.db, uid)]
+        bool(summary and summary.total), admin=ctx.has_admin_panel(uid), quick=[action(k) for k in favorites(ctx.db, uid)],
+        show_github=github_visible(ctx.db),
     )

@@ -48,7 +48,8 @@ def miniapp_btn(url: str, *, admin: bool = False) -> B:
              web_app=WebAppInfo(url=url + "?section=admin" if admin else url), style=ButtonStyle.PRIMARY)
 
 
-def workspace_kb(has_bots: bool, web_url: str = "", *, admin: bool = False, quick=()) -> InlineKeyboardMarkup:
+def workspace_kb(has_bots: bool, web_url: str = "", *, admin: bool = False, quick=(),
+                 show_github: bool = True) -> InlineKeyboardMarkup:
     if has_bots:
         rows = [[btn("🤖 Мои боты", "home:bots", ButtonStyle.PRIMARY)],
                 [btn("➕ Создать бота", "home:create"), btn("💼 Кабинет", "home:cabinet")],
@@ -57,8 +58,10 @@ def workspace_kb(has_bots: bool, web_url: str = "", *, admin: bool = False, quic
         rows = [[btn("✨ Создать первого бота", "home:create", ButtonStyle.SUCCESS)],
                 [btn("🛒 Готовые боты", "home:market"), btn("💼 Кабинет", "home:cabinet")],
                 [btn("❓ Помощь", "info:help"), btn("Ещё ⋯", "hub:more")]]
-    rows.append([btn("Хочу такой же Креатор", "home:github")])
+    if show_github:
+        rows.append([btn("Хочу такой же Креатор", "home:github")])
     visible = {b.callback_data for row in rows for b in row}
+    visible.add("home:github")  # Never reinsert a hidden project link through shortcuts.
     extra = [b for b in quick if b.callback_data not in visible]
     rows.extend(extra[i:i + 2] for i in range(0, len(extra), 2))
     if admin:

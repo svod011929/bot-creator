@@ -44,6 +44,7 @@ async def test_sections_render_and_return_to_panel(env, key):  # noqa: F811
     assert expected.title in latest(session).text
     expected_rows = [[link.data for link in row] for row in expected.rows + (nav.footer(key),)]
     if key == "settings":
+        expected_rows.insert(-1, ["a:github:0"])
         expected_rows.insert(-1, ["ds:home"])
     assert rows(session) == expected_rows
     await feed(cb_update(ADMIN, "a:main"))
@@ -115,3 +116,26 @@ async def test_unknown_group_still_returns_controlled_error(env):  # noqa: F811
     _, feed, session = env
     await feed(cb_update(ADMIN, "a:g:not-real"))
     assert session.of(AnswerCallbackQuery)[-1].text == "Кнопка устарела"
+
+
+async def test_instance_link_visibility(env):  # noqa: F811
+    from types import SimpleNamespace
+
+    from creator.owner_catalog import github_visible, home
+
+    ctx, feed, session = env
+    assert github_visible(ctx.db)
+    await feed(cb_update(OWNER, "a:github:0"))
+    assert github_visible(ctx.db)
+    await feed(cb_update(ADMIN, "a:github:0"))
+    assert "a:github:1" in paths(session)
+    assert not github_visible(ctx.db)
+    for count in (0, 1):
+        for uid in (OWNER, ADMIN):
+            assert "home:github" not in str(home(ctx, uid, SimpleNamespace(total=count)))
+    await feed(cb_update(OWNER, "home:github"))
+    assert "github.com" not in str(latest(session).reply_markup)
+    assert "home:create" in paths(session) and "home:github" not in paths(session)
+    await feed(cb_update(ADMIN, "a:github:1"))
+    await feed(cb_update(OWNER, "home:main"))
+    assert "home:github" in paths(session)
