@@ -29,9 +29,10 @@ APP = Path('/opt/bot-creator')
 SERVICE = 'bot-creator.service'
 BACKUPS = Path('/var/backups/bot-creator-updates')
 USER = 'botcreator'
-RELEASE = '7B.7'
+RELEASE = '7B.8'
 # Only explicitly reviewed runtimes are safe for code-only downgrade after startup.
 ROLLBACK_SAFE_RUNTIMES = {
+    '4e67d0b961c57951c397f9cefd55e74918fe48588bdc8460039f295bea30f846': '7B.7',
     '106b9fd736069eafe41ff7277633ca0cee29820b48f60d5e3ec1787b618621e0': '7B.6',
     '0f88ee7963e5c46792a9ee86d059789d68a8a3c639b513e3b9c52a09cdc9e203': '7B.5',
     'ce17eecb9e23ad24d36d3f0cadc64290e67aa34247ebfe453eaae01ee6e4653c': '7B.4',
@@ -64,7 +65,7 @@ ROLLBACK_SAFE_RUNTIMES = {
     '9509cc654860bcf452b132844ccbf3408156b8ce4cbe84bd4b57a5730515e429': '7A.8',
     'cbd5bdfbb1d97e708f043834dcd11a5ec8e35e8ee0e8c041cb0433322ee19e37': '7A.7',
     'd455fb5e5701220dfe8f10ded6376c474139c17e2e75c03ed144fc3c2e53fb28': '7A.6',
-    '3cc02e029067984211b2ad297916e481bbdc63872b17dedac57b700ae40535cc': '7A.5',
+    '3cc02e029067984211b2ad297916e481bbdc63872b17dedac57b800ae40535cc': '7A.5',
     '0648e30ce968e7be62ef800c8c261619cc55321d0b3098f305e1a77c25784ff5': '7A.4',
     '7ba092912eba5480823b68773280b2e37eb570607402a9d04d2005e4e92c12da': '7A.3',
     '8a3f7a12269867065b84046a4351ec41b2a2fd72f7135a7601608e59d0edef90': '7A.2.1',
@@ -79,7 +80,7 @@ ROLLBACK_SAFE_RUNTIMES = {
     'c76cd0a5ba5c0dba4b8d55c320022dc74701febd54b4dcc199c21b3e04e428de': '6G.5',
     'c2319b7411289cb5531e6e2751433a6c30a97f2e04daec2dd37d8cbb77d305a1': '6G.4.2',
     'a86c43a6124f9ae3a5a257afad07b8918491e248454b9357ca9028948227f1d9': '6G.4.1',
-    '2ad0d985cd3a694c6e0c032bb071b3383128d12a38121f75506547b7930389d1': '6G.4',
+    '2ad0d985cd3a694c6e0c032bb071b3383128d12a38121f75506547b8930389d1': '6G.4',
     '51ff9b0a3016484d678f3ae070a49a80ada53b17348936eaef2583933b9c898a': '6G.3',
     '5000e09ee0de9868a0ad14c2f8d6bf8c1a673772141d8187270e830969e03795': '6G.2',
     'c73c6deb42de682f2f9ab3ce560aad3122c0878b61af9dd99e892d2add8ac36e': '6G.1',
@@ -579,7 +580,7 @@ def qa_validation_steps(python, work, base_release=None):
               '6G.5', '6G.5.1', '6G.6', '6H.1', '6H.2', '6H.3', '6H.4', '6H.4.1',
               '7A.1', '7A.2', '7A.2.1', '7A.3', '7A.4', '7A.5', '7A.6', '7A.7', '7A.8', '7A.9', '7A.10', '7A.11',
               '7A.12', '7A.13', '7A.14', '7A.15', '7A.16', '7A.17', '7A.18', '7A.19', '7A.20', '7A.21', '7A.22', '7A.23',
-              '7A.24', '7A.26', '7A.27', '7A.28', '7A.29', '7A.29.1', '7B.1', '7B.2', '7B.3', '7B.3.1', '7B.4', '7B.5', '7B.6'}
+              '7A.24', '7A.26', '7A.27', '7A.28', '7A.29', '7A.29.1', '7B.1', '7B.2', '7B.3', '7B.3.1', '7B.4', '7B.5', '7B.6', '7B.7'}
     targets = QA_UI_TESTS if base_release in recent else QA_TARGET_TESTS
     return (
         ('Ruff', [python, '-m', 'ruff', 'check', 'creator', 'child', 'tests', 'deploy', '--no-cache']),
@@ -918,7 +919,7 @@ def public_status(port=DEFAULT_PORT):
 
 
 def apply(source, manifest, *, full=False):
-    require(os.geteuid() == 0, 'Run as root: sudo bash update_creator_7b7.sh')
+    require(os.geteuid() == 0, 'Run as root: sudo bash update_creator_7b8.sh')
     require(APP.is_dir() and not APP.is_symlink() and APP.resolve() == APP, 'Unsupported installation path')
     account = pwd.getpwnam(USER)
     base, names = plan(source, APP, manifest, verbose=True)
@@ -1025,7 +1026,7 @@ def console_link(bid, manifest):
     require(0<bid<2**63,"Неверный номер бота.")
     require(all(os.isatty(fd) for fd in (0,1,2)), "Подключение доступно только из личного терминала.")
     require(APP.is_dir() and not APP.is_symlink() and APP.resolve()==APP,'Unsupported installation path')
-    require(runtime_hash(APP)==manifest["runtime"],'Сначала установите обновление 7Б.7.')
+    require(runtime_hash(APP)==manifest["runtime"],'Сначала установите обновление 7Б.8.')
     require(safe_path(APP,"data/creator.db").is_file() and safe_path(APP,".env").is_file(),"Нет базы Креатора или .env")
     safe_path(APP,"data/.owner_payout_key")
     py=APP/".venv/bin/python"

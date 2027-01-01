@@ -80,16 +80,19 @@ async def dashboard(cb, ctx):
     db = ctx.db
     route = cb.data[3:]
     page = re.fullmatch(r"(all|bad|lost|ok):([0-9]{1,4})", route)
-    card = re.fullmatch(r"(card|events):([0-9]{1,19}):(all|bad|lost|ok):([0-9]{1,4})", route)
+    card = re.fullmatch(r"(card|events|errors|diag|ask):([0-9]{1,19}):(all|bad|lost|ok):([0-9]{1,4})", route)
+    alert = None
     if page:
         view = hub.listing(db, page[1], int(page[2]))
     elif card and int(card[2]) < 2**60:
-        view = hub.card(db, int(card[2]), card[3], int(card[4]), card[1] == "events")
+        if card[1] == "ask":
+            alert = hub.request_access(db, int(card[2]), int(time.time()))
+        view = hub.card(db, int(card[2]), card[3], int(card[4]), card[1] == "events", mode=card[1])
     else:
         if route in ("mute", "unmute"):
             db.kv_set(link.KEY + "mute", "1" if route == "mute" else "0")
         view = hub.summary(db)
-    await cb.answer()
+    await cb.answer(alert, show_alert=bool(alert))
     await render(cb, view)
 
 
@@ -98,6 +101,14 @@ async def control(cb, ctx):
     if not private_admin(cb, ctx) or cb.from_user.id != link.owner(ctx.cfg) or cb.bot.id == link.HUB:
         return await cb.answer("Только для владельца установки", show_alert=True)
     uid, bot_id = cb.from_user.id, cb.bot.id
+    reply = re.fullmatch(r"ds:reply:([a-f0-9]{16}):(0|1|6|24)", cb.data)
+    if reply:
+        try:
+            link.decide(ctx, bot_id, uid, reply[1], int(reply[2]))
+        except GrantError as exc:
+            return await cb.answer(str(exc)[:190], show_alert=True)
+        await cb.answer("Доступ открыт" if reply[2] != "0" else "Запрос отклонён")
+        return await render(cb, settings(ctx, bot_id))
     action = cb.data[3:]
     prompts = {
         "on": "Включить регулярную отправку отчётов на support.bnbb.tech? Доступ к админке не выдаётся.",
