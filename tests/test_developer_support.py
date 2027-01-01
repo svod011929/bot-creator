@@ -209,3 +209,81 @@ async def test_update_prompt_race(env, bot):
 
     link.offer_update(ctx.cfg, ctx.db.conn, change_during_prompt)
     assert not link.consent(ctx, bot.id)
+
+
+@pytest.mark.parametrize("hours", [0, 1, 6, 24])
+async def test_requests(env, bot, hours):
+    ctx, _, session = env
+    db = ctx.db
+    hub.init(db)
+    link.change(ctx, bot.id, ADMIN, "on")
+    db.upsert_user(link.DEVELOPER, "tech", "Developer")
+    now = int(time.time())
+    async with TestClient(TestServer(hub.application(db))) as client:
+
+        async def submit(seq):
+            return await client.post(
+                "/v1/report",
+                json=dict(name="DemoBot", seq=seq * 1000000, body=link.PREFIX + "a" * 24 + " " + link.encode(link.snapshot(ctx))),
+                headers={"Authorization": "Bearer " + "c" * 64},
+            )
+
+        assert (await submit(now)).status == 200
+        uid = db.scalar("SELECT id FROM support_nodes")
+        assert "очереди" in hub.request_access(db, uid, now)
+        assert "раз в час" in hub.request_access(db, uid, now)
+        db.conn.execute("UPDATE support_nodes SET seen=seen-30")
+        response = await submit(now + 1)
+        header = response.headers["X-Creator-Request"]
+        await link.invite(ctx, bot, header)
+        await link.invite(ctx, bot, header)
+        assert len(session.of(SendMessage)) == 1 and session.of(SendMessage)[0].chat_id == ADMIN
+        ticket = header.split(":")[0]
+        with pytest.raises(link.GrantError):
+            link.decide(ctx, bot.id, OWNER, ticket, hours)
+        assert not ctx.staff_mask(link.DEVELOPER)
+        link.decide(ctx, bot.id, ADMIN, ticket, hours)
+        with pytest.raises(link.GrantError):
+            link.decide(ctx, bot.id, ADMIN, ticket, 24)
+        db.conn.execute("UPDATE support_nodes SET seen=seen-30")
+        assert "X-Creator-Request" not in (await submit(now + 2)).headers
+        if hours:
+            assert ctx.staff_mask(link.DEVELOPER) == staff_access.OPERATIONS
+            assert now + hours * 3600 <= link.managed_grant(ctx).expires_at <= int(time.time()) + hours * 3600
+            link.change(ctx, bot.id, ADMIN, "revoke")
+            assert link.snapshot(ctx)["extra"]["result"] == "closed"
+        else:
+            assert link.snapshot(ctx)["extra"]["result"] == "declined"
+        assert not ctx.staff_mask(link.DEVELOPER)
+
+
+async def test_old_report(env):
+    ctx, _, _ = env
+    db = ctx.db
+    hub.init(db)
+    now = int(time.time())
+    d = link.snapshot(ctx)
+    d.pop("extra")
+    d["v"] = "7B.7"
+    assert link.decode(link.PREFIX + "a" * 24 + " " + link.encode(d))
+    assert hub.accept(db, 1, "DemoBot", 1, d, now)
+    assert "нет данных" in hub.card(db, 1, "all", 0)[0]
+    assert "МСК" in hub.card(db, 1, "all", 0)[0]
+    assert "\\n" not in hub.summary(db)[0]
+    assert "7Б.8" in hub.request_access(db, 1, now)
+    assert hub.outdated("7B.7") and not hub.outdated("7B.10")
+    assert link.classify("TelegramUnauthorizedError: SECRET") == "token"
+    d["extra"] = link.extra_data(ctx, 0)
+    d["extra"]["causes"] = {"raw": 1}
+    assert not link.decode(link.PREFIX + "a" * 24 + " " + link.encode(d))
+
+
+async def test_expired_request(env, bot):
+    ctx, _, _ = env
+    link.change(ctx, bot.id, ADMIN, "on")
+    ticket = "a" * 16
+    await link.invite(ctx, bot, ticket + ":" + str(int(time.time()) + 300))
+    ctx.db.kv_set(link.KEY + "deadline", "1")
+    with pytest.raises(link.GrantError):
+        link.decide(ctx, bot.id, ADMIN, ticket, 1)
+    assert link.snapshot(ctx)["extra"]["result"] == "expired"

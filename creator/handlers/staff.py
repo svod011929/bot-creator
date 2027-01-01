@@ -260,6 +260,11 @@ def _card_view(ctx: Ctx, kind: str, uid: int):
                   f"Статус: {STATUS_TEXT.get(row['status'], 'неизвестно')}",
                   "Запланирован запуск: " + ("да" if row["desired"] else "нет"),
                   "Записанное состояние, не проверка ответа Telegram."]
+        if row["status"] == "error":
+            from creator import support_link
+            error = ctx.db.scalar("SELECT substr(last_error,1,400) FROM bots WHERE id=? AND deleted=0", uid)
+            reason, tip = support_link.CAUSES[support_link.classify(error)]
+            lines.extend([reason, tip])
     else:
         lines += ["Доступ: " + ("заблокирован" if row["banned"] else "не заблокирован"),
                   f"Действующих записей ботов: {row['bots']}"]
